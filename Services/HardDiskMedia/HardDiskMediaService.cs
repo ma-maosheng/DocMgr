@@ -19,6 +19,8 @@ namespace DocMgr.Services.HardDiskMedia
     public partial class HardDiskMediaService : IHardDiskMediaService
     {
         private const string ApplicationAttachmentBusinessType = "HardDiskMediaApplication";
+        private const string DiskCodePrefix = "D";
+        private const int DiskCodeSequenceLength = 4;
         private static readonly Regex DiskCodeSequenceRegex = new(@"^(?<prefix>[A-Za-z]+)(?<sequence>\d+)$", RegexOptions.Compiled);
 
         private readonly IHardDiskMediaRepository _hardDiskMediaRepository;
@@ -679,34 +681,15 @@ namespace DocMgr.Services.HardDiskMedia
         {
             var diskCodes = await _hardDiskMediaRepository.GetActiveDiskCodesAsync();
 
-            var matchedCodes = diskCodes
+            var sequences = diskCodes
                 .Select(code => DiskCodeSequenceRegex.Match(code.Trim()))
-                .Where(match => match.Success)
-                .Select(match => new
-                {
-                    Prefix = match.Groups["prefix"].Value.ToUpperInvariant(),
-                    SequenceText = match.Groups["sequence"].Value,
-                    Sequence = int.Parse(match.Groups["sequence"].Value, CultureInfo.InvariantCulture)
-                })
+                .Where(match => match.Success
+                    && string.Equals(match.Groups["prefix"].Value, DiskCodePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(match => int.Parse(match.Groups["sequence"].Value, CultureInfo.InvariantCulture))
                 .ToList();
 
-            if (matchedCodes.Count == 0)
-            {
-                return "K001";
-            }
-
-            string targetPrefix = matchedCodes
-                .GroupBy(item => item.Prefix)
-                .OrderByDescending(group => group.Count())
-                .ThenByDescending(group => group.Max(item => item.Sequence))
-                .ThenBy(group => group.Key, StringComparer.Ordinal)
-                .Select(group => group.Key)
-                .First();
-
-            var prefixCodes = matchedCodes.Where(item => item.Prefix == targetPrefix).ToList();
-            int nextSequence = prefixCodes.Max(item => item.Sequence) + 1;
-            int sequenceLength = Math.Max(prefixCodes.Max(item => item.SequenceText.Length), 3);
-            return $"{targetPrefix}{nextSequence.ToString($"D{sequenceLength}", CultureInfo.InvariantCulture)}";
+            int nextSequence = sequences.Count == 0 ? 1 : sequences.Max() + 1;
+            return DiskCodePrefix + nextSequence.ToString($"D{DiskCodeSequenceLength}", CultureInfo.InvariantCulture);
         }
 
         /// <inheritdoc/>

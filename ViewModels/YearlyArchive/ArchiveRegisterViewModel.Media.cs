@@ -1443,7 +1443,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
 
             item.DataSizeMb = result.TotalSizeMb;
-            item.RefreshContentScanSummary(result.FileCount);
+            item.RefreshContentScanSummary();
             RecalculateElectronicItemContentCount(item);
         }
 

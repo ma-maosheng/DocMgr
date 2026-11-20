@@ -687,7 +687,6 @@ namespace DocMgr.ViewModels.YearlyArchive
         public Action<MediaItemViewModel>? StoragePathRefreshHandler { get; set; }
 
         private string _contentScanSummaryText = "尚未扫描目录/文件明细";
-        private int _contentFileCount;
 
         public MediaItemViewModel()
         {
@@ -976,12 +975,6 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public int ContentEntryCount => ContentEntries.Count;
 
-        public int ContentFileCount
-        {
-            get => _contentFileCount;
-            private set => SetProperty(ref _contentFileCount, value);
-        }
-
         public string ContentScanSummaryText
         {
             get => _contentScanSummaryText;
@@ -990,9 +983,6 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string ContentEntryKindLabel => "目录/文件";
 
-        /// <summary>
-        /// 扫描得到的目录或文件数量展示（非资料子项份数）。
-        /// </summary>
         /// <summary>
         /// 申请阶段无法扫描时，数据量与目录/文件个数按未知展示。
         /// </summary>
@@ -1022,9 +1012,8 @@ namespace DocMgr.ViewModels.YearlyArchive
                 ContentEntries.Select(entry => entry.EntryKind),
                 TreatContentMetricsAsUnknown);
 
-        public void RefreshContentScanSummary(int? fileCount = null)
+        public void RefreshContentScanSummary()
         {
-            ContentFileCount = fileCount ?? ContentFileCount;
             if (TreatContentMetricsAsUnknown && ContentEntries.Count == 0)
             {
                 ContentScanSummaryText = "申请阶段尚不能读取具体目录或文件，数据量与文件个数均为未知。";
@@ -1047,7 +1036,6 @@ namespace DocMgr.ViewModels.YearlyArchive
                 ContentEntries.Count,
                 directoryEntryCount,
                 fileEntryCount,
-                ContentFileCount,
                 totalSizeMb);
             OnPropertyChanged(nameof(HasScannedEntries));
             OnPropertyChanged(nameof(ContentEntryCount));
@@ -1059,7 +1047,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             ContentEntries.Clear();
             LastScannedDirectoryPaths.Clear();
             StorageRootFullPath = string.Empty;
-            ContentFileCount = 0;
             DataSizeMb = 0;
             RefreshContentScanSummary();
         }

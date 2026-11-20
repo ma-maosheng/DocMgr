@@ -169,6 +169,7 @@ namespace DocMgr.Models.YearlyArchive
             }
 
             var total = SummarizeDirectory(itemDir.FullName);
+            var entryCounts = ElectronicContentEntryStatsSupport.CountEntryKinds(entries.Select(entry => entry.EntryKind));
             string filingPath = ElectronicFilingStoragePathSupport.BuildDefaultFilingStoragePath(
                 year,
                 projectName,
@@ -183,7 +184,8 @@ namespace DocMgr.Models.YearlyArchive
                 FilingStoragePath = filingPath,
                 DataOrganizationForm = ArchiveRegisterDomainValues.ElectronicDataOrganizationFormDirectory,
                 DataSizeMb = total.SizeMb,
-                FileCount = total.FileCount,
+                FileCount = entryCounts.FileCount,
+                FolderCount = entryCounts.DirectoryCount,
                 Entries = entries
             };
         }
@@ -370,7 +372,15 @@ namespace DocMgr.Models.YearlyArchive
 
         public decimal DataSizeMb { get; init; }
 
+        /// <summary>这一层直接文件数。</summary>
         public int FileCount { get; init; }
+
+        /// <summary>这一层直接文件夹数。</summary>
+        public int FolderCount { get; init; }
+
+        /// <summary>文件数量+文件夹数量，例如 3+1。</summary>
+        public string FileFolderCountText =>
+            ElectronicContentEntryStatsSupport.FormatFilePlusFolder(FileCount, FolderCount);
 
         /// <summary>
         /// 资料来源（默认内部），允许按子项分别指定。

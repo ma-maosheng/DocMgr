@@ -12,12 +12,6 @@ namespace DocMgr.Models.YearlyArchive
     /// </summary>
     public static class StockOpticalDiscDirectFilingDirectorySupport
     {
-        /// <summary>整盘作为一个子项时的默认子项名。</summary>
-        public const string WholeDiscItemName = "整盘";
-
-        /// <summary>盘符根目录无法当作资料名称时的默认资料名。</summary>
-        public const string WholeDiscMaterialName = "整盘资料";
-
         private static readonly HashSet<string> IgnoredFolderNames = new(StringComparer.OrdinalIgnoreCase)
         {
             "$Recycle.Bin",
@@ -65,16 +59,16 @@ namespace DocMgr.Models.YearlyArchive
                 if (looseFiles.Count > 0)
                 {
                     warnings.Add(
-                        $"资料所属目录有 {looseFiles.Count} 个散文件。所属目录一个子项会把它们记入「{WholeDiscItemName}」；所属目录一类资料、一个项目、一个年度不把这些散文件建成资料或子项；按文件后缀指派资料子项时，带后缀的散文件各成一个子项。");
+                        $"当前目录有 {looseFiles.Count} 个散文件。目录为子项级别时记入该子项；目录为资料级别、项目级别、年度级别不把这些散文件建成资料或子项；按文件后缀指派资料子项时，带后缀的散文件各成一个子项。");
                 }
 
-                string defaultMaterialName = ResolveDefaultMaterialName(root);
+                string leafName = ResolveLeafFolderName(root);
                 var folderSnapshots = new List<DirectorySnapshot>(folders.Count);
                 foreach (var folder in folders)
                 {
                     var snapshot = BuildDirectorySnapshot(
                         folder.FullName,
-                        defaultMaterialName,
+                        leafName,
                         folder.Name.Trim(),
                         isWholeDisc: false);
                     if (snapshot.Draft.Entries.Count == 0)
@@ -85,8 +79,8 @@ namespace DocMgr.Models.YearlyArchive
                     folderSnapshots.Add(snapshot);
                 }
 
-                var wholeDisc = BuildWholeDiscDraft(root, defaultMaterialName, folderSnapshots, looseFiles);
-                var extensionDrafts = CollectExtensionDrafts(root, defaultMaterialName, out int extensionlessFileCount);
+                var wholeDisc = BuildWholeDiscDraft(root, leafName, folderSnapshots, looseFiles);
+                var extensionDrafts = CollectExtensionDrafts(root, leafName, out int extensionlessFileCount);
                 if (extensionlessFileCount > 0)
                 {
                     warnings.Add($"资料所属目录及其子目录有 {extensionlessFileCount} 个无后缀文件。按文件后缀指派资料子项时不建子项，确认前须勾选忽略。");
@@ -99,7 +93,7 @@ namespace DocMgr.Models.YearlyArchive
                 {
                     Succeeded = true,
                     RootPath = root,
-                    DefaultMaterialName = defaultMaterialName,
+                    DefaultMaterialName = leafName,
                     LooseFileCount = looseFiles.Count,
                     ProjectLooseFileCount = hierarchy.ProjectLooseFileCount,
                     YearLooseFileCount = hierarchy.YearLooseFileCount,
@@ -123,17 +117,17 @@ namespace DocMgr.Models.YearlyArchive
         }
 
         /// <summary>
-        /// 盘符根目录用「整盘资料」，其余用文件夹名。
+        /// 具体文件夹返回最末一级文件夹名。盘符根目录没有文件夹名，返回空字符串。
         /// </summary>
-        public static string ResolveDefaultMaterialName(string rootPath)
+        public static string ResolveLeafFolderName(string? rootPath)
         {
-            string name = new DirectoryInfo(rootPath).Name.Trim();
-            if (string.IsNullOrWhiteSpace(name) || name.Contains(':', StringComparison.Ordinal))
+            if (string.IsNullOrWhiteSpace(rootPath) || ElectronicMediaItemSupport.IsDriveRoot(rootPath))
             {
-                return WholeDiscMaterialName;
+                return string.Empty;
             }
 
-            return name;
+            string trimmed = rootPath.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return Path.GetFileName(trimmed)?.Trim() ?? string.Empty;
         }
 
         /// <summary>
@@ -162,7 +156,7 @@ namespace DocMgr.Models.YearlyArchive
             DateTime? ModifiedAt);
 
         /// <summary>
-        /// 一级文件夹的数据量等于子树，文件数只计该目录直接包含的文件和文件夹，与明细条数一致。
+        /// 一级文件夹的数据量等于子树。文件数量与文件夹数量只计这一层，展示为文件数+文件夹数。
         /// </summary>
         private static DirectorySnapshot BuildDirectorySnapshot(
             string directoryPath,
@@ -206,6 +200,7 @@ namespace DocMgr.Models.YearlyArchive
                 MergeTimeRange(ref createdAt, ref modifiedAt, fileTimes.CreatedAt, fileTimes.ModifiedAt);
             }
 
+            var directCounts = CountDirectEntries(entries);
             var draft = new StockOpticalDiscItemDraft
             {
                 MaterialName = materialName,
@@ -216,7 +211,8 @@ namespace DocMgr.Models.YearlyArchive
                 Include = true,
                 DataOrganizationForm = ArchiveRegisterDomainValues.ElectronicDataOrganizationFormDirectory,
                 DataSizeMb = BytesToMb(bytes),
-                FileCount = entries.Count,
+                FileCount = directCounts.FileCount,
+                FolderCount = directCounts.FolderCount,
                 Entries = entries
             };
             return new DirectorySnapshot(draft, bytes, entries.Count, createdAt, modifiedAt);
@@ -288,6 +284,7 @@ namespace DocMgr.Models.YearlyArchive
                     bytes += file.Bytes;
                 }
 
+                var directCounts = CountDirectEntries(entries);
                 drafts.Add(new StockOpticalDiscItemDraft
                 {
                     MaterialName = materialName,
@@ -298,7 +295,8 @@ namespace DocMgr.Models.YearlyArchive
                     Include = true,
                     DataOrganizationForm = ArchiveRegisterDomainValues.ElectronicDataOrganizationFormDirectory,
                     DataSizeMb = BytesToMb(bytes),
-                    FileCount = pair.Value.Count,
+                    FileCount = directCounts.FileCount,
+                    FolderCount = directCounts.FolderCount,
                     Entries = entries
                 });
             }
@@ -384,7 +382,7 @@ namespace DocMgr.Models.YearlyArchive
         /// </summary>
         private static StockOpticalDiscItemDraft BuildWholeDiscDraft(
             string root,
-            string materialName,
+            string itemName,
             IReadOnlyList<DirectorySnapshot> folders,
             IReadOnlyList<FileInfo> looseFiles)
         {
@@ -417,17 +415,19 @@ namespace DocMgr.Models.YearlyArchive
                 bytes += fileTimes.Bytes;
             }
 
+            var directCounts = CountDirectEntries(entries);
             return new StockOpticalDiscItemDraft
             {
-                MaterialName = materialName,
-                ItemName = WholeDiscItemName,
+                MaterialName = string.Empty,
+                ItemName = itemName?.Trim() ?? string.Empty,
                 FullPath = root,
                 StoragePath = root,
                 IsWholeDisc = true,
                 Include = true,
                 DataOrganizationForm = ArchiveRegisterDomainValues.ElectronicDataOrganizationFormDirectory,
                 DataSizeMb = BytesToMb(bytes),
-                FileCount = entries.Count,
+                FileCount = directCounts.FileCount,
+                FolderCount = directCounts.FolderCount,
                 Entries = entries
             };
         }
@@ -492,18 +492,20 @@ namespace DocMgr.Models.YearlyArchive
 
             if (filesInsideFirstLevel > 0 && projectItems.Count > 0)
             {
-                warnings.Add($"资料目录内另有 {filesInsideFirstLevel} 个散文件。所属目录一个项目不把它们建成子项，确认前须勾选忽略。");
+                warnings.Add($"资料目录内另有 {filesInsideFirstLevel} 个散文件。目录为项目级别时不把它们建成子项，确认前须勾选忽略。");
             }
 
             if (filesInsideSecondLevel > 0 && yearItems.Count > 0)
             {
-                warnings.Add($"资料名称目录内另有 {filesInsideSecondLevel} 个散文件。所属目录一个年度不把它们建成子项，确认前须勾选忽略。");
+                warnings.Add($"资料名称目录内另有 {filesInsideSecondLevel} 个散文件。目录为年度级别时不把它们建成子项，确认前须勾选忽略。");
             }
 
-            string folderYear = new DirectoryInfo(root).Name.Trim();
-            if (yearItems.Count > 0 && (folderYear.Length != 4 || !folderYear.All(char.IsDigit)))
+            string folderYear = ResolveLeafFolderName(root);
+            if (yearItems.Count > 0
+                && !string.IsNullOrEmpty(folderYear)
+                && (folderYear.Length != 4 || !folderYear.All(char.IsDigit)))
             {
-                warnings.Add("所属目录名不是四位年度。选用「所属目录一个年度」时，请在年度框填写四位数字；其子目录仍作为项目。");
+                warnings.Add("末级文件夹名不是四位年度。目录为年度级别时已写入年度框，请改成四位数字；其子目录仍作为项目。");
             }
 
             return new HierarchyScan(
@@ -593,6 +595,13 @@ namespace DocMgr.Models.YearlyArchive
             }
 
             return true;
+        }
+
+        private static (int FileCount, int FolderCount) CountDirectEntries(
+            IReadOnlyList<ElectronicMediaContentScanEntry> entries)
+        {
+            var counts = ElectronicContentEntryStatsSupport.CountEntryKinds(entries.Select(entry => entry.EntryKind));
+            return (counts.FileCount, counts.DirectoryCount);
         }
 
         private static (long Bytes, int FileCount, DateTime? CreatedAt, DateTime? ModifiedAt) SummarizeDirectory(string path)
@@ -746,7 +755,15 @@ namespace DocMgr.Models.YearlyArchive
 
         public decimal DataSizeMb { get; init; }
 
+        /// <summary>这一层直接文件数。按后缀指派时是该后缀的文件个数。</summary>
         public int FileCount { get; init; }
+
+        /// <summary>这一层直接文件夹数。按后缀指派时为 0。</summary>
+        public int FolderCount { get; init; }
+
+        /// <summary>文件数量+文件夹数量，例如 3+1。</summary>
+        public string FileFolderCountText =>
+            ElectronicContentEntryStatsSupport.FormatFilePlusFolder(FileCount, FolderCount);
 
         public string SourceType { get; set; } = string.Empty;
 

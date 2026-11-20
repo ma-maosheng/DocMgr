@@ -365,7 +365,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             ContentEntries.Count);
 
         public string SummaryText =>
-            $"年度 {YearText}；项目 {ProjectName}；资料名称 {MaterialName}；子项名称 {ItemName}；密级 {ConfidentialLevel}；来源介质 {RegisterMediaType}；资料类型 {MaterialCategory}；所属子类 {SubCategory}；组织形式 {DataOrganizationForm}；{ContentEntryBreakdownText}；数据量 {DataSizeText}；立档路径： {FilingStoragePath}";
+            $"年度 {YearText}；项目 {ProjectName}；资料名称 {MaterialName}；子项名称 {ItemName}；密级 {ConfidentialLevel}；来源介质 {RegisterMediaType}；资料类型 {MaterialCategory}；所属子类 {SubCategory}；组织形式 {DataOrganizationForm}；{ElectronicContentEntryStatsSupport.FilePlusFolderTitle} {ContentEntryBreakdownText}；数据量 {DataSizeText}；立档路径： {FilingStoragePath}";
 
         public int FilingFactId
         {

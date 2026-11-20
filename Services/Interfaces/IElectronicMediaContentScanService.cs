@@ -9,7 +9,7 @@ namespace DocMgr.Services.Interfaces
     {
         /// <summary>
         /// 将所选目录视为子项父目录，扫描其直接子项：一级子目录记为「目录」，父目录下散文件记为「文件」。
-        /// 二者可同时存在。数据量与文件个数按各父目录整棵树统计。支持直接选择盘符根目录。
+        /// 二者可同时存在。文件数量与文件夹数量只计这一层，与明细条数一致。数据量按子树合计。支持直接选择盘符根目录。
         /// </summary>
         /// <param name="allowEmpty">为 true 时，目录下没有可登记的文件或一级子目录也返回空明细，不抛出异常。</param>
         ElectronicMediaContentScanResult ScanDirectories(

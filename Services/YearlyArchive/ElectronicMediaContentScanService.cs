@@ -46,14 +46,12 @@ namespace DocMgr.Services.YearlyArchive
             }
 
             var entries = new List<ElectronicMediaContentScanEntry>();
-            int totalFileCount = 0;
             long totalBytes = 0;
 
             foreach (var directoryPath in normalizedDirectories)
             {
-                var (treeBytes, treeFileCount) = SummarizeDirectoryTree(directoryPath);
+                var (treeBytes, _) = SummarizeDirectoryTree(directoryPath);
                 totalBytes += treeBytes;
-                totalFileCount += treeFileCount;
 
                 foreach (var childDirectory in EnumerateImmediateBusinessDirectories(directoryPath))
                 {
@@ -87,14 +85,17 @@ namespace DocMgr.Services.YearlyArchive
                 throw new InvalidOperationException("所选子项根目录下没有可登记的文件或一级子目录。");
             }
 
+            var orderedEntries = entries
+                .OrderBy(entry => entry.EntryKind, StringComparer.Ordinal)
+                .ThenBy(entry => entry.EntryName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var directCounts = ElectronicContentEntryStatsSupport.CountEntryKinds(
+                orderedEntries.Select(entry => entry.EntryKind));
             return new ElectronicMediaContentScanResult
             {
                 RootPath = rootPath,
-                Entries = entries
-                    .OrderBy(entry => entry.EntryKind, StringComparer.Ordinal)
-                    .ThenBy(entry => entry.EntryName, StringComparer.OrdinalIgnoreCase)
-                    .ToList(),
-                FileCount = totalFileCount,
+                Entries = orderedEntries,
+                FileCount = directCounts.FileCount,
                 TotalSizeMb = BytesToMb(totalBytes)
             };
         }

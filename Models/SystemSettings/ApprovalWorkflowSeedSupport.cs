@@ -48,21 +48,7 @@ namespace DocMgr.Models.SystemSettings
                 field1: ApprovalWorkflowDomainValues.FieldHasLoss,
                 value1: ApprovalWorkflowDomainValues.Yes));
 
-            // 归还-完好
-            rules.Add(Create(
-                ApprovalWorkflowBusinessTypes.YearlyArchiveReturn,
-                "完好归还",
-                priority: 20,
-                enableDept: true,
-                enableArchiveRoom: false,
-                enableProduction: false,
-                enableArchiveVp: false,
-                enableProductionVp: false,
-                now,
-                field1: ApprovalWorkflowDomainValues.FieldHasLoss,
-                value1: ApprovalWorkflowDomainValues.No));
-
-            // 归还默认兜底（按完好）
+            // 归还默认：无灭失及未命中其他条件时，只启用部门审核
             rules.Add(Create(
                 ApprovalWorkflowBusinessTypes.YearlyArchiveReturn,
                 "默认（年度资料档案化管理·资料流转·归还申请）",

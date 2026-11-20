@@ -734,7 +734,6 @@ namespace DocMgr.ViewModels.Inventory
                     entries.Count,
                     directoryCount,
                     fileCount,
-                    nestedFileCount: 0,
                     totalSizeMb);
 
                 _dialogService.ShowElectronicMediaItemEntriesDialog(title, entries, summary);

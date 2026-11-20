@@ -162,10 +162,7 @@ namespace DocMgr.Services.YearlyArchive
                     string projectName = EffectiveProjectName(material, request);
                     if (!projectCache.TryGetValue(projectName, out ProjectInfo? cachedProject))
                     {
-                        cachedProject = EnsureProject(
-                            request.Year,
-                            projectName,
-                            singleProject ? request.ProjectCode : string.Empty);
+                        cachedProject = RequireExistingProject(request.Year, projectName);
                         projectCache[projectName] = cachedProject;
                     }
 
@@ -448,7 +445,35 @@ namespace DocMgr.Services.YearlyArchive
                 }
             }
 
+            AppendMissingProjectErrors(request, errors);
             return errors;
+        }
+
+        /// <summary>
+        /// 拟立档资料所属项目必须已在项目信息中。本业务不新建项目。
+        /// </summary>
+        private void AppendMissingProjectErrors(StockOpticalDiscDirectFilingRequest request, List<string> errors)
+        {
+            string year = request.Year?.Trim() ?? string.Empty;
+            if (year.Length != 4 || !year.All(char.IsDigit) || request.Materials == null)
+            {
+                return;
+            }
+
+            var missing = request.Materials
+                .Select(material => EffectiveProjectName(material, request))
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.Ordinal)
+                .Where(name => FindProject(year, name) == null)
+                .ToList();
+            if (missing.Count == 0)
+            {
+                return;
+            }
+
+            string names = string.Join("、", missing.Select(name => $"「{name}」"));
+            errors.Add(
+                $"项目信息中没有实施年度 {year} 的项目：{names}。请先在「项目信息」中登记后再立档，本操作不会新建项目。");
         }
 
         private static string EffectiveProjectName(
@@ -460,24 +485,11 @@ namespace DocMgr.Services.YearlyArchive
                 : material.ProjectName.Trim();
         }
 
-        private ProjectInfo EnsureProject(string year, string projectName, string? projectCode)
+        private ProjectInfo RequireExistingProject(string year, string projectName)
         {
-            var existing = FindProject(year, projectName);
-            if (existing != null)
-            {
-                return existing;
-            }
-
-            var project = new ProjectInfo
-            {
-                ProjectName = projectName.Trim(),
-                ProjectCode = projectCode?.Trim() ?? string.Empty,
-                ImplementYear = year.Trim(),
-                Remark = ArchiveRegisterDomainValues.SourceTypeStockDirect
-            };
-            _projectService.AddProject(project);
             return FindProject(year, projectName)
-                ?? throw new InvalidOperationException("新建项目后未能读取到项目信息。");
+                ?? throw new InvalidOperationException(
+                    $"项目信息中没有实施年度 {year.Trim()}、项目名称「{projectName.Trim()}」的项目。存量光盘直办立档不会新建项目。");
         }
 
         private async Task<YearlyArchiveRegisterRecord> CreateRegisterRecordAsync(

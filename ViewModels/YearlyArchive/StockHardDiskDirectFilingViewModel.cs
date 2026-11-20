@@ -1165,7 +1165,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string DataSizeText => ElectronicMediaCapacitySupport.FormatCapacityMb(Item.DataSizeMb);
 
-        public int FileCount => Item.FileCount;
+        public string FileFolderCountText => Item.FileFolderCountText;
 
         public string FilingStoragePath => Item.FilingStoragePath;
 

@@ -141,7 +141,7 @@ namespace DocMgr.Services.Interfaces
         Task SaveMediumAsync(HardDiskMedium medium, User? currentUser);
 
         /// <summary>
-        /// 生成下一个硬盘编号。
+        /// 生成下一个硬盘编号。固定为前缀 D 加至少 4 位数字，例如 D0001；只在已有 D 编号上续号。
         /// </summary>
         Task<string> GenerateNextDiskCodeAsync();
 

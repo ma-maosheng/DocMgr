@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 using DocMgr.Models.Cabinets;
 using DocMgr.Models.OpticalDiscMedia;
 using DocMgr.Models.Projects;
@@ -36,11 +40,15 @@ namespace DocMgr.ViewModels.YearlyArchive
         private bool _suppressSlotResolve;
 
         private string _rootPath = string.Empty;
+        private string _driveRootItemName = string.Empty;
+        private string _driveRootMaterialName = string.Empty;
+        private bool _hideExcludedPreviewRows;
+        private readonly ICollectionView _previewRowView;
         private string _year = string.Empty;
         private string _projectName = string.Empty;
         private string _projectCode = string.Empty;
         private string _projectHint = "请先填写年度和项目，或扫描光盘后再填写。";
-        private string _yearProjectHint = "填写年度后，可查看该年已有项目。";
+        private string _yearProjectHint = "填写年度后，可查看该年已有项目。确认立档只接受项目信息中已登记的项目。";
         private string _existingBagHint = string.Empty;
         private string _businessNumberHint = "确认立档后：每份资料生成一条建档单号，整张光盘生成一个电子袋号。";
         private string _previewElectronicArchiveNo = string.Empty;
@@ -93,6 +101,25 @@ namespace DocMgr.ViewModels.YearlyArchive
             ClearPreviewCommand = new RelayCommand(_ => SetIncluded(PreviewRows, false), _ => !IsBusy && PreviewRows.Count > 0);
             InvertPreviewCommand = new RelayCommand(_ => InvertIncluded(PreviewRows), _ => !IsBusy && PreviewRows.Count > 0);
             ApplyPreviewBatchCommand = new RelayCommand(_ => ApplyPreviewBatch(), _ => !IsBusy && PreviewRows.Count > 0);
+
+            _previewRowView = CollectionViewSource.GetDefaultView(PreviewRows);
+            _previewRowView.Filter = FilterPreviewRow;
+        }
+
+        /// <summary>扫描预览。勾选「隐去不纳入」时不显示未纳入行。</summary>
+        public ICollectionView PreviewRowsView => _previewRowView;
+
+        /// <summary>为 true 时，扫描预览不显示未纳入的行。行仍保留，取消勾选后重新显示。</summary>
+        public bool HideExcludedPreviewRows
+        {
+            get => _hideExcludedPreviewRows;
+            set
+            {
+                if (SetProperty(ref _hideExcludedPreviewRows, value))
+                {
+                    _previewRowView.Refresh();
+                }
+            }
         }
 
         /// <summary>根目录可编辑下拉的初始盘符：D:\ 至 K:\。</summary>
@@ -100,7 +127,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             Enumerable.Range('D', 'K' - 'D' + 1).Select(letter => $"{(char)letter}:\\"));
 
         public ObservableCollection<string> YearOptions { get; } = new();
-        public ObservableCollection<string> ProjectNameOptions { get; } = new();
+
+        /// <summary>项目下拉。未写入项目信息的名称 <see cref="StockOpticalDiscProjectNameOption.IsRegistered"/> 为 false，列表中用中划线区分。</summary>
+        public ObservableCollection<StockOpticalDiscProjectNameOption> ProjectNameOptions { get; } = new();
         public ObservableCollection<string> ArchivePurposeOptions { get; } = new();
         public ObservableCollection<string> SourceTypeOptions { get; } = new();
         public ObservableCollection<string> ConfidentialLevelOptions { get; } = new();
@@ -163,7 +192,53 @@ namespace DocMgr.ViewModels.YearlyArchive
         public string RootPath
         {
             get => _rootPath;
-            set => SetProperty(ref _rootPath, value);
+            set
+            {
+                if (SetProperty(ref _rootPath, value))
+                {
+                    OnPropertyChanged(nameof(IsDriveRoot));
+                    NotifyDriveRootInputVisibility();
+                }
+            }
+        }
+
+        /// <summary>当前目录是盘符根目录（如 D:\）时，没有末级文件夹名。</summary>
+        public bool IsDriveRoot => ElectronicMediaItemSupport.IsDriveRoot(RootPath);
+
+        /// <summary>盘符根目录且目录为子项级别时，子项名无法从文件夹解析，才显示输入框。</summary>
+        public bool ShowDriveRootItemNameInput =>
+            IsDriveRoot && string.Equals(AssignMode, AssignModeWholeDisc, StringComparison.Ordinal);
+
+        /// <summary>盘符根目录且目录为子项级别或资料级别时，资料名无法从当前目录解析，才显示输入框。</summary>
+        public bool ShowDriveRootMaterialNameInput =>
+            IsDriveRoot
+            && (string.Equals(AssignMode, AssignModeWholeDisc, StringComparison.Ordinal)
+                || string.Equals(AssignMode, AssignModeFolder, StringComparison.Ordinal));
+
+        /// <summary>盘符根目录下，目录为子项级别时由用户填写的子项名。</summary>
+        public string DriveRootItemName
+        {
+            get => _driveRootItemName;
+            set
+            {
+                if (SetProperty(ref _driveRootItemName, value))
+                {
+                    ApplyDriveRootNames();
+                }
+            }
+        }
+
+        /// <summary>盘符根目录下，目录为资料级别或子项级别时由用户填写的资料名。</summary>
+        public string DriveRootMaterialName
+        {
+            get => _driveRootMaterialName;
+            set
+            {
+                if (SetProperty(ref _driveRootMaterialName, value))
+                {
+                    ApplyDriveRootNames();
+                }
+            }
         }
 
         public string Year
@@ -191,7 +266,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 if (SetProperty(ref _projectName, value))
                 {
-                    EnsureOption(ProjectNameOptions, value);
+                    EnsureProjectNameOption(value);
                     TryFillProjectCodeFromRegistered(value);
                     RefreshProjectHint();
                     RefreshCatalogPaths();
@@ -275,6 +350,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 OnPropertyChanged(nameof(IsProjectAssignMode));
                 OnPropertyChanged(nameof(IsYearAssignMode));
                 OnPropertyChanged(nameof(IsProjectFormEnabled));
+                NotifyDriveRootInputVisibility();
                 OnPropertyChanged(nameof(IgnoreConfirmText));
                 OnPropertyChanged(nameof(PreviewSummary));
                 if (!_suppressModeRebuild)
@@ -550,9 +626,11 @@ namespace DocMgr.ViewModels.YearlyArchive
             OnPropertyChanged(nameof(PreviewSummary));
             OnPropertyChanged(nameof(HasUnassignedContent));
             CommandManager.InvalidateRequerySuggested();
+            RefreshExcludedPreviewFilter();
             _pageDb.RunInBackground(RefreshBusinessNumberHintAsync);
             if (IsYearAssignMode)
             {
+                RefreshProjectHint();
                 _pageDb.RunInBackground(RefreshExistingBagHintAsync);
             }
         }
@@ -778,12 +856,35 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             string current = ProjectName?.Trim() ?? string.Empty;
             ProjectNameOptions.Clear();
-            foreach (string name in _filingService.ListRegisteredProjectNames(Year))
+            foreach (ProjectInfo project in _filingService.ListProjectsByYear(Year))
             {
-                ProjectNameOptions.Add(name);
+                string name = project.ProjectName?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(name)
+                    || ProjectNameOptions.Any(item => string.Equals(item.Name, name, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                ProjectNameOptions.Add(new StockOpticalDiscProjectNameOption(name, project.Id > 0));
             }
 
-            EnsureOption(ProjectNameOptions, current);
+            EnsureProjectNameOption(current);
+        }
+
+        /// <summary>
+        /// 把手输或目录带入的项目名放进下拉。已在项目信息中的保持正常文字，其余在列表里用中划线。
+        /// </summary>
+        private void EnsureProjectNameOption(string? value)
+        {
+            string trimmed = value?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(trimmed)
+                || ProjectNameOptions.Any(item => string.Equals(item.Name, trimmed, StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            bool registered = _filingService.FindProject(Year, trimmed) != null;
+            ProjectNameOptions.Insert(0, new StockOpticalDiscProjectNameOption(trimmed, registered));
         }
 
         private void TryFillProjectCodeFromRegistered(string? projectName)
@@ -862,6 +963,8 @@ namespace DocMgr.ViewModels.YearlyArchive
                 ScanWarningText = result.Warnings.Count == 0
                     ? string.Empty
                     : string.Join(Environment.NewLine, result.Warnings);
+                ApplyDirectoryIdentityForMode(AssignMode);
+                ApplyDriveRootNames();
                 RebuildPreviewFromScan();
                 RefreshProjectHint();
                 RefreshYearProjectHint();
@@ -933,6 +1036,41 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
 
             NotifyPreviewChanged();
+        }
+
+        private bool FilterPreviewRow(object item)
+        {
+            if (!_hideExcludedPreviewRows)
+            {
+                return true;
+            }
+
+            return item is StockOpticalDiscPreviewRow row && row.Include;
+        }
+
+        /// <summary>
+        /// 纳入勾选常发生在表格单元格编辑中，延后刷新，避免编辑事务尚未结束时刷新视图。
+        /// </summary>
+        private void RefreshExcludedPreviewFilter()
+        {
+            if (!_hideExcludedPreviewRows)
+            {
+                return;
+            }
+
+            Dispatcher? dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null)
+            {
+                return;
+            }
+
+            dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                if (_hideExcludedPreviewRows)
+                {
+                    _previewRowView.Refresh();
+                }
+            });
         }
 
         private void BuildExtensionRows(StockOpticalDiscDirectoryScanResult result)
@@ -1066,7 +1204,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             ProjectName = selected.ProjectName?.Trim() ?? string.Empty;
             ProjectCode = selected.ProjectCode?.Trim() ?? string.Empty;
-            EnsureOption(ProjectNameOptions, ProjectName);
+            EnsureProjectNameOption(ProjectName);
             RefreshProjectHint();
             _pageDb.RunInBackground(RefreshExistingBagHintAsync);
         }
@@ -1078,31 +1216,75 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
+            string leafName = StockOpticalDiscDirectFilingDirectorySupport.ResolveLeafFolderName(_scan.RootPath);
+            if (string.IsNullOrWhiteSpace(leafName))
+            {
+                return;
+            }
+
             if (string.Equals(mode, AssignModeProject, StringComparison.Ordinal))
             {
-                string name = _scan.DefaultMaterialName?.Trim() ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(name)
-                    && !string.Equals(ProjectName, name, StringComparison.Ordinal))
+                if (!string.Equals(ProjectName, leafName, StringComparison.Ordinal))
                 {
-                    ProjectName = name;
+                    ProjectName = leafName;
                 }
 
                 return;
             }
 
-            if (!string.Equals(mode, AssignModeYear, StringComparison.Ordinal))
+            if (string.Equals(mode, AssignModeYear, StringComparison.Ordinal)
+                && !string.Equals(Year, leafName, StringComparison.Ordinal))
+            {
+                Year = leafName;
+            }
+        }
+
+        private void NotifyDriveRootInputVisibility()
+        {
+            OnPropertyChanged(nameof(ShowDriveRootItemNameInput));
+            OnPropertyChanged(nameof(ShowDriveRootMaterialNameInput));
+        }
+
+        /// <summary>
+        /// 盘符根目录没有末级文件夹名。子项名、资料名用仍显示的输入框写入对应草稿。
+        /// </summary>
+        private void ApplyDriveRootNames()
+        {
+            if (_scan == null || !ElectronicMediaItemSupport.IsDriveRoot(_scan.RootPath))
             {
                 return;
             }
 
-            string path = _scan.RootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            string folderYear = Path.GetFileName(path)?.Trim() ?? string.Empty;
-            if (folderYear.Length == 4
-                && folderYear.All(char.IsDigit)
-                && !string.Equals(Year, folderYear, StringComparison.Ordinal))
+            string itemName = DriveRootItemName?.Trim() ?? string.Empty;
+            string materialName = DriveRootMaterialName?.Trim() ?? string.Empty;
+            if (_scan.WholeDisc != null)
             {
-                Year = folderYear;
+                _scan.WholeDisc.ItemName = itemName;
+                _scan.WholeDisc.MaterialName = materialName;
             }
+
+            foreach (StockOpticalDiscItemDraft folder in _scan.Folders)
+            {
+                folder.MaterialName = materialName;
+            }
+
+            foreach (StockOpticalDiscItemDraft extension in _scan.Extensions)
+            {
+                extension.MaterialName = materialName;
+            }
+
+            RefreshCatalogPaths();
+            foreach (StockOpticalDiscPreviewRow row in PreviewRows)
+            {
+                row.NotifyIdentityChanged();
+            }
+
+            foreach (StockOpticalDiscPreviewRow row in ExtensionRows)
+            {
+                row.NotifyIdentityChanged();
+            }
+
+            NotifyPreviewChanged();
         }
 
         private static int CountRegisterMaterials(IEnumerable<StockOpticalDiscPreviewRow> included)
@@ -1117,21 +1299,24 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             if (IsYearAssignMode)
             {
-                ProjectHint = "项目名称取自所属目录的下一级文件夹，可在扫描预览中修改。这些项目写入同一张光盘。";
+                var missing = ListUnregisteredProjectNames();
+                ProjectHint = missing.Count == 0
+                    ? "项目名称取自所属目录的下一级文件夹，可在扫描预览中修改。这些项目须已在项目信息中登记，确认立档不会新建项目。"
+                    : $"下列项目尚未写入项目信息，确认立档将被拒绝：{string.Join("、", missing)}。请先在「项目信息」中登记。";
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(Year) || string.IsNullOrWhiteSpace(ProjectName))
             {
                 ProjectHint = IsProjectAssignMode
-                    ? "年度仍在上方填写。项目名称默认取自所属目录，可改成编目用的项目名。"
-                    : "请填写年度和项目。光盘目录不要求包含年度、项目文件夹。";
+                    ? "年度仍在上方填写。项目名称须已在项目信息中登记，可改成编目用的已有项目名。本页不会新建项目。"
+                    : "请填写年度，并选用项目信息中已有的项目。光盘目录不要求包含年度、项目文件夹。";
                 return;
             }
 
             var project = _filingService.FindProject(Year, ProjectName);
             ProjectHint = project == null
-                ? "库中无此年度/项目，提交时将自动新建（项目编号非必填）。若实为已有项目，请先查看年度已有项目并采用其名称。"
+                ? $"项目信息中没有实施年度 {Year.Trim()}、项目名称「{ProjectName.Trim()}」。请先登记，或改用已有名称。本页确认立档不会新建项目。"
                 : $"已匹配项目：{project.ProjectName}（{project.ImplementYear}）";
         }
 
@@ -1139,14 +1324,32 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             if (string.IsNullOrWhiteSpace(Year))
             {
-                YearProjectHint = "填写年度后，可查看该年已有项目。";
+                YearProjectHint = "填写年度后，可查看该年已有项目。确认立档只接受项目信息中已登记的项目。";
                 return;
             }
 
             IReadOnlyList<ProjectInfo> yearProjects = projects ?? _filingService.ListProjectsByYear(Year);
-            YearProjectHint = yearProjects.Count == 0
-                ? $"库中尚无 {Year.Trim()} 年度项目（含模拟盒/电子袋），提交时将按当前名称新建。"
-                : $"{Year.Trim()} 年度已登记 {yearProjects.Count} 个项目（项目信息 ∪ 模拟盒 ∪ 电子袋）。同一项目请采用已有名称，勿另起别名。";
+            int projectInfoCount = yearProjects.Count(item => item.Id > 0);
+            YearProjectHint = projectInfoCount == 0
+                ? $"项目信息中尚无 {Year.Trim()} 年度项目。请先在「项目信息」中登记，本页确认立档不会新建项目。"
+                : $"{Year.Trim()} 年度项目信息已有 {projectInfoCount} 个项目。请采用已有名称；未登记的名称不能在本页立档。";
+        }
+
+        private IReadOnlyList<string> ListUnregisteredProjectNames()
+        {
+            string year = Year?.Trim() ?? string.Empty;
+            if (year.Length != 4 || !year.All(char.IsDigit))
+            {
+                return Array.Empty<string>();
+            }
+
+            return PreviewRows
+                .Where(row => row.Include)
+                .Select(row => row.ProjectName.Trim())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.Ordinal)
+                .Where(name => _filingService.FindProject(year, name) == null)
+                .ToList();
         }
 
         private async Task RefreshExistingBagHintAsync()
@@ -1387,12 +1590,15 @@ namespace DocMgr.ViewModels.YearlyArchive
         private void ClearUserInputsForNextRound()
         {
             RootPath = string.Empty;
+            DriveRootItemName = string.Empty;
+            DriveRootMaterialName = string.Empty;
             Year = string.Empty;
             ProjectName = string.Empty;
             ProjectCode = string.Empty;
             ScanWarningText = string.Empty;
             ExistingBagHint = string.Empty;
             _scan = null;
+            HideExcludedPreviewRows = false;
             PreviewRows.Clear();
             ExtensionRows.Clear();
             CanAssignByFolder = false;
@@ -1411,7 +1617,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             IgnoredContentAcknowledged = false;
             ProjectHint = "请先填写年度和项目，或扫描光盘后再填写。";
-            YearProjectHint = "填写年度后，可查看该年已有项目。";
+            YearProjectHint = "填写年度后，可查看该年已有项目。确认立档只接受项目信息中已登记的项目。";
             BusinessNumberHint = "确认立档后：每份资料生成一条建档单号，整张光盘生成一个电子袋号。";
             PreviewElectronicArchiveNo = string.Empty;
             _suppressBatchProvide = true;
@@ -1624,6 +1830,27 @@ namespace DocMgr.ViewModels.YearlyArchive
     }
 
     /// <summary>
+    /// 存量光盘直办的项目下拉项。未写入项目信息时，展开列表用中划线标出。
+    /// </summary>
+    public sealed class StockOpticalDiscProjectNameOption
+    {
+        public StockOpticalDiscProjectNameOption(string name, bool isRegistered)
+        {
+            Name = name;
+            IsRegistered = isRegistered;
+        }
+
+        /// <summary>项目名称。</summary>
+        public string Name { get; }
+
+        /// <summary>实施年度与项目名称已在项目信息中。</summary>
+        public bool IsRegistered { get; }
+
+        /// <inheritdoc/>
+        public override string ToString() => Name;
+    }
+
+    /// <summary>
     /// 存量光盘扫描预览行。资料名称、子项名称可改；来源、单位、类型、子类、密级按子项填写。
     /// </summary>
     public sealed class StockOpticalDiscPreviewRow : ViewModelBase
@@ -1736,7 +1963,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string DataSizeText => ElectronicMediaCapacitySupport.FormatCapacityMb(Item.DataSizeMb);
 
-        public int FileCount => Item.FileCount;
+        public string FileFolderCountText => Item.FileFolderCountText;
 
         public string FilingStoragePath => Item.FilingStoragePath;
 
@@ -1830,6 +2057,14 @@ namespace DocMgr.ViewModels.YearlyArchive
         /// <summary>刷新编目路径显示。</summary>
         public void NotifyCatalogPath()
         {
+            OnPropertyChanged(nameof(FilingStoragePath));
+        }
+
+        /// <summary>盘符根目录的子项名、资料名写入草稿后，刷新预览格。</summary>
+        public void NotifyIdentityChanged()
+        {
+            OnPropertyChanged(nameof(MaterialName));
+            OnPropertyChanged(nameof(ItemName));
             OnPropertyChanged(nameof(FilingStoragePath));
         }
 

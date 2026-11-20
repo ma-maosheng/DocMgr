@@ -26,7 +26,7 @@ namespace DocMgr.Models.YearlyArchive
             new(@"^\\[^\\]+(\\[^\\]+)*$", RegexOptions.CultureInvariant);
 
         /// <summary>
-        /// 递归枚举选项：跳过无权限目录（如盘符根下的 $RECYCLE.BIN、System Volume Information）。
+        /// 递归枚举选项：跳过无权限目录，并跳过目录联接，避免绕回后把同一批文件重复计入。
         /// <see cref="SearchOption.AllDirectories"/> 遇无权限目录会终止整个枚举，
         /// 导致盘符作为父目录时数据量统计为 0、日期解析抛异常。
         /// </summary>
@@ -34,8 +34,136 @@ namespace DocMgr.Models.YearlyArchive
         {
             RecurseSubdirectories = true,
             IgnoreInaccessible = true,
-            AttributesToSkip = FileAttributes.None
+            ReturnSpecialDirectories = false,
+            AttributesToSkip = FileAttributes.ReparsePoint
         };
+
+        private static readonly HashSet<string> IgnoredBusinessDirectoryNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "$Recycle.Bin",
+            "System Volume Information",
+            "Recovery",
+            "Config.Msi",
+            "Documents and Settings",
+            "found.000",
+            "found.001"
+        };
+
+        /// <summary>
+        /// 子树内可读文件的字节合计，以及这些文件的最早创建时间、最晚修改时间。
+        /// </summary>
+        public readonly record struct DirectoryTreeMeasure(long Bytes, DateTime? CreatedAt, DateTime? ModifiedAt);
+
+        /// <summary>
+        /// 单个文件的大小与时间。读不到时字节为 0、时间为空。
+        /// </summary>
+        public readonly record struct FileMeasure(long Bytes, DateTime? CreatedAt, DateTime? ModifiedAt);
+
+        /// <summary>
+        /// 一级业务文件夹：排除空名、以 . 或 $ 开头、隐藏、系统，以及回收站等系统目录名。
+        /// </summary>
+        public static bool IsBusinessDirectory(DirectoryInfo directory)
+        {
+            string name = directory.Name.Trim();
+            if (string.IsNullOrWhiteSpace(name)
+                || name.StartsWith(".", StringComparison.Ordinal)
+                || name.StartsWith("$", StringComparison.Ordinal)
+                || IgnoredBusinessDirectoryNames.Contains(name))
+            {
+                return false;
+            }
+
+            try
+            {
+                if (directory.Attributes.HasFlag(FileAttributes.Hidden)
+                    || directory.Attributes.HasFlag(FileAttributes.System))
+                {
+                    return false;
+                }
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 统计目录子树中的文件字节与时间。跳过无权限目录和目录联接，不把文件夹本身计入文件数。
+        /// </summary>
+        public static DirectoryTreeMeasure MeasureDirectoryTree(string directoryPath)
+        {
+            long bytes = 0;
+            DateTime? createdAt = null;
+            DateTime? modifiedAt = null;
+            try
+            {
+                foreach (FileInfo info in new DirectoryInfo(directoryPath).EnumerateFiles("*", RecursiveIgnoreInaccessibleEnumerationOptions))
+                {
+                    FileMeasure measure = MeasureFile(info);
+                    if (measure.Bytes <= 0 && measure.CreatedAt == null && measure.ModifiedAt == null)
+                    {
+                        continue;
+                    }
+
+                    bytes += measure.Bytes;
+                    if (createdAt == null || (measure.CreatedAt != null && measure.CreatedAt < createdAt))
+                    {
+                        createdAt = measure.CreatedAt ?? createdAt;
+                    }
+
+                    if (modifiedAt == null || (measure.ModifiedAt != null && measure.ModifiedAt > modifiedAt))
+                    {
+                        modifiedAt = measure.ModifiedAt ?? modifiedAt;
+                    }
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+
+            return new DirectoryTreeMeasure(bytes, createdAt, modifiedAt);
+        }
+
+        /// <summary>
+        /// 读取文件大小与时间。失败时返回空测量，调用方仍可保留这条文件明细。
+        /// </summary>
+        public static FileMeasure MeasureFile(FileInfo info)
+        {
+            try
+            {
+                return new FileMeasure(info.Length, info.CreationTime, info.LastWriteTime);
+            }
+            catch (IOException)
+            {
+                return default;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return default;
+            }
+        }
+
+        /// <summary>
+        /// 字节换算为 MB，保留 4 位小数。0 字节返回 0。
+        /// </summary>
+        public static decimal BytesToMb(long bytes)
+        {
+            if (bytes <= 0)
+            {
+                return 0;
+            }
+
+            return Math.Round(bytes / 1024m / 1024m, 4);
+        }
 
         /// <summary>
         /// 目录型：子项有统一父目录；父目录下可同时有文件与一级子目录，明细 <c>EntryKind</c> 允许混合。
@@ -697,7 +825,6 @@ namespace DocMgr.Models.YearlyArchive
             int entryCount,
             int directoryEntryCount,
             int fileEntryCount,
-            int nestedFileCount,
             decimal totalSizeMb)
         {
             if (entryCount <= 0)
@@ -708,8 +835,8 @@ namespace DocMgr.Models.YearlyArchive
             string sizeText = FormatSizeMb(totalSizeMb);
             if (IsDirectoryOrganizationForm(dataOrganizationForm))
             {
-                string nested = nestedFileCount > 0 ? $"，包含 {nestedFileCount} 个文件" : string.Empty;
-                return $"已扫描 {entryCount} 条明细（目录 {directoryEntryCount} / 文件 {fileEntryCount}）{nested}，合计 {sizeText}";
+                string countText = ElectronicContentEntryStatsSupport.FormatFilePlusFolder(fileEntryCount, directoryEntryCount);
+                return $"已扫描 {ElectronicContentEntryStatsSupport.FilePlusFolderTitle} {countText}，合计 {sizeText}";
             }
 
             return $"已加载 {entryCount} 条明细，合计 {sizeText}";
@@ -723,14 +850,14 @@ namespace DocMgr.Models.YearlyArchive
             var list = entries?.ToList() ?? [];
             if (treatAsUnknown && list.Count == 0)
             {
-                return "明细个数：未知";
+                return $"{ElectronicContentEntryStatsSupport.FilePlusFolderTitle}：未知";
             }
 
             int directoryCount = CountDirectoryEntries(list);
             int fileCount = CountFileEntries(list);
             if (IsDirectoryOrganizationForm(dataOrganizationForm))
             {
-                return $"明细：目录 {directoryCount} / 文件 {fileCount}";
+                return $"{ElectronicContentEntryStatsSupport.FilePlusFolderTitle} {ElectronicContentEntryStatsSupport.FormatFilePlusFolder(fileCount, directoryCount)}";
             }
 
             return $"明细个数：{list.Count}";

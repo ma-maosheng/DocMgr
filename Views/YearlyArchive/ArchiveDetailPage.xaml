@@ -4,6 +4,7 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:DocMgr.Views.YearlyArchive"
+      xmlns:ya="clr-namespace:DocMgr.Models.YearlyArchive"
       xmlns:viewShared="clr-namespace:DocMgr.Views.Shared"
       mc:Ignorable="d"
       d:DesignHeight="900"
@@ -356,7 +357,10 @@
                                                                                 <TextBlock Text="{Binding ContentCountText}" Style="{StaticResource FieldValueStyle}"/>
                                                                                 <TextBlock Text="存储目录：" Style="{StaticResource FieldLabelStyle}"/>
                                                                                 <TextBlock Text="{Binding StoragePath}" Style="{StaticResource FieldValueStyle}"/>
-                                                                                <TextBlock Text="目录/文件：" Style="{StaticResource FieldLabelStyle}"/>
+                                                                                <TextBlock Style="{StaticResource FieldLabelStyle}">
+                                                                                    <Run Text="{x:Static ya:ElectronicContentEntryStatsSupport.FilePlusFolderTitle}"/>
+                                                                                    <Run Text="："/>
+                                                                                </TextBlock>
                                                                                 <TextBlock Text="{Binding ContentEntryBreakdownText}" Style="{StaticResource FieldValueStyle}"/>
                                                                                 <TextBlock Text="资料类型：" Style="{StaticResource FieldLabelStyle}"/>
                                                                                 <TextBlock Text="{Binding MaterialCategory}" Style="{StaticResource FieldValueStyle}"/>
@@ -867,7 +871,10 @@
                                                                             <TextBlock Text="{Binding MaterialCategory}" Style="{StaticResource FieldValueStyle}"/>
                                                                             <TextBlock Text="密级：" Style="{StaticResource FieldLabelStyle}"/>
                                                                             <TextBlock Text="{Binding ConfidentialLevel}" Style="{StaticResource FieldValueStyle}"/>
-                                                                            <TextBlock Text="目录/文件：" Style="{StaticResource FieldLabelStyle}"/>
+                                                                            <TextBlock Style="{StaticResource FieldLabelStyle}">
+                                                                                <Run Text="{x:Static ya:ElectronicContentEntryStatsSupport.FilePlusFolderTitle}"/>
+                                                                                <Run Text="："/>
+                                                                            </TextBlock>
                                                                             <TextBlock Text="{Binding ContentEntryBreakdownText}" Style="{StaticResource FieldValueStyle}"/>
                                                                             <TextBlock Text="数据量：" Style="{StaticResource FieldLabelStyle}"/>
                                                                             <TextBlock Text="{Binding DataSizeText}" Style="{StaticResource FieldValueStyle}"/>

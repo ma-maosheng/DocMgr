@@ -734,7 +734,7 @@ namespace DocMgr.Views
                 ArchiveFilingPage => "年度资料（建档与立档·资料立档）",
                 StockOpticalDiscDirectFilingPage => "年度资料（建档与立档·存量光盘直办）",
                 StockHardDiskDirectFilingPage => "年度资料（建档与立档·存量硬盘直办）",
-                StockTextArchiveDirectFilingPage => "年度资料（建档与立档·存档文本直办）",
+                StockTextArchiveDirectFilingPage => "年度资料（建档与立档·存量文本直办）",
                 ArchiveFilingLedgerPage => "年度资料（建档与立档·立档台账）",
                 StockContainerOverviewPage => "库房与介质（库管资料总览）",
                 ArchiveRelocationLedgerPage => "年度资料（迁档·迁档台账）",
@@ -1361,7 +1361,7 @@ namespace DocMgr.Views
 
         private void BtnStockTextArchiveDirectFiling_Click(object sender, RoutedEventArgs e)
         {
-            TxtPageTitle.Text = "年度资料（建档与立档·存档文本直办）";
+            TxtPageTitle.Text = "年度资料（建档与立档·存量文本直办）";
 
             try
             {
