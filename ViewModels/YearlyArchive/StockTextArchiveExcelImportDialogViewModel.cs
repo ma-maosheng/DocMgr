@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
 using DocMgr.ViewModels.Base;
@@ -13,7 +11,7 @@ using DocMgr.ViewModels.Base;
 namespace DocMgr.ViewModels.YearlyArchive
 {
     /// <summary>
-    /// 存档文本直办 Excel 导入预览。
+    /// 存档文本直办 Excel 导入预览。一次只把展开的一盒读入直办立档页，不在本窗写入。
     /// </summary>
     public sealed class StockTextArchiveExcelImportDialogViewModel : ViewModelBase
     {
@@ -26,12 +24,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private bool _isBusy;
         private string _summaryText = "正在校验…";
-        private bool _imported;
-        private string _importProgressStatus = string.Empty;
-        private string _importProgressPercentText = string.Empty;
-        private double _importProgressValue;
-        private bool _importProgressIsIndeterminate;
-        private bool _expandByBox;
+        private int? _expandedBoxIndex;
 
         public StockTextArchiveExcelImportDialogViewModel(
             IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes,
@@ -44,8 +37,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             _userContextService = userContextService;
             _dialogService = dialogService;
             Rows = new ObservableCollection<StockTextArchiveExcelImportRowViewModel>();
-            ConfirmCommand = new RelayCommand(async _ => await ConfirmAsync(), _ => !IsBusy && CanConfirmImport);
-            CancelCommand = new RelayCommand(_ => RequestClose?.Invoke(_imported), _ => !IsBusy);
+            ConfirmCommand = new RelayCommand(_ => Confirm(), _ => !IsBusy && HasExpandedBox);
+            CancelCommand = new RelayCommand(_ => RequestClose?.Invoke(false), _ => !IsBusy);
+            ToggleBoxCommand = new RelayCommand(param => ToggleBox(param as StockTextArchiveExcelImportRowViewModel), _ => !IsBusy);
         }
 
         public ObservableCollection<StockTextArchiveExcelImportRowViewModel> Rows { get; }
@@ -54,29 +48,16 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public ICommand CancelCommand { get; }
 
+        /// <summary>展开或折叠指定档案盒。同一时刻只保留一盒展开。</summary>
+        public ICommand ToggleBoxCommand { get; }
+
         public event Action<bool?>? RequestClose;
 
-        public bool Imported => _imported;
+        /// <summary>用户确认读入的那一盒。取消时为 null。</summary>
+        public StockTextArchiveExcelBoxDraft? SelectedBox { get; private set; }
 
-        /// <summary>
-        /// 为 true 时按档案盒一行展示（子项字段汇总）；为 false 时按资料子项逐行展开。
-        /// </summary>
-        public bool ExpandByBox
-        {
-            get => _expandByBox;
-            set
-            {
-                if (SetProperty(ref _expandByBox, value))
-                {
-                    RebuildRows();
-                    RefreshSummary();
-                }
-            }
-        }
-
-        /// <summary>全部档案盒均通过逻辑校验时才允许确认导入。</summary>
-        public bool CanConfirmImport =>
-            _validations.Count > 0 && _validations.All(item => item.CanImport);
+        /// <summary>已展开一盒时才允许读入直办立档页。</summary>
+        public bool HasExpandedBox => _expandedBoxIndex.HasValue;
 
         public int InvalidCount => _validations.Count(item => !item.CanImport);
 
@@ -102,42 +83,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             private set => SetProperty(ref _summaryText, value);
         }
 
-        /// <summary>
-        /// 底部导入进度说明。
-        /// </summary>
-        public string ImportProgressStatus
-        {
-            get => _importProgressStatus;
-            private set => SetProperty(ref _importProgressStatus, value);
-        }
-
-        /// <summary>
-        /// 底部导入进度分数，如 3 / 10。
-        /// </summary>
-        public string ImportProgressPercentText
-        {
-            get => _importProgressPercentText;
-            private set => SetProperty(ref _importProgressPercentText, value);
-        }
-
-        /// <summary>
-        /// 底部导入进度 0–100。
-        /// </summary>
-        public double ImportProgressValue
-        {
-            get => _importProgressValue;
-            private set => SetProperty(ref _importProgressValue, value);
-        }
-
-        /// <summary>
-        /// 导入尚未给出明确总量时为不确定进度。
-        /// </summary>
-        public bool ImportProgressIsIndeterminate
-        {
-            get => _importProgressIsIndeterminate;
-            private set => SetProperty(ref _importProgressIsIndeterminate, value);
-        }
-
         public async Task InitializeAsync()
         {
             IsBusy = true;
@@ -147,6 +92,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                     _boxes,
                     _userContextService.CurrentUser);
                 _validations = validations;
+                _expandedBoxIndex = null;
                 RebuildRows();
                 RefreshSummary();
             }
@@ -156,153 +102,51 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
+        private void ToggleBox(StockTextArchiveExcelImportRowViewModel? row)
+        {
+            if (row == null || !row.IsBoxHeader)
+            {
+                return;
+            }
+
+            _expandedBoxIndex = _expandedBoxIndex == row.BoxIndex ? null : row.BoxIndex;
+            RebuildRows();
+            RefreshSummary();
+            CommandManager.InvalidateRequerySuggested();
+        }
+
         private void RebuildRows()
         {
             Rows.Clear();
-            foreach (var validation in _validations)
+            for (int index = 0; index < _validations.Count; index++)
             {
-                if (ExpandByBox)
+                StockTextArchiveExcelBoxValidation validation = _validations[index];
+                bool expanded = _expandedBoxIndex == index;
+                Rows.Add(StockTextArchiveExcelImportRowViewModel.CreateForBox(validation, index, expanded));
+                if (!expanded)
                 {
-                    Rows.Add(StockTextArchiveExcelImportRowViewModel.CreateForBox(validation));
                     continue;
                 }
 
-                var items = validation.Box.Items;
-                if (items.Count == 0)
-                {
-                    Rows.Add(StockTextArchiveExcelImportRowViewModel.CreateForItem(validation, null));
-                    continue;
-                }
-
-                foreach (var item in items)
+                IReadOnlyList<StockTextArchiveMediaItemDraft> items = validation.Box.Items
+                    ?? Array.Empty<StockTextArchiveMediaItemDraft>();
+                foreach (StockTextArchiveMediaItemDraft item in items)
                 {
                     Rows.Add(StockTextArchiveExcelImportRowViewModel.CreateForItem(validation, item));
                 }
             }
         }
 
-        private async Task ConfirmAsync()
+        private void Confirm()
         {
-            if (!CanConfirmImport)
+            if (_expandedBoxIndex is not int index || index < 0 || index >= _validations.Count)
             {
-                _dialogService.ShowMessage(
-                    $"当前有 {InvalidCount} 盒未通过逻辑校验，须全部修正通过后才能开始导入。",
-                    "无法导入");
+                _dialogService.ShowMessage("请先展开要导入的档案盒。", "无法导入");
                 return;
             }
 
-            var importable = _validations.Select(item => item.Box).ToList();
-            if (!_dialogService.ShowConfirm(
-                    $"全部 {importable.Count} 盒、{ItemCount} 条子项已通过逻辑校验，将按表内物理位置整批导入（跳过审批）。\n"
-                    + "导入过程中若某一盒写入失败，将停止后续盒，请确认后继续。",
-                    "确认 Excel 导入立档"))
-            {
-                return;
-            }
-
-            IsBusy = true;
-            BeginImportProgress("正在整批复核并立档…");
-            StockTextArchiveExcelImportCommitResult result;
-            try
-            {
-                var progress = new ImmediateUiProgress<(int Current, int Total, string Status)>(item =>
-                    ReportImportProgress(item.Current, item.Total, item.Status));
-                result = await _filingService.CommitExcelImportAsync(
-                    importable,
-                    _userContextService.CurrentUser,
-                    progress);
-
-                ReportImportProgress(
-                    importable.Count,
-                    importable.Count,
-                    result.SucceededCount == importable.Count && result.FailedCount == 0
-                        ? $"导入完成：成功 {result.SucceededCount} 盒。"
-                        : $"导入结束：成功 {result.SucceededCount}，失败 {result.FailedCount}。");
-                _imported = result.SucceededCount > 0;
-                _dialogService.ShowMessage(result.Summary, "导入结果");
-                RequestClose?.Invoke(_imported);
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
-
-        private void BeginImportProgress(string status)
-        {
-            ImportProgressIsIndeterminate = true;
-            ImportProgressValue = 0;
-            ImportProgressPercentText = string.Empty;
-            ImportProgressStatus = status;
-            PumpDispatcher();
-        }
-
-        private void ReportImportProgress(int current, int total, string? status)
-        {
-            if (total <= 0)
-            {
-                BeginImportProgress(string.IsNullOrWhiteSpace(status) ? ImportProgressStatus : status.Trim());
-                return;
-            }
-
-            int safeCurrent = current < 0 ? 0 : current;
-            if (safeCurrent > total)
-            {
-                safeCurrent = total;
-            }
-
-            ImportProgressIsIndeterminate = false;
-            ImportProgressValue = 100d * safeCurrent / total;
-            ImportProgressPercentText = $"{safeCurrent} / {total}";
-            if (!string.IsNullOrWhiteSpace(status))
-            {
-                ImportProgressStatus = status.Trim();
-            }
-
-            PumpDispatcher();
-        }
-
-        private static void PumpDispatcher()
-        {
-            Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-            if (!dispatcher.CheckAccess())
-            {
-                dispatcher.Invoke(PumpDispatcher, DispatcherPriority.Send);
-                return;
-            }
-
-            var frame = new DispatcherFrame();
-            dispatcher.BeginInvoke(
-                DispatcherPriority.Render,
-                new DispatcherOperationCallback(static state =>
-                {
-                    ((DispatcherFrame)state!).Continue = false;
-                    return null;
-                }),
-                frame);
-            Dispatcher.PushFrame(frame);
-        }
-
-        private sealed class ImmediateUiProgress<T> : IProgress<T>
-        {
-            private readonly Action<T> _handler;
-
-            public ImmediateUiProgress(Action<T> handler)
-            {
-                _handler = handler;
-            }
-
-            public void Report(T value)
-            {
-                Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-                if (dispatcher.CheckAccess())
-                {
-                    _handler(value);
-                    return;
-                }
-
-                dispatcher.Invoke(() => _handler(value), DispatcherPriority.Send);
-            }
+            SelectedBox = _validations[index].Box;
+            RequestClose?.Invoke(true);
         }
 
         private void RefreshSummary()
@@ -313,26 +157,30 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
-            string viewHint = ExpandByBox
-                ? "当前按档案盒汇总展示。"
-                : "当前按资料子项逐行展开。";
-
-            if (CanConfirmImport)
+            string expandedHint = "请展开一个档案盒。";
+            if (_expandedBoxIndex is int index && index >= 0 && index < _validations.Count)
             {
-                SummaryText =
-                    $"共 {BoxCount} 盒、{ItemCount} 条子项，全部通过逻辑校验，可以开始导入。"
-                    + $" {viewHint} 档口使用表内档案盒编号。";
-                return;
+                StockTextArchiveExcelBoxDraft box = _validations[index].Box;
+                string location = string.IsNullOrWhiteSpace(box.NormalizedBoxLocationCode)
+                    ? box.SourceBoxLocationCode
+                    : box.NormalizedBoxLocationCode;
+                expandedHint = string.IsNullOrWhiteSpace(location)
+                    ? "当前已展开一盒。"
+                    : $"当前展开：{location.Trim()}。";
             }
 
             SummaryText =
-                $"共 {BoxCount} 盒、{ItemCount} 条子项；未通过 {InvalidCount} 盒。"
-                + $" {viewHint} 须全部通过逻辑校验后才能开始导入，请按「校验」列修正 Excel 后重新选择文件。";
+                $"共 {BoxCount} 盒、{ItemCount} 条子项。{expandedHint}"
+                + "「导入展开的档案盒」只把这一盒读入直办立档页，字段不全也可以读入；写入在页面「确认立档」中完成。";
+            if (InvalidCount > 0)
+            {
+                SummaryText += $" 其中 {InvalidCount} 盒校验未通过，仍可先读入后在页面补全。";
+            }
         }
     }
 
     /// <summary>
-    /// Excel 导入预览行（可按子项展开，或按档案盒汇总）。
+    /// Excel 导入预览行。盒头行可折叠，展开后才列出该盒的资料子项。
     /// </summary>
     public sealed class StockTextArchiveExcelImportRowViewModel
     {
@@ -342,52 +190,40 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public static StockTextArchiveExcelImportRowViewModel CreateForItem(
             StockTextArchiveExcelBoxValidation validation,
-            StockTextArchiveMediaItemDraft? item)
-        {
-            var row = CreateBoxFields(validation, item?.MaterialName);
-            row.ItemName = item?.ContentDesc ?? string.Empty;
-            row.CopyCountText = item == null ? string.Empty : item.ContentCount.ToString();
-            row.ConfidentialLevel = item?.ConfidentialLevel ?? string.Empty;
-            row.MaterialCategory = item?.MaterialCategory ?? string.Empty;
-            row.SubCategory = item?.SubCategory ?? string.Empty;
-            row.OrganizationForm = item?.OrganizationForm ?? string.Empty;
-            row.ItemNote = item?.Note ?? string.Empty;
-            return row;
-        }
-
-        public static StockTextArchiveExcelImportRowViewModel CreateForBox(
-            StockTextArchiveExcelBoxValidation validation)
-        {
-            var row = CreateBoxFields(validation);
-            var items = validation.Box.Items ?? Array.Empty<StockTextArchiveMediaItemDraft>();
-            row.ItemName = string.Join("；", items
-                .Select(item => item.ContentDesc?.Trim() ?? string.Empty)
-                .Where(name => name.Length > 0));
-            row.CopyCountText = items.Count == 0
-                ? string.Empty
-                : items.Sum(item => item.ContentCount).ToString();
-            row.ConfidentialLevel = JoinDistinct(items.Select(item => item.ConfidentialLevel));
-            row.MaterialCategory = JoinDistinct(items.Select(item => item.MaterialCategory));
-            row.SubCategory = JoinDistinct(items.Select(item => item.SubCategory));
-            row.OrganizationForm = JoinDistinct(items.Select(item => item.OrganizationForm));
-            row.ItemNote = JoinDistinct(items.Select(item => item.Note));
-            return row;
-        }
-
-        private static StockTextArchiveExcelImportRowViewModel CreateBoxFields(
-            StockTextArchiveExcelBoxValidation validation,
-            string? materialName = null)
+            StockTextArchiveMediaItemDraft item)
         {
             return new StockTextArchiveExcelImportRowViewModel
             {
-                Box = validation.Box,
-                SequenceNo = validation.Box.SequenceNo,
+                IsBoxHeader = false,
+                IsExpanded = false,
+                BoxIndex = -1,
+                MaterialName = item.MaterialName?.Trim() ?? string.Empty,
+                ItemName = item.ContentDesc ?? string.Empty,
+                CopyCountText = item.ContentCount.ToString(),
+                ConfidentialLevel = item.ConfidentialLevel ?? string.Empty,
+                MaterialCategory = item.MaterialCategory ?? string.Empty,
+                SubCategory = item.SubCategory ?? string.Empty,
+                OrganizationForm = item.OrganizationForm ?? string.Empty,
+                ItemNote = item.Note ?? string.Empty
+            };
+        }
+
+        public static StockTextArchiveExcelImportRowViewModel CreateForBox(
+            StockTextArchiveExcelBoxValidation validation,
+            int boxIndex,
+            bool expanded)
+        {
+            int itemCount = validation.Box.Items?.Count ?? 0;
+            return new StockTextArchiveExcelImportRowViewModel
+            {
+                IsBoxHeader = true,
+                IsExpanded = expanded,
+                BoxIndex = boxIndex,
+                SequenceNo = validation.Box.SequenceNo == 0 ? string.Empty : validation.Box.SequenceNo.ToString(),
                 Year = validation.Box.Year,
                 ProjectName = validation.Box.ProjectName,
                 ProjectCode = validation.Box.ProjectCode,
-                MaterialName = string.IsNullOrWhiteSpace(materialName)
-                    ? validation.Box.MaterialName
-                    : materialName.Trim(),
+                MaterialName = validation.Box.MaterialName,
                 SourceType = validation.Box.SourceType,
                 ProvideUnit = validation.Box.ProvideUnit,
                 ArchivePurpose = validation.Box.ArchivePurpose,
@@ -398,25 +234,24 @@ namespace DocMgr.ViewModels.YearlyArchive
                     : validation.Box.NormalizedBoxLocationCode,
                 BoxSpecification = validation.Box.BoxSpecification,
                 BoxRemarks = validation.Box.Remarks,
-                CanImport = validation.CanImport,
-                StatusText = validation.CanImport ? "可导入" : "不可导入",
+                ItemName = $"共 {itemCount} 条子项",
+                StatusText = validation.CanImport ? "校验通过" : "待完善",
                 ErrorText = validation.Errors.Count == 0
                     ? string.Empty
                     : string.Join("；", validation.Errors)
             };
         }
 
-        private static string JoinDistinct(IEnumerable<string?> values)
-        {
-            return string.Join("；", values
-                .Select(value => value?.Trim() ?? string.Empty)
-                .Where(value => value.Length > 0)
-                .Distinct(StringComparer.Ordinal));
-        }
+        public bool IsBoxHeader { get; private init; }
 
-        public StockTextArchiveExcelBoxDraft Box { get; private init; } = null!;
+        public bool IsExpanded { get; private init; }
 
-        public int SequenceNo { get; private init; }
+        /// <summary>在预览列表中的档案盒序号。子项行无此序号。</summary>
+        public int BoxIndex { get; private init; }
+
+        public string ExpandGlyph => IsBoxHeader ? (IsExpanded ? "▼" : "▶") : string.Empty;
+
+        public string SequenceNo { get; private init; } = string.Empty;
 
         public string Year { get; private init; } = string.Empty;
 
@@ -442,21 +277,19 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string BoxRemarks { get; private init; } = string.Empty;
 
-        public string ItemName { get; private set; } = string.Empty;
+        public string ItemName { get; private init; } = string.Empty;
 
-        public string CopyCountText { get; private set; } = string.Empty;
+        public string CopyCountText { get; private init; } = string.Empty;
 
-        public string ConfidentialLevel { get; private set; } = string.Empty;
+        public string ConfidentialLevel { get; private init; } = string.Empty;
 
-        public string MaterialCategory { get; private set; } = string.Empty;
+        public string MaterialCategory { get; private init; } = string.Empty;
 
-        public string SubCategory { get; private set; } = string.Empty;
+        public string SubCategory { get; private init; } = string.Empty;
 
-        public string OrganizationForm { get; private set; } = string.Empty;
+        public string OrganizationForm { get; private init; } = string.Empty;
 
-        public string ItemNote { get; private set; } = string.Empty;
-
-        public bool CanImport { get; private init; }
+        public string ItemNote { get; private init; } = string.Empty;
 
         public string StatusText { get; private init; } = string.Empty;
 

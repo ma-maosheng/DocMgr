@@ -54,6 +54,11 @@ namespace DocMgr.Services.Interfaces
         Task<string> PeekNextArchiveSequenceNoAsync(string year);
 
         /// <summary>
+        /// 预览下一条模拟立档编号（资料子项级，不占用号段）。年度取办理当时的日历年。
+        /// </summary>
+        Task<string> PeekNextFilingFactNoAsync();
+
+        /// <summary>
         /// 预览目标档口即将赋码的物理位置编号（含盒内序号；不占用）。
         /// </summary>
         Task<string> PeekNextBoxLocationCodeAsync(string cabinetName, string side, int row, int column);
@@ -97,7 +102,7 @@ namespace DocMgr.Services.Interfaces
             IProgress<(int Current, int Total, string Status)>? progress = null);
 
         /// <summary>
-        /// 整批复核通过后按盒循环提交；任一盒校验未通过则整批不开始导入。
+        /// 整批复核通过后按盒循环提交。直办立档页的「从 Excel 导入」不再调用本方法，只把展开的一盒读入页面。
         /// </summary>
         Task<StockTextArchiveExcelImportCommitResult> CommitExcelImportAsync(
             IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes,

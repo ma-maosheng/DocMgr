@@ -68,6 +68,11 @@ namespace DocMgr.Services.Interfaces
         Task<string> PeekNextElectronicArchiveNoAsync(string year);
 
         /// <summary>
+        /// 预览下一条电子立档编号（资料子项级，不占用号段）。年度取办理当时的日历年。
+        /// </summary>
+        Task<string> PeekNextFilingFactNoAsync();
+
+        /// <summary>
         /// 确认立档前的完整性与逻辑核验。
         /// </summary>
         Task<IReadOnlyList<string>> CollectCommitErrorsAsync(StockHardDiskDirectFilingRequest request, User? currentUser);

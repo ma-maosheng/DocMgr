@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace DocMgr.Services.Shared;
 
@@ -97,5 +99,22 @@ internal static class ComboBoxSelectionPreserveSupport
         return fallbackToFirst
             ? (options.FirstOrDefault() ?? string.Empty)
             : trimmed;
+    }
+
+    /// <summary>
+    /// 等当前绑定轮次结束后再刷 ComboBox。DataGrid 单元格里改资料类型时，同一轮回写不会让子类下拉换列表。
+    /// </summary>
+    public static void RebindOnUiIdle(Action rebind)
+    {
+        ArgumentNullException.ThrowIfNull(rebind);
+
+        Dispatcher? dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher == null)
+        {
+            rebind();
+            return;
+        }
+
+        dispatcher.BeginInvoke(DispatcherPriority.Background, rebind);
     }
 }

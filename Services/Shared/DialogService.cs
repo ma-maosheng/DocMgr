@@ -1498,7 +1498,7 @@ namespace DocMgr.Services.Shared
             }
         }
 
-        public bool ShowStockTextArchiveExcelImportDialog(IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes)
+        public StockTextArchiveExcelBoxDraft? ShowStockTextArchiveExcelImportDialog(IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes)
         {
             var dialog = new StockTextArchiveExcelImportDialog
             {
@@ -1514,7 +1514,7 @@ namespace DocMgr.Services.Shared
 
             try
             {
-                return dialog.ShowDialog() == true && viewModel.Imported;
+                return dialog.ShowDialog() == true ? viewModel.SelectedBox : null;
             }
             finally
             {

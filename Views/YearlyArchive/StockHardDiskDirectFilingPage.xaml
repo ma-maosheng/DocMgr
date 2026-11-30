@@ -13,6 +13,12 @@
             <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Foreground" Value="#37474F"/>
         </Style>
+        <!-- 介质袋编号行横排：标签随文案自适应，避免固定宽把整行撑爆 -->
+        <Style x:Key="InlineFieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Foreground" Value="#37474F"/>
+        </Style>
         <Style x:Key="HintStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
@@ -33,12 +39,13 @@
                 BorderThickness="0,0,0,1"
                 Padding="16,14"
                 Margin="0,0,0,8"
-                ToolTip="存量直办介质袋编号中的年度取自下方「目录扫描」年度（项目实施年度），确认写入前仅为预览、不占用号段。">
+                ToolTip="标题中的申请单号为确认写入前的预览，不占用号段。同一项目一张建档申请单，多个项目连续顺延；单号年度取办理当时的日历年。">
             <StackPanel>
                 <TextBlock Text="{Binding PageTitle, Mode=OneWay}"
                            FontSize="18"
                            FontWeight="Bold"
-                           Foreground="#37474F"/>
+                           Foreground="#37474F"
+                           TextWrapping="Wrap"/>
                 <TextBlock Text="读取硬盘参数并扫描「年度/项目/资料名称/子项」目录后，由资料管理员直接完成硬盘登记与电子立档，无需申请审批。"
                            Margin="0,6,0,0"
                            FontSize="12"
@@ -109,35 +116,29 @@
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*" MinWidth="72"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="180"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*" MinWidth="72"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*" MinWidth="72"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="介质袋编号：" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Grid.Column="0" Text="介质袋编号：" Style="{StaticResource InlineFieldLabelStyle}"/>
                     <TextBox Grid.Column="1" Text="{Binding PreviewElectronicArchiveNo, Mode=OneWay}" IsReadOnly="True"
-                             Height="{StaticResource FormControlHeight}" Background="#F9F9F9"
+                             Height="{StaticResource FormControlHeight}" Background="#F9F9F9" Margin="0,0,8,0"
                              ToolTip="确认写入前预览，不占用号段；年度取自目录扫描「年度」（项目实施年度）"/>
-                    <TextBlock Grid.Column="3" Text="物理位置编号：" Style="{StaticResource LabelStyle}"/>
-                    <TextBox Grid.Column="4" Text="{Binding StorageLocation, Mode=OneWay}" IsReadOnly="True"
-                             Height="{StaticResource FormControlHeight}" Background="#F9F9F9"
+                    <TextBlock Grid.Column="2" Text="物理位置编号：" Style="{StaticResource InlineFieldLabelStyle}"/>
+                    <TextBox Grid.Column="3" Text="{Binding StorageLocation, Mode=OneWay}" IsReadOnly="True"
+                             Height="{StaticResource FormControlHeight}" Background="#F9F9F9" Margin="0,0,8,0"
                              ToolTip="确认写入前预览，不占用号段"/>
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="数据档口：" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding SlotOptions}" SelectedItem="{Binding SelectedSlotOption}"
+                    <TextBlock Grid.Column="4" Text="数据档口：" Style="{StaticResource InlineFieldLabelStyle}"/>
+                    <ComboBox Grid.Column="5" ItemsSource="{Binding SlotOptions}" SelectedItem="{Binding SelectedSlotOption}"
                               DisplayMemberPath="DisplayText" Height="{StaticResource FormControlHeight}" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Content="推荐空位" Command="{Binding RecommendSlotCommand}"
+                    <Button Grid.Column="6" Content="推荐空位" Command="{Binding RecommendSlotCommand}"
                             Style="{StaticResource InlineActionButtonStyle}"
                             ToolTip="推荐年度数据硬盘专用档口空位（含档内序号，不预占用）"/>
-                    <Button Grid.Column="3" Content="档口快照" Command="{Binding ShowSlotSnapshotCommand}"
+                    <Button Grid.Column="7" Content="档口快照" Command="{Binding ShowSlotSnapshotCommand}"
                             Style="{StaticResource InlineActionButtonStyle}"
                             ToolTip="查看目标档口占用快照"/>
                 </Grid>
@@ -306,6 +307,7 @@
                                 <DataGridTextColumn Header="项目" Binding="{Binding ProjectName, Mode=OneWay}" Width="140" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="子项" Binding="{Binding ItemName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="拟立档编号" Binding="{Binding ProposedFilingFactNo, Mode=OneWay}" Width="176" IsReadOnly="True"/>
                                 <DataGridTemplateColumn Header="来源" Width="72">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

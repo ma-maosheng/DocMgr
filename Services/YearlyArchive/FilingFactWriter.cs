@@ -41,7 +41,7 @@ namespace DocMgr.Services.YearlyArchive
             var mediaItemLookup = mediaItems.ToDictionary(item => item.Id);
             var facts = new List<YearlyArchiveFilingFact>();
             int year = numberingYear ?? filedAt.Year;
-            int nextSequence = await GetNextSequenceAsync(mediaKind: ArchiveRegisterDomainValues.MediaKindSimulated, year);
+            int nextSequence = await GetNextSequenceAsync(ArchiveRegisterDomainValues.MediaKindSimulated, year);
 
             foreach (var link in links)
             {
@@ -65,7 +65,7 @@ namespace DocMgr.Services.YearlyArchive
                 var fact = ArchiveFilingFactRepository.BuildSimulatedFactFromLink(link, box, mediaItem);
                 fact.FiledAt = filedAt;
                 fact.FiledBy = filedBy.Trim();
-                fact.FilingFactNo = BuildFilingFactNo(fact.MediaKind, year, nextSequence++);
+                fact.FilingFactNo = FilingFactNoSupport.Build(fact.MediaKind, year, nextSequence++);
                 facts.Add(fact);
             }
 
@@ -122,7 +122,7 @@ namespace DocMgr.Services.YearlyArchive
                 var fact = ArchiveFilingFactRepository.BuildElectronicFactFromLink(link, unit, mediaItem);
                 fact.FiledAt = filedAt;
                 fact.FiledBy = filedBy.Trim();
-                fact.FilingFactNo = BuildFilingFactNo(fact.MediaKind, year, nextSequence++);
+                fact.FilingFactNo = FilingFactNoSupport.Build(fact.MediaKind, year, nextSequence++);
                 fact.ArchiveCopyRole = FilingFactArchiveCopyRole.Original;
                 facts.Add(fact);
             }
@@ -190,7 +190,7 @@ namespace DocMgr.Services.YearlyArchive
                 var fact = ArchiveFilingFactRepository.BuildElectronicFactFromLink(link, unit, mediaItem);
                 fact.FiledAt = filedAt;
                 fact.FiledBy = filedBy.Trim();
-                fact.FilingFactNo = BuildFilingFactNo(fact.MediaKind, year, nextSequence++);
+                fact.FilingFactNo = FilingFactNoSupport.Build(fact.MediaKind, year, nextSequence++);
                 fact.PrimaryFilingFactId = primaryFactId;
                 fact.ArchiveCopyRole = FilingFactArchiveCopyRole.Backup;
                 fact.LifecycleRemark = backupRemark.Trim();
@@ -212,18 +212,9 @@ namespace DocMgr.Services.YearlyArchive
 
         private async Task<int> GetNextSequenceAsync(string mediaKind, int year)
         {
-            string prefix = $"立档-{mediaKind}-{year}-";
+            string prefix = FilingFactNoSupport.BuildPrefix(mediaKind, year);
             string? lastNo = await _filingFactRepository.GetLastFilingFactNoByPrefixAsync(prefix);
-            if (string.IsNullOrWhiteSpace(lastNo) || lastNo.Length <= prefix.Length
-                || !int.TryParse(lastNo[prefix.Length..], out int parsed) || parsed <= 0)
-            {
-                return 1;
-            }
-
-            return parsed + 1;
+            return FilingFactNoSupport.ResolveNextSequence(lastNo, prefix);
         }
-
-        private static string BuildFilingFactNo(string mediaKind, int year, int sequence)
-            => $"立档-{mediaKind}-{year}-{sequence:D6}";
     }
 }

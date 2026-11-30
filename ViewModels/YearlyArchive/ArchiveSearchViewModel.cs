@@ -212,6 +212,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                     year,
                     status,
                     SelectedProjectId);
+                RegisterRecordImplementYearSupport.Apply(results, _projectService.GetAllProjects());
 
                 SearchResults = new ObservableCollection<YearlyArchiveRegisterRecord>(results);
                 SelectedResult = null;

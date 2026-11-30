@@ -175,6 +175,9 @@ namespace DocMgr.Models.YearlyArchive
 
         public string ProjectName { get; init; } = string.Empty;
 
+        /// <summary>所属项目实施年度。</summary>
+        public string ImplementYear { get; init; } = string.Empty;
+
         public string Summary { get; init; } = string.Empty;
 
         public string LocationChangeDisplay { get; init; } = string.Empty;
@@ -555,6 +558,9 @@ namespace DocMgr.Models.YearlyArchive
         public string ItemName { get; init; } = string.Empty;
 
         public string ProjectName { get; init; } = string.Empty;
+
+        /// <summary>所属项目实施年度。</summary>
+        public string ImplementYear { get; init; } = string.Empty;
 
         /// <summary>资料室离线侧存放位置。</summary>
         public string SourceStorageLocation { get; init; } = string.Empty;

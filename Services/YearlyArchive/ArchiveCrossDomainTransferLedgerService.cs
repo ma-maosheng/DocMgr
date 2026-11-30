@@ -60,6 +60,7 @@ namespace DocMgr.Services.YearlyArchive
                     "资料名称",
                     "分项名称",
                     "项目",
+                    "实施年度",
                     "离线存放位置",
                     "生产网服务器路径",
                     "跨域路径",
@@ -90,6 +91,7 @@ namespace DocMgr.Services.YearlyArchive
                     row.CreateCell(col++).SetCellValue(item.MaterialName);
                     row.CreateCell(col++).SetCellValue(item.ItemName);
                     row.CreateCell(col++).SetCellValue(item.ProjectName);
+                    row.CreateCell(col++).SetCellValue(item.ImplementYear);
                     row.CreateCell(col++).SetCellValue(item.SourceStorageLocation);
                     row.CreateCell(col++).SetCellValue(item.TargetServerPath);
                     row.CreateCell(col++).SetCellValue(item.TransferPathDisplay);

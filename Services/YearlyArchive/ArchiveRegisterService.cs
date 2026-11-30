@@ -760,14 +760,9 @@ namespace DocMgr.Services.YearlyArchive
             long fileSize,
             byte[] fileContent)
         {
-            if (record == null || string.IsNullOrWhiteSpace(record.FormNo))
+            if (record == null || record.Id <= 0)
             {
-                return ArchiveRegisterAttachmentFlowResult.Fail("请先生成或输入表单编号。");
-            }
-
-            if (string.IsNullOrWhiteSpace(fileName) || fileContent == null || fileContent.Length == 0)
-            {
-                return ArchiveRegisterAttachmentFlowResult.Fail("附件内容为空，无法上传。");
+                return ArchiveRegisterAttachmentFlowResult.Fail("请先保存登记申请后再上传附件。");
             }
 
             string kind = attachmentKind?.Trim() ?? string.Empty;
@@ -776,10 +771,9 @@ namespace DocMgr.Services.YearlyArchive
                 return ArchiveRegisterAttachmentFlowResult.Fail("未知的附件类别，无法上传。");
             }
 
-            if (string.Equals(kind, ArchiveRegisterDomainValues.AttachmentKindProofMaterialScan, StringComparison.Ordinal)
-                && !ArchiveRegisterDomainValues.RequiresProofMaterialAttachment(record.ProofMaterialNote))
+            if (string.IsNullOrWhiteSpace(fileName) || fileContent == null || fileContent.Length == 0)
             {
-                return ArchiveRegisterAttachmentFlowResult.Fail("申请时未声明附有证明材料，无需上传证明材料扫描件。");
+                return ArchiveRegisterAttachmentFlowResult.Fail("附件内容为空，无法上传。");
             }
 
             string? formatError = SystemAttachmentUploadSupport.ValidateUploadFormat(fileName, extension, fileContent);
@@ -788,55 +782,62 @@ namespace DocMgr.Services.YearlyArchive
                 return ArchiveRegisterAttachmentFlowResult.Fail(formatError);
             }
 
+            // 只读表头做门禁。审批页已跟踪整张介质图，此处不能再走 GetByIdWithDetails。
+            YearlyArchiveRegisterRecord? existing = await _archiveRegisterRepository.GetRecordHeaderByIdAsync(record.Id);
+            if (existing == null)
+            {
+                return ArchiveRegisterAttachmentFlowResult.Fail("未找到登记申请记录，无法上传附件。");
+            }
+
+            if (string.IsNullOrWhiteSpace(existing.FormNo))
+            {
+                return ArchiveRegisterAttachmentFlowResult.Fail("申请单编号为空，无法上传附件。");
+            }
+
+            if (string.Equals(kind, ArchiveRegisterDomainValues.AttachmentKindProofMaterialScan, StringComparison.Ordinal)
+                && !ArchiveRegisterDomainValues.RequiresProofMaterialAttachment(existing.ProofMaterialNote))
+            {
+                return ArchiveRegisterAttachmentFlowResult.Fail("申请时未声明附有证明材料，无需上传证明材料扫描件。");
+            }
+
             if (!IsArchiveAdminUser(currentUser))
             {
                 return ArchiveRegisterAttachmentFlowResult.Fail("仅资料管理员可上传审批附件。");
             }
 
+            bool isOther = string.Equals(
+                kind,
+                ArchiveRegisterDomainValues.AttachmentKindOther,
+                StringComparison.Ordinal);
+            var attachGate = OfflineApprovalLifecycleSupport.EvaluateAttachmentUpload(
+                new OfflineApprovalLifecycleSupport.GateContext(
+                    existing.Status,
+                    signedAttachmentUploaded: existing.IsSignedUploaded,
+                    OfflineApprovalLifecycleSupport.FlowKind.ApplicationHandover,
+                    OfflineApprovalLifecycleSupport.ActorRole.ArchiveAdmin),
+                isOtherCategory: isOther,
+                isArchiveAdmin: true);
+            if (!attachGate.Allowed)
+            {
+                return ArchiveRegisterAttachmentFlowResult.Fail(
+                    attachGate.DenyMessage ?? "当前状态不允许上传附件。");
+            }
+
             var attachment = new SystemAttachment
             {
                 BusinessType = "YearlyArchiveRegister",
-                BusinessNo = record.FormNo,
-                BusinessId = record.Id,
+                BusinessNo = existing.FormNo.Trim(),
+                BusinessId = existing.Id,
                 FileName = fileName,
                 Extension = extension ?? string.Empty,
                 FileSize = fileSize,
                 FileCategory = kind,
                 UploadTime = DateTime.Now,
-                UploaderName = currentUser?.RealName ?? string.Empty,
+                UploaderName = currentUser?.RealName?.Trim() ?? string.Empty,
                 FileContent = fileContent
             };
 
-            if (record.Id > 0)
-            {
-                var persisted = await GetByIdAsync(record.Id);
-                if (persisted != null)
-                {
-                    bool isOther = string.Equals(
-                        kind,
-                        ArchiveRegisterDomainValues.AttachmentKindOther,
-                        StringComparison.Ordinal);
-
-                    var attachGate = OfflineApprovalLifecycleSupport.EvaluateAttachmentUpload(
-                        new OfflineApprovalLifecycleSupport.GateContext(
-                            persisted.Status,
-                            signedAttachmentUploaded: persisted.IsSignedUploaded,
-                            OfflineApprovalLifecycleSupport.FlowKind.ApplicationHandover,
-                            OfflineApprovalLifecycleSupport.ActorRole.ArchiveAdmin),
-                        isOtherCategory: isOther,
-                        isArchiveAdmin: true);
-                    if (!attachGate.Allowed)
-                    {
-                        return ArchiveRegisterAttachmentFlowResult.Fail(
-                            attachGate.DenyMessage ?? "当前状态不允许上传附件。");
-                    }
-
-                    await UploadAttachmentAsync(attachment);
-                    return ArchiveRegisterAttachmentFlowResult.Ok("上传成功", attachment);
-                }
-            }
-
-            await UploadAttachmentAsync(attachment);
+            await _archiveRegisterRepository.SaveAttachmentOnlyAsync(attachment);
             return ArchiveRegisterAttachmentFlowResult.Ok("上传成功", attachment);
         }
 

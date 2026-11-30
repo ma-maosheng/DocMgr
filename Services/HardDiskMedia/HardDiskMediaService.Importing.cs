@@ -93,6 +93,33 @@ namespace DocMgr.Services.HardDiskMedia
         }
 
         /// <inheritdoc/>
+        public async Task<IReadOnlyList<HardDiskCapacityUnitConfirmItem>> ListUnusualImportCapacitiesAsync(string filePath, string sheetName)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                throw new ArgumentException("请选择导入文件。", nameof(filePath));
+            }
+
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException("导入文件不存在。", filePath);
+            }
+
+            if (string.IsNullOrWhiteSpace(sheetName))
+            {
+                throw new ArgumentException("请选择导入工作表。", nameof(sheetName));
+            }
+
+            var importedRows = await Task.Run(() => ParseImportMedia(filePath, sheetName, currentUser: null));
+            return importedRows
+                .Where(row => ElectronicMediaCapacitySupport.RequiresCapacityUnitConfirmation(row.Medium.Capacity))
+                .Select(row => new HardDiskCapacityUnitConfirmItem(
+                    $"第 {row.RowNumber} 行 {row.Medium.DiskCode}",
+                    row.Medium.Capacity ?? string.Empty))
+                .ToList();
+        }
+
+        /// <inheritdoc/>
         public async Task<HardDiskMediaImportResult> ImportMediaAsync(string filePath, string sheetName, ImportMode importMode, User? currentUser)
         {
             if (string.IsNullOrWhiteSpace(filePath))

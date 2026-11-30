@@ -16,7 +16,8 @@ namespace DocMgr.Services.YearlyArchive
             string relocationMode,
             YearlyArchiveBox? archiveBox = null,
             YearlyElectronicArchiveUnit? electronicUnit = null,
-            string? sourceMediumDisposition = null)
+            string? sourceMediumDisposition = null,
+            IReadOnlyDictionary<int, string>? implementYearByProjectId = null)
         {
             ResolveContainerPresentation(fact, archiveBox, electronicUnit, out var containerContext);
 
@@ -35,6 +36,11 @@ namespace DocMgr.Services.YearlyArchive
                 MaterialName = fact.MaterialName,
                 ItemName = fact.ItemName,
                 ProjectName = fact.ProjectName,
+                ImplementYear = fact.ProjectId is int projectId
+                    && implementYearByProjectId != null
+                    && implementYearByProjectId.TryGetValue(projectId, out string? implementYear)
+                    ? implementYear?.Trim() ?? string.Empty
+                    : string.Empty,
                 Summary = transaction.Summary,
                 LocationChangeDisplay = BuildLocationChangeDisplay(transaction),
                 LifecycleChangeDisplay = BuildLifecycleChangeDisplay(transaction),

@@ -13,6 +13,12 @@ public interface IArchiveRegisterRepository
 
     Task<YearlyArchiveRegisterRecord?> GetByIdWithDetailsAsync(int id);
 
+    /// <summary>
+    /// 只读取登记单表头（状态、编号、证明材料说明），不加载介质明细。
+    /// 供附件上传门禁使用，避免审批页已跟踪的介质图被再次查询。
+    /// </summary>
+    Task<YearlyArchiveRegisterRecord?> GetRecordHeaderByIdAsync(int id);
+
     Task<List<YearlyArchiveRegisterRecord>> SearchRecordsAsync(string keyword, int? year, int? status, int? projectId);
 
     /// <summary>列出资料室尚未办结（已提交/已审批/已上传签字件）的登记申请，供待办提醒使用。</summary>
@@ -32,6 +38,12 @@ public interface IArchiveRegisterRepository
     Task<SystemAttachment?> GetAttachmentByIdAsync(int attachmentId);
 
     void AddAttachment(SystemAttachment attachment);
+
+    /// <summary>
+    /// 只插入一条附件并保存。
+    /// 审批页上下文里通常已跟踪整张介质图，此处关闭自动变更检测，避免保存附件时扫描整图。
+    /// </summary>
+    Task SaveAttachmentOnlyAsync(SystemAttachment attachment);
 
     void RemoveAttachment(SystemAttachment attachment);
 

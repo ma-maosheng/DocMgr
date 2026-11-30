@@ -234,6 +234,13 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     importMode = selectedMode.Value;
                 }
 
+                IReadOnlyList<HardDiskCapacityUnitConfirmItem> unusualCapacities =
+                    await _hardDiskMediaService.ListUnusualImportCapacitiesAsync(filePath, selectedSheet);
+                if (!HardDiskCapacityUnitConfirmationSupport.ConfirmMany(_dialogService, unusualCapacities))
+                {
+                    return;
+                }
+
                 HardDiskMediaImportResult result;
                 using (var progress = _dialogService.ShowOperationProgress("硬盘初始登记导入", "正在解析并写入硬盘介质…"))
                 {

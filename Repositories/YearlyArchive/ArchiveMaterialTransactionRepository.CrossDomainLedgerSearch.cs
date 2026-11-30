@@ -172,12 +172,15 @@ namespace DocMgr.Repositories.YearlyArchive
                 .Take(CrossDomainTransferLedgerSearchSupport.DefaultMaxResults)
                 .ToListAsync();
 
+            IReadOnlyDictionary<int, string> implementYearByProjectId =
+                await LoadImplementYearByProjectIdAsync(rows.Select(item => item.fact));
             return rows
                 .Select(item => CrossDomainTransferLedgerSearchSupport.MapInboundCopyRow(
                     item.tx,
                     item.fact,
                     item.item,
-                    item.asset))
+                    item.asset,
+                    implementYearByProjectId))
                 .ToList();
         }
 
@@ -253,11 +256,14 @@ namespace DocMgr.Repositories.YearlyArchive
                 .Take(CrossDomainTransferLedgerSearchSupport.DefaultMaxResults)
                 .ToListAsync();
 
+            IReadOnlyDictionary<int, string> implementYearByProjectId =
+                await LoadImplementYearByProjectIdAsync(rows.Select(item => item.fact));
             return rows
                 .Select(item => CrossDomainTransferLedgerSearchSupport.MapOutboundFilingRow(
                     item.tx,
                     item.fact,
-                    item.outbound))
+                    item.outbound,
+                    implementYearByProjectId))
                 .ToList();
         }
 

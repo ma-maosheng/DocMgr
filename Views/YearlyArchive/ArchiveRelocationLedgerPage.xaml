@@ -194,6 +194,7 @@
                     <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="140"/>
                     <DataGridTextColumn Header="分项名称" Binding="{Binding ItemName}" Width="120"/>
                     <DataGridTextColumn Header="项目" Binding="{Binding ProjectName}" Width="120"/>
+                    <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear, Mode=OneWay}" Width="90"/>
                     <DataGridTextColumn Header="位置变更" Binding="{Binding LocationChangeDisplay}" Width="180"/>
                     <DataGridTextColumn Header="生命周期" Binding="{Binding LifecycleChangeDisplay}" Width="120"/>
                     <DataGridTextColumn Header="操作人" Binding="{Binding OperatorName}" Width="80"/>

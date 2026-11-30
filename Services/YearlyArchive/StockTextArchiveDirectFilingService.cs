@@ -23,6 +23,7 @@ namespace DocMgr.Services.YearlyArchive
         private readonly IArchiveFilingService _archiveFilingService;
         private readonly IArchiveFilingRepository _archiveFilingRepository;
         private readonly ICabinetService _cabinetService;
+        private readonly IArchiveFilingFactRepository _filingFactRepository;
         private readonly IStockDirectFilingYearProjectCatalog _yearProjectCatalog;
 
         public StockTextArchiveDirectFilingService(
@@ -32,6 +33,7 @@ namespace DocMgr.Services.YearlyArchive
             IArchiveFilingService archiveFilingService,
             IArchiveFilingRepository archiveFilingRepository,
             ICabinetService cabinetService,
+            IArchiveFilingFactRepository filingFactRepository,
             IStockDirectFilingYearProjectCatalog yearProjectCatalog)
         {
             _projectService = projectService;
@@ -40,6 +42,7 @@ namespace DocMgr.Services.YearlyArchive
             _archiveFilingService = archiveFilingService;
             _archiveFilingRepository = archiveFilingRepository;
             _cabinetService = cabinetService;
+            _filingFactRepository = filingFactRepository;
             _yearProjectCatalog = yearProjectCatalog;
         }
 
@@ -88,6 +91,16 @@ namespace DocMgr.Services.YearlyArchive
         /// <inheritdoc/>
         public Task<string> PeekNextArchiveSequenceNoAsync(string year)
             => _archiveFilingService.GenerateNextArchiveSequenceNoAsync(year);
+
+        /// <inheritdoc/>
+        public async Task<string> PeekNextFilingFactNoAsync()
+        {
+            int year = DateTime.Now.Year;
+            string prefix = FilingFactNoSupport.BuildPrefix(ArchiveRegisterDomainValues.MediaKindSimulated, year);
+            string? lastNo = await _filingFactRepository.GetLastFilingFactNoByPrefixAsync(prefix);
+            int nextSequence = FilingFactNoSupport.ResolveNextSequence(lastNo, prefix);
+            return FilingFactNoSupport.Build(ArchiveRegisterDomainValues.MediaKindSimulated, year, nextSequence);
+        }
 
         /// <inheritdoc/>
         public async Task<string> PeekNextBoxLocationCodeAsync(string cabinetName, string side, int row, int column)

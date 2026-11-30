@@ -327,6 +327,7 @@
                         <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="140"/>
                         <DataGridTextColumn Header="分项名称" Binding="{Binding ItemName, Mode=OneWay}" Width="120"/>
                         <DataGridTextColumn Header="项目" Binding="{Binding ProjectName, Mode=OneWay}" Width="120"/>
+                        <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear, Mode=OneWay}" Width="90"/>
                         <DataGridTextColumn Header="跨域路径" Binding="{Binding TransferPathDisplay, Mode=OneWay}" Width="220"/>
                         <DataGridTextColumn Header="在网资产编号" Binding="{Binding OnNetAssetNo, Mode=OneWay}" Width="130"/>
                         <DataGridTextColumn Header="操作人" Binding="{Binding OperatorName, Mode=OneWay}" Width="80"/>

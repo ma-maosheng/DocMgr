@@ -15,27 +15,21 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">
-            <CheckBox DockPanel.Dock="Right"
-                      Content="按档案盒展开"
-                      VerticalAlignment="Top"
-                      Margin="12,0,0,0"
-                      IsChecked="{Binding ExpandByBox, Mode=TwoWay}"
-                      ToolTip="勾选：一盒一行（子项字段汇总）；不勾选：按资料子项逐行展开"/>
-            <TextBlock FontSize="12"
-                       Foreground="#546E7A"
-                       TextWrapping="Wrap"
-                       Text="{Binding SummaryText, Mode=OneWay}"/>
-        </DockPanel>
+        <TextBlock Grid.Row="0"
+                   Margin="0,0,0,8"
+                   FontSize="12"
+                   Foreground="#546E7A"
+                   TextWrapping="Wrap"
+                   Text="{Binding SummaryText, Mode=OneWay}"/>
 
         <DataGrid Grid.Row="1"
                   ItemsSource="{Binding Rows}"
                   AutoGenerateColumns="False"
                   CanUserAddRows="False"
                   CanUserDeleteRows="False"
+                  CanUserSortColumns="False"
                   IsReadOnly="True"
                   HeadersVisibility="Column"
                   SelectionMode="Single"
@@ -46,6 +40,15 @@
                   BorderBrush="#E0E0E0"
                   HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsBoxHeader}" Value="True">
+                            <Setter Property="Background" Value="#EEF3F7"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="序号" Binding="{Binding SequenceNo, Mode=OneWay}" Width="44"/>
                 <DataGridTextColumn Header="年度" Binding="{Binding Year, Mode=OneWay}" Width="56"/>
@@ -57,7 +60,41 @@
                 <DataGridTextColumn Header="库管模式" Binding="{Binding ArchivePurpose, Mode=OneWay}" Width="140"/>
                 <DataGridTextColumn Header="载体类型" Binding="{Binding MediaType, Mode=OneWay}" Width="80"/>
                 <DataGridTextColumn Header="盒数" Binding="{Binding BoxCountText, Mode=OneWay}" Width="44"/>
-                <DataGridTextColumn Header="档案盒编号" Binding="{Binding BoxLocation, Mode=OneWay}" Width="110"/>
+                <DataGridTemplateColumn Header="档案盒编号" Width="148" MinWidth="120" IsReadOnly="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Command="{Binding DataContext.ToggleBoxCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="2,0"
+                                    Height="24"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    ToolTip="展开或折叠该档案盒。同一页只能展开一盒">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsBoxHeader}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding ExpandGlyph, Mode=OneWay}"
+                                               Width="16"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BoxLocation, Mode=OneWay}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="档案盒规格" Binding="{Binding BoxSpecification, Mode=OneWay}" Width="92"/>
                 <DataGridTextColumn Header="盒备注" Binding="{Binding BoxRemarks, Mode=OneWay}" Width="88"/>
                 <DataGridTextColumn Header="子项名称" Binding="{Binding ItemName, Mode=OneWay}" Width="140" MinWidth="100"/>
@@ -82,12 +119,12 @@
 
         <DockPanel Grid.Row="2" Margin="0,8,0,0" LastChildFill="False">
             <Button DockPanel.Dock="Right"
-                    Content="确认整批导入"
+                    Content="导入展开的档案盒"
                     Command="{Binding ConfirmCommand}"
                     Padding="14,4"
                     MinHeight="28"
                     FontWeight="SemiBold"
-                    ToolTip="全部档案盒通过逻辑校验后才可导入"/>
+                    ToolTip="把当前展开的档案盒读入直办立档页。字段不全也可以读入，立档在页面「确认立档」中完成"/>
             <Button DockPanel.Dock="Right"
                     Content="取消"
                     Command="{Binding CancelCommand}"
@@ -96,52 +133,5 @@
                     MinHeight="28"/>
         </DockPanel>
 
-        <StackPanel Grid.Row="3" Margin="0,8,0,0">
-            <DockPanel LastChildFill="True" Margin="0,0,0,4">
-                <TextBlock DockPanel.Dock="Right"
-                           VerticalAlignment="Center"
-                           FontSize="12"
-                           Foreground="#78909C"
-                           MinWidth="56"
-                           TextAlignment="Right"
-                           Text="{Binding ImportProgressPercentText, Mode=OneWay}"/>
-                <TextBlock VerticalAlignment="Center"
-                           FontSize="12"
-                           Foreground="#546E7A"
-                           TextTrimming="CharacterEllipsis"
-                           Text="{Binding ImportProgressStatus, Mode=OneWay}"/>
-            </DockPanel>
-            <Grid Height="24">
-                <ProgressBar Minimum="0"
-                             Maximum="100"
-                             IsIndeterminate="True">
-                    <ProgressBar.Style>
-                        <Style TargetType="ProgressBar">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ImportProgressIsIndeterminate, Mode=OneWay}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ProgressBar.Style>
-                </ProgressBar>
-                <ProgressBar Minimum="0"
-                             Maximum="100"
-                             IsIndeterminate="False"
-                             Value="{Binding ImportProgressValue, Mode=OneWay}">
-                    <ProgressBar.Style>
-                        <Style TargetType="ProgressBar">
-                            <Setter Property="Visibility" Value="Visible"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ImportProgressIsIndeterminate, Mode=OneWay}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ProgressBar.Style>
-                </ProgressBar>
-            </Grid>
-        </StackPanel>
     </Grid>
 </Window>

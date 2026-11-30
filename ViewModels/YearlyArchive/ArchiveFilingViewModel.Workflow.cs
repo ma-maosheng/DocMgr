@@ -70,6 +70,9 @@ namespace DocMgr.ViewModels.YearlyArchive
                     electronicRecords = await filing.GetPendingElectronicRecordsAsync(year).ConfigureAwait(false);
                     simulatedFiledCount = await filing.GetFiledSimulatedRecordCountAsync(year).ConfigureAwait(false);
                     electronicFiledCount = await filing.GetFiledElectronicRecordCountAsync(year).ConfigureAwait(false);
+                    var projects = scope.ServiceProvider.GetRequiredService<IProjectService>().GetAllProjects();
+                    RegisterRecordImplementYearSupport.Apply(simulatedRecords, projects);
+                    RegisterRecordImplementYearSupport.Apply(electronicRecords, projects);
                 }
             }
             catch (Exception ex)
@@ -293,16 +296,22 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
+            IReadOnlyDictionary<int, string> filingFactNos = await LoadFilingFactNoByMediaItemIdAsync(
+                EnumerateMediaItemIds(freshRecords)).ConfigureAwait(false);
+            string peekedFirstFilingFactNo = await PeekNextSimulatedFilingFactNoAsync().ConfigureAwait(false);
+
             await RunOnUiAsync(() =>
             {
                 _selectedRecords = freshRecords;
                 OnPropertyChanged(nameof(SelectedRecords));
-                RebuildSimulatedRecordItems();
+                _peekedFirstSimulatedFilingFactNo = peekedFirstFilingFactNo;
+                RebuildSimulatedRecordItems(filingFactNos);
                 foreach (var item in SimulatedRecordItems)
                 {
                     item.IsSelected = selectionKeys.Contains((item.FormNo, item.MediaType, item.ContentDesc));
                 }
 
+                AssignProposedSimulatedFilingFactNos();
                 UpdateSummaryText();
             }).ConfigureAwait(true);
         }
@@ -777,9 +786,13 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private void ShowNoPendingElectronicItemsMessage()
         {
+            bool hasUnfiledItem = SelectedElectronicMediaForm != null
+                && EnumerateUnfiledElectronicMediaItemRows().Any();
             string message = SelectedElectronicMediaForm == null
                 ? "请先在步骤1选择待立档的电子介质表单。"
-                : "当前电子介质下没有待入袋的资料明细，请更换步骤1所选介质或刷新待立档列表。";
+                : hasUnfiledItem
+                    ? "请先在资料明细中勾选本次需要入袋的资料子项。"
+                    : "当前电子介质下没有待入袋的资料明细，请更换步骤1所选介质或刷新待立档列表。";
             MessageBox.Show(message, "提示", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }

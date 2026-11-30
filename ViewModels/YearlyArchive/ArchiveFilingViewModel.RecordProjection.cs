@@ -1,5 +1,6 @@
 using DocMgr.Infrastructure;
 using DocMgr.Models.ArchiveContainers;
+using DocMgr.Models.Shared;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Repositories.Interfaces;
 using DocMgr.Services.YearlyArchive;
@@ -19,6 +20,9 @@ namespace DocMgr.ViewModels.YearlyArchive
     /// </summary>
     public partial class ArchiveFilingViewModel
     {
+        /// <summary>本次资料子项列表预览的首个模拟立档编号。确认写入前不占用号段。</summary>
+        private string _peekedFirstSimulatedFilingFactNo = string.Empty;
+
         private async Task HandleSelectedRecordsChangedAsync()
         {
             await _selectedRecordsChangedGate.WaitAsync().ConfigureAwait(true);
@@ -193,7 +197,21 @@ namespace DocMgr.ViewModels.YearlyArchive
                     return;
                 }
 
-                RebuildSimulatedRecordItems();
+                IReadOnlyDictionary<int, string> filingFactNos = await LoadFilingFactNoByMediaItemIdAsync(
+                    EnumerateSelectedMediaItemIds()).ConfigureAwait(true);
+                if (myGeneration != Volatile.Read(ref _selectedRecordsChangedGeneration))
+                {
+                    return;
+                }
+
+                string peekedFirstFilingFactNo = await PeekNextSimulatedFilingFactNoAsync().ConfigureAwait(true);
+                if (myGeneration != Volatile.Read(ref _selectedRecordsChangedGeneration))
+                {
+                    return;
+                }
+
+                _peekedFirstSimulatedFilingFactNo = peekedFirstFilingFactNo;
+                RebuildSimulatedRecordItems(filingFactNos);
                 ReplaceItems(ElectronicRecordItems, Array.Empty<SelectableElectronicArchiveMediaViewModel>());
                 ReplaceItems(ElectronicRecordItemsStepTwo, Array.Empty<SelectableElectronicArchiveMediaViewModel>());
                 RefreshElectronicRecordItemsStepTwoPanel();
@@ -216,7 +234,14 @@ namespace DocMgr.ViewModels.YearlyArchive
                     return;
                 }
 
-                RebuildElectronicRecordItems();
+                IReadOnlyDictionary<int, string> filingFactNos = await LoadFilingFactNoByMediaItemIdAsync(
+                    EnumerateSelectedMediaItemIds()).ConfigureAwait(true);
+                if (myGeneration != Volatile.Read(ref _selectedRecordsChangedGeneration))
+                {
+                    return;
+                }
+
+                RebuildElectronicRecordItems(filingFactNos);
                 await PrefillElectronicFieldsFromSelectedRecordsAsync().ConfigureAwait(true);
                 if (myGeneration != Volatile.Read(ref _selectedRecordsChangedGeneration))
                 {
@@ -236,7 +261,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             string modeText = BuildModeText();
             string itemText = IsSimulatedTrack
                 ? $"，其中 {SimulatedRecordItems.Count(item => item.IsSelected)} 个资料子项待本次入盒"
-                : $"，其中 {CountPendingElectronicMediaItemsForSubmit()} 个资料明细待本次入袋（整介质一并立档）";
+                : $"，其中 {CountPendingElectronicMediaItemsForSubmit()} 个资料明细待本次入袋";
             string materialProgress = BuildVisibleMaterialProgressText();
             SummaryText = $"已选择 {SelectedRecords.Count} 份{trackText}资料{itemText}，准备{modeText}";
             if (materialProgress.Length > 0)
@@ -329,9 +354,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             => EnumeratePendingElectronicMediaItemRows().Count();
 
         /// <summary>
-        /// 当前第一步所选电子介质下、尚未入袋的全部资料子项（第二步不可再拆选）。
+        /// 当前第一步所选电子介质下、尚未入袋的全部资料子项。
         /// </summary>
-        private IEnumerable<SelectableElectronicArchiveMediaViewModel> EnumeratePendingElectronicMediaItemRows()
+        private IEnumerable<SelectableElectronicArchiveMediaViewModel> EnumerateUnfiledElectronicMediaItemRows()
         {
             if (SelectedElectronicMediaForm == null)
             {
@@ -344,10 +369,26 @@ namespace DocMgr.ViewModels.YearlyArchive
         }
 
         /// <summary>
+        /// 用户在资料明细中勾选、本次进入待立档明细的子项。
+        /// </summary>
+        private IEnumerable<SelectableElectronicArchiveMediaViewModel> EnumeratePendingElectronicMediaItemRows()
+            => EnumerateUnfiledElectronicMediaItemRows().Where(item => item.IsSelected);
+
+        /// <summary>
         /// 兼容旧调用点：与 <see cref="EnumeratePendingElectronicMediaItemRows"/> 同义。
         /// </summary>
         private IEnumerable<SelectableElectronicArchiveMediaViewModel> EnumerateSelectedElectronicMediaEntryRows()
             => EnumeratePendingElectronicMediaItemRows();
+
+        /// <summary>
+        /// 资料明细勾选变化后，只把已勾选的未入袋子项写入待立档明细。
+        /// </summary>
+        private void OnElectronicMediaItemCheckedChanged()
+        {
+            UpdateSummaryText();
+            RefreshElectronicScenario();
+            _pageDb.RunInBackground(PrefillElectronicFieldsFromSelectedRecordsAsync);
+        }
 
         private void OnCurrentElectronicMediaFormChanged()
         {
@@ -758,7 +799,75 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
-        private void RebuildSimulatedRecordItems()
+        private static IEnumerable<int> EnumerateMediaItemIds(IEnumerable<YearlyArchiveRegisterRecord> records)
+        {
+            return records
+                .SelectMany(record => record.MediaEntries ?? Enumerable.Empty<YearlyArchiveRegisterMedia>())
+                .SelectMany(media => media.Items ?? Enumerable.Empty<YearlyArchiveRegisterMediaItem>())
+                .Select(item => item.Id);
+        }
+
+        private IEnumerable<int> EnumerateSelectedMediaItemIds()
+            => EnumerateMediaItemIds(SelectedRecords);
+
+        /// <summary>
+        /// 按资料子项取立档事实编号。同一子项有原件和备份时取原件；都没有原件标记时取最早一条。
+        /// </summary>
+        private async Task<IReadOnlyDictionary<int, string>> LoadFilingFactNoByMediaItemIdAsync(IEnumerable<int> mediaItemIds)
+        {
+            List<int> ids = mediaItemIds.Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return new Dictionary<int, string>();
+            }
+
+            using IServiceScope scope = _scopeFactory.CreateScope();
+            IArchiveFilingFactRepository repository = scope.ServiceProvider.GetRequiredService<IArchiveFilingFactRepository>();
+            List<YearlyArchiveFilingFact> facts = await repository.GetFactsByMediaItemIdsAsync(ids).ConfigureAwait(false);
+            return BuildFilingFactNoByMediaItemId(facts);
+        }
+
+        private static IReadOnlyDictionary<int, string> BuildFilingFactNoByMediaItemId(IEnumerable<YearlyArchiveFilingFact> facts)
+        {
+            return facts
+                .Where(fact => fact.MediaItemId > 0 && !string.IsNullOrWhiteSpace(fact.FilingFactNo))
+                .GroupBy(fact => fact.MediaItemId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group
+                        .OrderBy(fact => string.Equals(fact.ArchiveCopyRole, FilingFactArchiveCopyRole.Original, StringComparison.Ordinal) ? 0 : 1)
+                        .ThenBy(fact => fact.FiledAt)
+                        .ThenBy(fact => fact.Id)
+                        .Select(fact => fact.FilingFactNo.Trim())
+                        .First());
+        }
+
+        private static string ResolveFilingFactNo(IReadOnlyDictionary<int, string> filingFactNoByMediaItemId, int mediaItemId)
+        {
+            return mediaItemId > 0
+                && filingFactNoByMediaItemId.TryGetValue(mediaItemId, out string? filingFactNo)
+                ? filingFactNo
+                : string.Empty;
+        }
+
+        /// <summary>
+        /// 取子项当前立档挂接。优先已能解析到电子袋的挂接，否则取最近一条挂接。
+        /// </summary>
+        private static YearlyElectronicArchiveUnitMediaItemLink? ResolveCurrentElectronicArchiveLink(YearlyArchiveRegisterMediaItem? item)
+        {
+            if (item?.ElectronicArchiveUnitMediaItemLinks == null)
+            {
+                return null;
+            }
+
+            return item.ElectronicArchiveUnitMediaItemLinks
+                .OrderByDescending(link => ElectronicMediumCatalog.FindCurrentBag(link) != null)
+                .ThenByDescending(link => link.CreatedAt)
+                .ThenByDescending(link => link.Id)
+                .FirstOrDefault();
+        }
+
+        private void RebuildSimulatedRecordItems(IReadOnlyDictionary<int, string> filingFactNoByMediaItemId)
         {
             var items = SelectedRecords
                 .SelectMany(record => (record.MediaEntries ?? Enumerable.Empty<YearlyArchiveRegisterMedia>())
@@ -783,6 +892,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                         SubCategory = SimulatedMediaItemClassificationSupport.ResolveSubCategory(entry.Item),
                         DataOrganizationForm = SimulatedMediaItemClassificationSupport.ResolveOrganizationFormDisplay(entry.Item),
                         ContentDesc = entry.Item.ContentDesc ?? string.Empty,
+                        FilingFactNo = ResolveFilingFactNo(filingFactNoByMediaItemId, entry.Item.Id),
                         ContentCount = entry.Item.ContentCount,
                         Note = entry.Item.Note ?? string.Empty,
                         CanSelect = !isArchived,
@@ -795,6 +905,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                     {
                         if (args.PropertyName == nameof(SelectableSimulatedArchiveItemViewModel.IsSelected))
                         {
+                            AssignProposedSimulatedFilingFactNos();
                             UpdateSummaryText();
                         }
                     };
@@ -807,8 +918,57 @@ namespace DocMgr.ViewModels.YearlyArchive
                 .ToList();
 
             ReplaceItems(SimulatedRecordItems, items);
+            AssignProposedSimulatedFilingFactNos();
             RefreshSimulatedRecordItemsPanel();
             UpdateSummaryText();
+        }
+
+        /// <summary>
+        /// 预览下一条模拟立档编号（资料子项级，不占用号段）。年度取办理当时的日历年。
+        /// </summary>
+        private async Task<string> PeekNextSimulatedFilingFactNoAsync()
+        {
+            try
+            {
+                using IServiceScope scope = _scopeFactory.CreateScope();
+                IArchiveFilingFactRepository repository = scope.ServiceProvider.GetRequiredService<IArchiveFilingFactRepository>();
+                int year = DateTime.Now.Year;
+                string prefix = FilingFactNoSupport.BuildPrefix(ArchiveRegisterDomainValues.MediaKindSimulated, year);
+                string? lastNo = await repository.GetLastFilingFactNoByPrefixAsync(prefix).ConfigureAwait(false);
+                int nextSequence = FilingFactNoSupport.ResolveNextSequence(lastNo, prefix);
+                return FilingFactNoSupport.Build(ArchiveRegisterDomainValues.MediaKindSimulated, year, nextSequence);
+            }
+            catch (Exception ex)
+            {
+                AppRuntimeLog.Write("预览模拟拟立档编号失败。", ex);
+                return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 按列表顺序，为本次勾选且尚未入盒的资料子项预排拟立档编号。已入盒行保留已写入的编号。
+        /// </summary>
+        private void AssignProposedSimulatedFilingFactNos()
+        {
+            var pending = SimulatedRecordItems
+                .Where(item => item.CanSelect && item.IsSelected && string.IsNullOrWhiteSpace(item.FilingFactNo))
+                .ToList();
+            string placeholder = $"立档-模拟-{DateTime.Now.Year}-??????";
+            IReadOnlyList<string> numbers = string.IsNullOrWhiteSpace(_peekedFirstSimulatedFilingFactNo)
+                ? Array.Empty<string>()
+                : BusinessNoSequenceSupport.ExpandConsecutive(_peekedFirstSimulatedFilingFactNo, pending.Count);
+            var numberByItem = new Dictionary<SelectableSimulatedArchiveItemViewModel, string>(pending.Count);
+            for (int index = 0; index < pending.Count; index++)
+            {
+                numberByItem[pending[index]] = index < numbers.Count ? numbers[index] : placeholder;
+            }
+
+            foreach (SelectableSimulatedArchiveItemViewModel item in SimulatedRecordItems)
+            {
+                item.ProposedFilingFactNo = numberByItem.TryGetValue(item, out string? number)
+                    ? number
+                    : string.Empty;
+            }
         }
 
         private IEnumerable<(YearlyArchiveRegisterRecord Record, YearlyArchiveRegisterMedia Media)> EnumerateSelectedElectronicMediaEntries()
@@ -971,7 +1131,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             return string.Equals(_borrowedHardDiskReturnCandidate.DiskCode.Trim(), row.BorrowedHardDiskCode.Trim(), StringComparison.Ordinal);
         }
 
-        private void RebuildElectronicRecordItems()
+        private void RebuildElectronicRecordItems(IReadOnlyDictionary<int, string> filingFactNoByMediaItemId)
         {
             var items = EnumerateSelectedElectronicMediaEntries()
                 .SelectMany(entry =>
@@ -990,15 +1150,20 @@ namespace DocMgr.ViewModels.YearlyArchive
                 })
                 .Select(entry =>
                 {
-                    // 子项优先按自身立档链接判断；无子项条目按整体投影（全部子项已入袋才视为已立档，无子项视为未立档）。
-                    var archiveLink = entry.Item?.ElectronicArchiveUnitMediaItemLinks
-                        ?.Where(link => ElectronicMediumCatalog.FindCurrentBag(link) != null)
-                        .OrderByDescending(link => link.CreatedAt)
-                        .FirstOrDefault();
+                    // 子项只要已有立档挂接即视为已入袋。电子袋编号、袋内介质优先取袋子，袋子导航未展开时袋内介质回退到挂接上的介质编号。
+                    YearlyElectronicArchiveUnitMediaItemLink? archiveLink = ResolveCurrentElectronicArchiveLink(entry.Item);
+                    YearlyElectronicArchiveUnit? archiveBag = archiveLink == null
+                        ? null
+                        : ElectronicMediumCatalog.FindCurrentBag(archiveLink);
                     bool isArchived = entry.Item != null
                         ? archiveLink != null
                         : entry.Media.Items.Count > 0
                             && entry.Media.Items.All(item => item.ElectronicArchiveUnitMediaItemLinks.Any());
+                    string linkedMediumCodes = archiveBag?.LinkedMediumCodes?.Trim() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(linkedMediumCodes))
+                    {
+                        linkedMediumCodes = archiveLink?.MediumCode?.Trim() ?? string.Empty;
+                    }
                     ElectronicMediaContentPathLine displayLine = entry.Item != null
                         ? ElectronicMediaItemSupport.ResolveMediaItemDisplayContentPathLine(entry.Item)
                         : ElectronicMediaItemSupport.CollectMediaContentPathLines(entry.Media).FirstOrDefault();
@@ -1028,10 +1193,11 @@ namespace DocMgr.ViewModels.YearlyArchive
                         StoragePath = displayLine.StoragePath,
                         Disposition = entry.Media.Disposition,
                         ItemName = displayLine.ItemName,
+                        FilingFactNo = ResolveFilingFactNo(filingFactNoByMediaItemId, mediaItemId),
                         CanSelect = !isArchived,
                         ArchiveStatusText = isArchived ? "已入袋" : "未入袋",
-                        ElectronicArchiveNo = (archiveLink == null ? null : ElectronicMediumCatalog.FindCurrentBag(archiveLink)?.ElectronicArchiveNo) ?? string.Empty,
-                        LinkedMediumCodes = (archiveLink == null ? null : ElectronicMediumCatalog.FindCurrentBag(archiveLink)?.LinkedMediumCodes) ?? string.Empty,
+                        ElectronicArchiveNo = archiveBag?.ElectronicArchiveNo?.Trim() ?? string.Empty,
+                        LinkedMediumCodes = linkedMediumCodes,
                         IsBorrowedHardDisk = entry.Media.IsBorrowedHardDisk,
                         BorrowedHardDiskCode = entry.Media.BorrowedHardDiskCode ?? string.Empty,
                         IsOutboundArchiveFiling = entry.Record.SourceNetworkOutboundRecordId is > 0
@@ -1043,7 +1209,14 @@ namespace DocMgr.ViewModels.YearlyArchive
                         RequisitionedHardDiskCode = entry.Media.RequisitionedHardDiskCode ?? string.Empty,
                         AppendTargetElectronicUnitId = entry.Media.AppendTargetElectronicUnitId,
                         AppendTargetHardDiskCode = entry.Media.AppendTargetHardDiskCode ?? string.Empty,
-                        IsSelected = !isArchived
+                        IsSelected = false
+                    };
+                    viewModel.PropertyChanged += (_, args) =>
+                    {
+                        if (args.PropertyName == nameof(SelectableElectronicArchiveMediaViewModel.IsSelected))
+                        {
+                            OnElectronicMediaItemCheckedChanged();
+                        }
                     };
                     return viewModel;
                 })

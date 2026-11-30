@@ -42,12 +42,14 @@
                 BorderBrush="#E0E0E0"
                 BorderThickness="0,0,0,1"
                 Padding="16,14"
-                Margin="0,0,0,8">
+                Margin="0,0,0,8"
+                ToolTip="标题中的申请单号为确认写入前的预览，不占用号段。同一项目一张建档申请单，多个项目连续顺延；单号年度取办理当时的日历年。">
             <StackPanel>
                 <TextBlock Text="{Binding PageTitle, Mode=OneWay}"
                            FontSize="18"
                            FontWeight="Bold"
-                           Foreground="#37474F"/>
+                           Foreground="#37474F"
+                           TextWrapping="Wrap"/>
                 <TextBlock Text="扫描光盘上的真实目录，由资料管理员指定年度、项目和资料子项后直接完成光盘登记与电子立档，无需申请审批。编目路径单独生成，不改写光盘目录。"
                            Margin="0,6,0,0"
                            FontSize="12"
@@ -437,8 +439,10 @@
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="纳入" Binding="{Binding Include, UpdateSourceTrigger=PropertyChanged}" Width="52"/>
                             <DataGridTextColumn x:Name="ProjectColumn" Header="项目" Binding="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" Width="120" Visibility="Collapsed"/>
+                            <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
                             <DataGridTextColumn Header="子项" Binding="{Binding ItemName, UpdateSourceTrigger=PropertyChanged}" Width="120"/>
+                            <DataGridTextColumn Header="拟立档编号" Binding="{Binding ProposedFilingFactNo, Mode=OneWay}" Width="176" IsReadOnly="True"/>
                             <DataGridTextColumn Header="盘上目录" Binding="{Binding PhysicalPath, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
                             <DataGridTextColumn Header="编目路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
                             <DataGridTemplateColumn Header="来源" Width="72">

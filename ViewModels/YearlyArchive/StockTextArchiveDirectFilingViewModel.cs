@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using DocMgr.Models.Cabinets;
 using DocMgr.Models.Projects;
+using DocMgr.Models.Shared;
 using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
@@ -44,6 +45,11 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _businessNumberHint = "确认立档后：生成一条建档单号，并新建一个模拟档案盒。";
         private string _previewArchiveSequenceNo = string.Empty;
         private int _archiveNoPreviewToken;
+        private string _previewFormNoText = string.Empty;
+        private string _peekedFirstFormNo = string.Empty;
+        private int _formNoPreviewToken;
+        private string _peekedFirstFilingFactNo = string.Empty;
+        private int _filingFactNoPreviewToken;
         private string _sourceType = ArchiveRegisterDomainValues.SourceTypeInternal;
         private string _archivePurpose = ArchiveOutboundDomainValues.ArchivePurposeLongTermStorage;
         private string _provideUnit = ArchiveRegisterDomainValues.ProvideUnitArchiveRoom;
@@ -57,6 +63,11 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _selectedSimulatedMediaType = ArchiveRegisterDomainValues.SimulatedMediaTypePrintingPaper;
         private bool _isBusy;
         private bool _suppressSlotApply;
+        private bool _suspendSlotReload;
+        private ArchiveBoxTargetLocationOption? _importedSlotOption;
+        private int? _specifiedBoxIndex;
+        private bool _syncUnsetSlotCategoryOnCommit;
+        private string? _unparsedImportHint;
 
         private readonly List<string> _textSubCategories = new();
         private readonly List<string> _mapSubCategories = new();
@@ -101,7 +112,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             RecommendSlotCommand = new RelayCommand(async _ => await _pageDb.RunAsync(RecommendSlotAsync), _ => !IsBusy);
             ShowSlotSnapshotCommand = new RelayCommand(async _ => await _pageDb.RunAsync(ShowSlotSnapshotAsync), _ => !IsBusy && CanShowSlotSnapshot);
             ConfirmCommand = new RelayCommand(async _ => await _pageDb.RunAsync(ConfirmAsync), _ => !IsBusy);
-            RefreshSlotOptionsCommand = new RelayCommand(async _ => await _pageDb.RunAsync(LoadSlotOptionsAsync), _ => !IsBusy);
+            RefreshSlotOptionsCommand = new RelayCommand(
+                async _ => await _pageDb.RunAsync(() => LoadSlotOptionsAsync(preserveImportedIndex: false)),
+                _ => !IsBusy);
             ImportExcelCommand = new RelayCommand(async _ => await _pageDb.RunAsync(ImportExcelAsync), _ => !IsBusy);
             ExportExcelTemplateCommand = new RelayCommand(_ => ExportExcelTemplate(), _ => !IsBusy);
         }
@@ -162,7 +175,10 @@ namespace DocMgr.ViewModels.YearlyArchive
                     RefreshProjectNameOptions();
                     RefreshProjectHint();
                     RefreshYearProjectHint();
-                    _pageDb.RunInBackground(OnYearChangedAsync);
+                    if (!_suspendSlotReload)
+                    {
+                        _pageDb.RunInBackground(OnYearChangedAsync);
+                    }
                 }
             }
         }
@@ -195,7 +211,10 @@ namespace DocMgr.ViewModels.YearlyArchive
                     ApplyMaterialNameDefaultFromProject(value);
                     TryFillProjectCodeFromRegistered(value);
                     RefreshProjectHint();
-                    _pageDb.RunInBackground(LoadSlotOptionsAsync);
+                    if (!_suspendSlotReload)
+                    {
+                        _pageDb.RunInBackground(() => LoadSlotOptionsAsync());
+                    }
                 }
             }
         }
@@ -231,20 +250,35 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 if (SetProperty(ref _previewArchiveSequenceNo, value))
                 {
-                    OnPropertyChanged(nameof(PageTitle));
                     RefreshBusinessNumberHint();
                 }
             }
         }
 
+        /// <summary>
+        /// 建档申请单号预览（页头）。每次直办一张。确认写入前不占用号段。
+        /// </summary>
+        public string PreviewFormNoText
+        {
+            get => _previewFormNoText;
+            private set
+            {
+                if (SetProperty(ref _previewFormNoText, value))
+                {
+                    OnPropertyChanged(nameof(PageTitle));
+                }
+            }
+        }
+
+        /// <summary>页面标题：功能名 · 申请单号。</summary>
         public string PageTitle
         {
             get
             {
-                string archiveNo = string.IsNullOrWhiteSpace(PreviewArchiveSequenceNo)
-                    ? "待填写年度"
-                    : PreviewArchiveSequenceNo.Trim();
-                return $"存档文本资料直办立档 · {archiveNo}";
+                string formNo = string.IsNullOrWhiteSpace(PreviewFormNoText)
+                    ? "待生成申请单号"
+                    : PreviewFormNoText.Trim();
+                return $"存档文本资料直办立档 · {formNo}";
             }
         }
 
@@ -313,9 +347,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             get => _selectedSpec;
             set
             {
-                if (SetProperty(ref _selectedSpec, value))
+                if (SetProperty(ref _selectedSpec, value) && !_suspendSlotReload)
                 {
-                    _pageDb.RunInBackground(LoadSlotOptionsAsync);
+                    _pageDb.RunInBackground(() => LoadSlotOptionsAsync());
                 }
             }
         }
@@ -453,6 +487,8 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
 
             await RefreshPreviewArchiveSequenceNoAsync();
+            await RefreshPreviewFormNoAsync();
+            await RefreshPreviewFilingFactNoAsync();
             await LoadSlotOptionsAsync();
         }
 
@@ -680,6 +716,26 @@ namespace DocMgr.ViewModels.YearlyArchive
             return string.Join("、", names);
         }
 
+        private string BuildProposedFilingFactNoSummary()
+        {
+            var parts = new List<string>();
+            foreach (var item in EnumerateItems())
+            {
+                string name = item.ContentDesc?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "未填名称";
+                }
+
+                string number = string.IsNullOrWhiteSpace(item.ProposedFilingFactNo)
+                    ? "—"
+                    : item.ProposedFilingFactNo.Trim();
+                parts.Add($"{name} {number}");
+            }
+
+            return parts.Count == 0 ? "—" : string.Join("；", parts);
+        }
+
         private void OnMediaGroupPropertyChanged(object? sender, PropertyChangedEventArgs e)
             => RaiseMediaSummaryChanged();
 
@@ -690,14 +746,26 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             OnPropertyChanged(nameof(MediaSummary));
             OnPropertyChanged(nameof(DataSimulatedMediaCount));
+            AssignProposedFilingFactNos();
             RefreshBusinessNumberHint();
         }
 
-        private async Task LoadSlotOptionsAsync()
+        /// <param name="autoSelect">为 false 时只刷新列表，不自动选中档口。</param>
+        /// <param name="preserveImportedIndex">为 false 时按当前档口重新取最小可用序号，不再锁定 Excel 盒内序号。</param>
+        private async Task LoadSlotOptionsAsync(bool autoSelect = true, bool preserveImportedIndex = true)
         {
             if (string.IsNullOrWhiteSpace(Year) || string.IsNullOrWhiteSpace(SelectedSpec))
             {
-                SlotOptions.Clear();
+                ApplySlotOptions(Array.Empty<ArchiveBoxTargetLocationOption>(), autoSelect);
+                if (autoSelect && preserveImportedIndex && KeepsImportedBoxIndex(SelectedSlotOption))
+                {
+                    ShowImportedLocationPreview();
+                }
+                else if (!autoSelect)
+                {
+                    await ApplySelectedSlotAsync(null).ConfigureAwait(true);
+                }
+
                 return;
             }
 
@@ -714,30 +782,59 @@ namespace DocMgr.ViewModels.YearlyArchive
                         .ConfigureAwait(true);
                 }
 
-                string? previousLocation = SelectedSlotOption?.Location;
-                SlotOptions.Clear();
-                foreach (var option in options)
+                ApplySlotOptions(options, autoSelect);
+                if (autoSelect)
                 {
-                    SlotOptions.Add(option);
+                    await ApplySelectedSlotAsync(
+                        SelectedSlotOption,
+                        preserveImportedIndex: preserveImportedIndex).ConfigureAwait(true);
                 }
-
-                _suppressSlotApply = true;
-                try
+                else
                 {
-                    SelectedSlotOption = SlotOptions.FirstOrDefault(item =>
-                            string.Equals(item.Location, previousLocation, StringComparison.OrdinalIgnoreCase))
-                        ?? SlotOptions.FirstOrDefault();
+                    await ApplySelectedSlotAsync(null).ConfigureAwait(true);
                 }
-                finally
-                {
-                    _suppressSlotApply = false;
-                }
-
-                await ApplySelectedSlotAsync(SelectedSlotOption).ConfigureAwait(true);
             }
             catch (Exception ex)
             {
                 _dialogService.ShowError("加载可选档口失败：" + ex.GetBaseException().Message);
+            }
+        }
+
+        /// <summary>
+        /// 写入档口下拉。Excel 读入的档口不在推荐列表中时仍插入，便于确认立档沿用表内位置。
+        /// </summary>
+        private void ApplySlotOptions(IReadOnlyList<ArchiveBoxTargetLocationOption> options, bool autoSelect)
+        {
+            string? previousLocation = _importedSlotOption?.Location ?? SelectedSlotOption?.Location;
+            _suppressSlotApply = true;
+            try
+            {
+                SlotOptions.Clear();
+                foreach (ArchiveBoxTargetLocationOption option in options)
+                {
+                    SlotOptions.Add(option);
+                }
+
+                if (_importedSlotOption != null
+                    && !SlotOptions.Any(item =>
+                        string.Equals(item.Location, _importedSlotOption.Location, StringComparison.OrdinalIgnoreCase)))
+                {
+                    SlotOptions.Insert(0, _importedSlotOption);
+                }
+
+                if (!autoSelect)
+                {
+                    SelectedSlotOption = null;
+                    return;
+                }
+
+                SelectedSlotOption = SlotOptions.FirstOrDefault(item =>
+                        string.Equals(item.Location, previousLocation, StringComparison.OrdinalIgnoreCase))
+                    ?? SlotOptions.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressSlotApply = false;
             }
         }
 
@@ -811,20 +908,49 @@ namespace DocMgr.ViewModels.YearlyArchive
                 }
             }
 
-            await ApplySelectedSlotAsync(SelectedSlotOption, suggestion.SuggestionSummary);
+            await ApplySelectedSlotAsync(
+                SelectedSlotOption,
+                suggestion.SuggestionSummary,
+                preserveImportedIndex: false);
         }
 
         private async Task ApplySelectedSlotAsync(
             ArchiveBoxTargetLocationOption? option,
-            string? suggestionSummary = null)
+            string? suggestionSummary = null,
+            bool preserveImportedIndex = true)
         {
-            int token = ++_physicalLocationPreviewToken;
             if (option == null)
             {
+                // 列表重建期间下拉框写回的 null 可能晚于真正的推荐结果执行。
+                // 此时档口已经重新选中，不能再把物理位置编号清掉，也不能作废进行中的预览。
+                if (_selectedSlotOption != null)
+                {
+                    return;
+                }
+
+                _physicalLocationPreviewToken++;
                 PhysicalLocationCode = string.Empty;
-                BoxLocationHint = string.Empty;
+                BoxLocationHint = _unparsedImportHint ?? string.Empty;
                 return;
             }
+
+            _unparsedImportHint = null;
+            if (preserveImportedIndex && KeepsImportedBoxIndex(option))
+            {
+                ShowImportedLocationPreview();
+                return;
+            }
+
+            if (IsImportedSlot(option))
+            {
+                _specifiedBoxIndex = null;
+            }
+            else
+            {
+                ClearImportedBoxLocation();
+            }
+
+            int token = ++_physicalLocationPreviewToken;
 
             BoxLocationHint = string.IsNullOrWhiteSpace(suggestionSummary)
                 ? $"目标档口当前 {option.ExistingBoxCount} 盒；确认写入时按格口最小可用序号赋码（预览不占用）。"
@@ -983,6 +1109,104 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
+        /// <summary>
+        /// 预览本次将占用的建档申请单号。存档文本直办固定一张，不写库。
+        /// </summary>
+        private async Task RefreshPreviewFormNoAsync()
+        {
+            if (string.IsNullOrWhiteSpace(_peekedFirstFormNo))
+            {
+                int token = ++_formNoPreviewToken;
+                try
+                {
+                    string first = await _archiveRegisterService.GenerateNextFormNoAsync();
+                    if (token != _formNoPreviewToken)
+                    {
+                        return;
+                    }
+
+                    _peekedFirstFormNo = first?.Trim() ?? string.Empty;
+                }
+                catch
+                {
+                    if (token != _formNoPreviewToken)
+                    {
+                        return;
+                    }
+
+                    PreviewFormNoText = $"资-入-申-{DateTime.Now.Year}-????";
+                    return;
+                }
+            }
+
+            PreviewFormNoText = string.Join(
+                "、",
+                BusinessNoSequenceSupport.ExpandConsecutive(_peekedFirstFormNo, 1));
+        }
+
+        /// <summary>
+        /// 预览本次将占用的模拟立档编号。每个资料子项一号，不写库。
+        /// </summary>
+        private async Task RefreshPreviewFilingFactNoAsync()
+        {
+            int token = ++_filingFactNoPreviewToken;
+            try
+            {
+                string first;
+                using (IServiceScope scope = _scopeFactory.CreateScope())
+                {
+                    var filing = scope.ServiceProvider.GetRequiredService<IStockTextArchiveDirectFilingService>();
+                    first = await filing.PeekNextFilingFactNoAsync().ConfigureAwait(true);
+                }
+
+                if (token != _filingFactNoPreviewToken)
+                {
+                    return;
+                }
+
+                _peekedFirstFilingFactNo = first?.Trim() ?? string.Empty;
+                AssignProposedFilingFactNos();
+            }
+            catch
+            {
+                if (token != _filingFactNoPreviewToken)
+                {
+                    return;
+                }
+
+                _peekedFirstFilingFactNo = string.Empty;
+                AssignProposedFilingFactNos();
+            }
+        }
+
+        /// <summary>
+        /// 按页面上资料子项的先后顺序，为每条预览一个立档编号。确认写入前不占用号段。
+        /// </summary>
+        private void AssignProposedFilingFactNos()
+        {
+            var items = EnumerateItems().ToList();
+            string placeholder = $"立档-模拟-{DateTime.Now.Year}-??????";
+            if (string.IsNullOrWhiteSpace(_peekedFirstFilingFactNo) || items.Count == 0)
+            {
+                foreach (var item in items)
+                {
+                    item.ProposedFilingFactNo = placeholder;
+                }
+
+                return;
+            }
+
+            IReadOnlyList<string> numbers = BusinessNoSequenceSupport.ExpandConsecutive(
+                _peekedFirstFilingFactNo,
+                items.Count);
+            for (int index = 0; index < items.Count; index++)
+            {
+                items[index].ProposedFilingFactNo = index < numbers.Count
+                    ? numbers[index]
+                    : placeholder;
+            }
+        }
+
         private void RefreshBusinessNumberHint()
         {
             int itemCount = MediaGroups.Sum(group => group.MediaCount);
@@ -1118,7 +1342,248 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
-            _dialogService.ShowStockTextArchiveExcelImportDialog(parsed.Boxes);
+            StockTextArchiveExcelBoxDraft? box = _dialogService.ShowStockTextArchiveExcelImportDialog(parsed.Boxes);
+            if (box == null)
+            {
+                return;
+            }
+
+            await ApplyExcelBoxAsync(box);
+            string location = string.IsNullOrWhiteSpace(box.NormalizedBoxLocationCode)
+                ? box.SourceBoxLocationCode?.Trim() ?? string.Empty
+                : box.NormalizedBoxLocationCode.Trim();
+            string locationText = string.IsNullOrWhiteSpace(location) ? "未编号" : location;
+            _dialogService.ShowMessage(
+                $"已将档案盒 [{locationText}] 的内容读入本页。请核对或补全后，使用「确认立档」完成写入。",
+                "已读入");
+        }
+
+        /// <summary>
+        /// 把 Excel 中的一盒填进当前向导。字段缺失也照样填入，不在此处立档。
+        /// </summary>
+        private async Task ApplyExcelBoxAsync(StockTextArchiveExcelBoxDraft box)
+        {
+            _suspendSlotReload = true;
+            _suppressSourceProvidePropagate = true;
+            try
+            {
+                foreach (StockTextArchiveMediaGroupViewModel group in MediaGroups.ToList())
+                {
+                    DetachMediaGroup(group);
+                }
+
+                MediaGroups.Clear();
+                ClearImportedBoxLocation();
+                _unparsedImportHint = null;
+
+                Year = box.Year?.Trim() ?? string.Empty;
+                ProjectName = box.ProjectName?.Trim() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(box.ProjectCode))
+                {
+                    ProjectCode = box.ProjectCode.Trim();
+                }
+
+                string sourceType = string.IsNullOrWhiteSpace(box.SourceType)
+                    ? ArchiveRegisterDomainValues.SourceTypeInternal
+                    : box.SourceType.Trim();
+                EnsureOption(SourceTypeOptions, sourceType);
+                SourceType = sourceType;
+                ProvideUnit = box.ProvideUnit ?? string.Empty;
+
+                if (!string.IsNullOrWhiteSpace(box.ArchivePurpose))
+                {
+                    EnsureOption(ArchivePurposeOptions, box.ArchivePurpose);
+                    ArchivePurpose = box.ArchivePurpose.Trim();
+                }
+
+                string spec = string.IsNullOrWhiteSpace(box.BoxSpecification)
+                    ? SelectedSpec
+                    : box.BoxSpecification.Trim();
+                if (!string.IsNullOrWhiteSpace(spec))
+                {
+                    EnsureOption(Specs, spec);
+                    SelectedSpec = spec;
+                }
+
+                string mediaType = string.IsNullOrWhiteSpace(box.MediaType)
+                    ? SelectedSimulatedMediaType
+                    : box.MediaType.Trim();
+                EnsureOption(MediaTypeOptions, mediaType);
+                SelectedSimulatedMediaType = mediaType;
+                Remarks = box.Remarks ?? string.Empty;
+                ReplaceMediaFromBox(box);
+
+                if (TryCaptureImportedSlot(box))
+                {
+                    _unparsedImportHint = null;
+                }
+                else
+                {
+                    string raw = string.IsNullOrWhiteSpace(box.NormalizedBoxLocationCode)
+                        ? box.SourceBoxLocationCode?.Trim() ?? string.Empty
+                        : box.NormalizedBoxLocationCode.Trim();
+                    _unparsedImportHint = string.IsNullOrWhiteSpace(raw)
+                        ? "Excel 未提供可解析的档案盒编号，请在本页选择档口。"
+                        : $"Excel 档案盒编号 [{raw}] 未能解析为柜面-层-列-序号，请在本页选择档口。";
+                }
+            }
+            finally
+            {
+                _suppressSourceProvidePropagate = false;
+                _suspendSlotReload = false;
+            }
+
+            await RefreshPreviewArchiveSequenceNoAsync().ConfigureAwait(true);
+            await RefreshPreviewFilingFactNoAsync().ConfigureAwait(true);
+            if (_importedSlotOption != null)
+            {
+                await LoadSlotOptionsAsync().ConfigureAwait(true);
+            }
+            else
+            {
+                await LoadSlotOptionsAsync(autoSelect: false).ConfigureAwait(true);
+            }
+
+            RaiseMediaSummaryChanged();
+        }
+
+        /// <summary>档案盒编号已解析出柜、面、层、列和盒内序号时记下，确认立档沿用该位置。</summary>
+        private bool TryCaptureImportedSlot(StockTextArchiveExcelBoxDraft box)
+        {
+            if (string.IsNullOrWhiteSpace(box.CabinetName)
+                || string.IsNullOrWhiteSpace(box.Side)
+                || box.Row <= 0
+                || box.Column <= 0
+                || box.BoxIndex <= 0)
+            {
+                return false;
+            }
+
+            string slotKey = ArchiveSlotLocationSupport.BuildSlotKey(
+                box.CabinetName.Trim(),
+                box.Side.Trim(),
+                box.Row,
+                box.Column);
+            _importedSlotOption = new ArchiveBoxTargetLocationOption
+            {
+                Location = slotKey,
+                CabinetName = box.CabinetName.Trim(),
+                Side = box.Side.Trim(),
+                Row = box.Row,
+                Column = box.Column,
+                ExistingBoxCount = 0,
+                Priority = 0,
+                FitsCapacity = true
+            };
+            _specifiedBoxIndex = box.BoxIndex;
+            _syncUnsetSlotCategoryOnCommit = true;
+            return true;
+        }
+
+        private void ReplaceMediaFromBox(StockTextArchiveExcelBoxDraft box)
+        {
+            StockTextArchiveDirectFilingRequest request = box.ToRequest();
+            StockTextArchiveMediaGroupDraft? groupDraft = request.MediaGroups.FirstOrDefault();
+            var group = new StockTextArchiveMediaGroupViewModel(
+                this,
+                string.IsNullOrWhiteSpace(groupDraft?.MediaType) ? SelectedSimulatedMediaType : groupDraft.MediaType,
+                ConfidentialLevelOptions,
+                MaterialCategoryOptions,
+                OrganizationFormOptions,
+                _textSubCategories,
+                _mapSubCategories);
+
+            IReadOnlyList<StockTextArchiveMaterialDraft> materials = groupDraft?.Materials
+                ?? Array.Empty<StockTextArchiveMaterialDraft>();
+            if (materials.Count == 0)
+            {
+                group.AddMaterial(followsProjectNameDefault: true);
+            }
+            else
+            {
+                for (int index = 0; index < materials.Count; index++)
+                {
+                    StockTextArchiveMaterialDraft materialDraft = materials[index];
+                    string materialName = materialDraft.MaterialName?.Trim() ?? string.Empty;
+                    bool follows = index == 0
+                        && string.Equals(materialName, ProjectName?.Trim(), StringComparison.Ordinal);
+                    var material = new StockTextArchiveMaterialGroupViewModel(group)
+                    {
+                        FollowsProjectNameDefault = follows
+                    };
+                    if (follows)
+                    {
+                        material.ApplyProjectNameDefault(materialName);
+                    }
+                    else
+                    {
+                        material.MaterialName = materialName;
+                    }
+
+                    IReadOnlyList<StockTextArchiveMediaItemDraft> items = materialDraft.Items
+                        ?? Array.Empty<StockTextArchiveMediaItemDraft>();
+                    if (items.Count == 0)
+                    {
+                        material.AddItem();
+                    }
+                    else
+                    {
+                        foreach (StockTextArchiveMediaItemDraft itemDraft in items)
+                        {
+                            var item = new StockTextArchiveMediaItemViewModel(group)
+                            {
+                                Material = material
+                            };
+                            item.ApplyImported(itemDraft);
+                            material.Items.Add(item);
+                        }
+                    }
+
+                    group.Materials.Add(material);
+                }
+            }
+
+            group.RefreshMediaCount();
+            AttachMediaGroup(group);
+            MediaGroups.Add(group);
+        }
+
+        private bool IsImportedSlot(ArchiveBoxTargetLocationOption? option)
+        {
+            return _importedSlotOption != null
+                && option != null
+                && string.Equals(option.Location, _importedSlotOption.Location, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool KeepsImportedBoxIndex(ArchiveBoxTargetLocationOption? option)
+        {
+            return IsImportedSlot(option) && _specifiedBoxIndex is > 0;
+        }
+
+        private void ShowImportedLocationPreview()
+        {
+            if (_importedSlotOption == null || _specifiedBoxIndex is not int index || index < 1)
+            {
+                return;
+            }
+
+            _physicalLocationPreviewToken++;
+            PhysicalLocationCode = string.IsNullOrWhiteSpace(_importedSlotOption.Location)
+                ? string.Empty
+                : ArchiveSlotLocationSupport.BuildFullElectronicLocation(
+                    _importedSlotOption.CabinetName,
+                    _importedSlotOption.Side,
+                    _importedSlotOption.Row,
+                    _importedSlotOption.Column,
+                    index);
+            BoxLocationHint = "已从 Excel 读入该档案盒编号，确认立档时按此物理位置写入。";
+        }
+
+        private void ClearImportedBoxLocation()
+        {
+            _importedSlotOption = null;
+            _specifiedBoxIndex = null;
+            _syncUnsetSlotCategoryOnCommit = false;
         }
 
         private async Task ConfirmAsync()
@@ -1142,6 +1607,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 + $"年度/项目：{Year} / {ProjectName}\n"
                 + $"资料名称：{BuildMaterialNameSummary()}\n"
                 + $"来源：{SourceType}　提供单位：{ProvideUnit}\n"
+                + $"拟立档编号：{BuildProposedFilingFactNoSummary()}\n"
                 + $"盒规格：{SelectedSpec}\n"
                 + $"物理位置编号：{(string.IsNullOrWhiteSpace(PhysicalLocationCode) ? SelectedSlotOption?.Location : PhysicalLocationCode)}\n"
                 + $"{MediaSummary}\n"
@@ -1210,6 +1676,10 @@ namespace DocMgr.ViewModels.YearlyArchive
                 Side = SelectedSlotOption?.Side?.Trim() ?? string.Empty,
                 Row = SelectedSlotOption?.Row ?? 0,
                 Column = SelectedSlotOption?.Column ?? 0,
+                SpecifiedBoxIndex = IsImportedSlot(SelectedSlotOption) && _specifiedBoxIndex is > 0
+                    ? _specifiedBoxIndex
+                    : null,
+                SyncUnsetSlotCategoryOnCommit = IsImportedSlot(SelectedSlotOption) && _syncUnsetSlotCategoryOnCommit,
                 Remarks = Remarks?.Trim() ?? string.Empty,
                 MediaGroups = groups
             };
@@ -1217,6 +1687,11 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private async Task ResetForNextFilingAsync()
         {
+            _formNoPreviewToken++;
+            _peekedFirstFormNo = string.Empty;
+            _filingFactNoPreviewToken++;
+            _peekedFirstFilingFactNo = string.Empty;
+            AssignProposedFilingFactNos();
             Year = string.Empty;
             ProjectName = string.Empty;
             ProjectCode = string.Empty;
@@ -1228,6 +1703,8 @@ namespace DocMgr.ViewModels.YearlyArchive
             YearProjectHint = "填写年度后，可查看该年已有项目。";
             BusinessNumberHint = "确认立档后：生成一条建档单号，并新建一个模拟档案盒。";
             SelectedSpec = "标准(5cm)";
+            ClearImportedBoxLocation();
+            _unparsedImportHint = null;
 
             foreach (var group in MediaGroups.ToList())
             {
@@ -1536,6 +2013,7 @@ namespace DocMgr.ViewModels.YearlyArchive
     public sealed class StockTextArchiveMediaItemViewModel : ViewModelBase
     {
         private string _contentDesc = string.Empty;
+        private string _proposedFilingFactNo = string.Empty;
         private string _confidentialLevel = "秘密";
         private int _contentCount = 1;
         private string _note = string.Empty;
@@ -1561,6 +2039,13 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             get => _contentDesc;
             set => SetProperty(ref _contentDesc, value);
+        }
+
+        /// <summary>本资料子项的拟立档编号预览。确认写入前不占用号段。</summary>
+        public string ProposedFilingFactNo
+        {
+            get => _proposedFilingFactNo;
+            internal set => SetProperty(ref _proposedFilingFactNo, value);
         }
 
         public string ConfidentialLevel
@@ -1632,6 +2117,66 @@ namespace DocMgr.ViewModels.YearlyArchive
         }
 
         public ObservableCollection<string> AvailableSubCategories { get; } = new();
+
+        /// <summary>按 Excel 行写入子项。缺项保留已读到的值，不在这里补成可立档状态。</summary>
+        public void ApplyImported(StockTextArchiveMediaItemDraft draft)
+        {
+            ContentDesc = draft.ContentDesc?.Trim() ?? string.Empty;
+            ContentCount = draft.ContentCount;
+            Note = draft.Note?.Trim() ?? string.Empty;
+            EnsureChoice(Owner.ConfidentialLevelOptions, draft.ConfidentialLevel);
+            if (!string.IsNullOrWhiteSpace(draft.ConfidentialLevel))
+            {
+                ConfidentialLevel = draft.ConfidentialLevel.Trim();
+            }
+
+            EnsureChoice(Owner.OrganizationFormOptions, draft.OrganizationForm);
+            EnsureChoice(Owner.MaterialCategoryOptions, draft.MaterialCategory);
+            if (!string.IsNullOrWhiteSpace(draft.MaterialCategory))
+            {
+                MaterialCategory = draft.MaterialCategory.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(draft.OrganizationForm))
+            {
+                OrganizationForm = draft.OrganizationForm.Trim();
+            }
+
+            string subCategory = draft.SubCategory?.Trim() ?? string.Empty;
+            if (subCategory.Length > 0
+                && !AvailableSubCategories.Any(option =>
+                    string.Equals(option, subCategory, StringComparison.OrdinalIgnoreCase)))
+            {
+                AvailableSubCategories.Add(subCategory);
+            }
+
+            if (subCategory.Length > 0)
+            {
+                SubCategory = subCategory;
+            }
+
+            string sourceType = string.IsNullOrWhiteSpace(draft.SourceType)
+                ? Owner.PageOwner.SourceType
+                : draft.SourceType.Trim();
+            string provideUnit = string.IsNullOrWhiteSpace(draft.ProvideUnit)
+                ? Owner.PageOwner.ProvideUnit
+                : draft.ProvideUnit.Trim();
+            ApplyPageDefaults(sourceType, provideUnit);
+        }
+
+        private static void EnsureChoice(ObservableCollection<string> target, string? value)
+        {
+            string trimmed = value?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(trimmed))
+            {
+                return;
+            }
+
+            if (!target.Any(item => string.Equals(item, trimmed, StringComparison.Ordinal)))
+            {
+                target.Add(trimmed);
+            }
+        }
 
         /// <summary>按页面立档默认值补齐本子项来源与提供单位。</summary>
         public void EnsureDefaultsFromPage()

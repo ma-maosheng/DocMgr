@@ -238,6 +238,12 @@ namespace DocMgr.ViewModels.YearlyArchive
                     .ToList();
 
             IEnumerable<YearlyArchiveRegisterRecord> filtered = sourceRecords;
+            using (IServiceScope scope = _scopeFactory.CreateScope())
+            {
+                RegisterRecordImplementYearSupport.Apply(
+                    sourceRecords,
+                    scope.ServiceProvider.GetRequiredService<IProjectService>().GetAllProjects());
+            }
 
             _allRecords.Clear();
             _allRecords.AddRange(filtered.OrderByDescending(r => r.FormNo));

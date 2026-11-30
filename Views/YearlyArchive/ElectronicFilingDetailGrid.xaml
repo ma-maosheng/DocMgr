@@ -7,7 +7,7 @@
         <local:BoolToVisConverter x:Key="BoolToVisConverter"/>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <local:InverseBoolToVisConverter x:Key="InverseBoolToVisConverter"/>
-        <local:BindingProxy x:Key="SelfProxy"/>
+        <ya:ElectronicFilingDetailGridProxy x:Key="SelfProxy"/>
         <Style x:Key="FilingDetailCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource StandardDataGridCellStyle}">
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -43,7 +43,7 @@
     </local:LedgerGridHost.Resources>
     <DataGrid ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource AncestorType=ya:ElectronicFilingDetailGrid}}"
               MinHeight="{Binding MinHeight, RelativeSource={RelativeSource AncestorType=ya:ElectronicFilingDetailGrid}}"
-              IsReadOnly="{Binding Data.IsPathReadOnly, Source={StaticResource SelfProxy}}"
+              IsReadOnly="{Binding Grid.IsPathReadOnly, Source={StaticResource SelfProxy}}"
               AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
               CellStyle="{StaticResource FilingDetailCellStyle}"
               VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
@@ -58,38 +58,89 @@
             </Style>
         </DataGrid.Style>
         <DataGrid.Columns>
-            <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear, Mode=OneWay}" Width="90" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="项目名称" Binding="{Binding ProjectName, Mode=OneWay}" Width="160" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="130" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="子项名称" Binding="{Binding ItemName, Mode=OneWay}" Width="300" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="资料类型" Binding="{Binding MaterialCategory, Mode=OneWay}" Width="80" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="所属子类" Binding="{Binding SubCategory, Mode=OneWay}" Width="80" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="组织形式" Binding="{Binding DataOrganizationForm, Mode=OneWay}" Width="80" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="来源路径" Binding="{Binding SourceStoragePath, Mode=OneWay}" Width="300" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="立档存储路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="320" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}">
-                <DataGridTextColumn.Visibility>
-                    <Binding Path="Data.AllowEditStoragePath" Source="{StaticResource SelfProxy}" Converter="{StaticResource InverseBoolToVisConverter}"/>
-                </DataGridTextColumn.Visibility>
-            </DataGridTextColumn>
+            <DataGridTemplateColumn Header="实施年度" Width="90" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding ImplementYear, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="项目名称" Width="160" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding ProjectName, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="资料名称" Width="130" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding MaterialName, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="子项名称" Width="300" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding ItemName, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn x:Name="FilingNoColumn" Header="立档编号" Width="170" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding FilingFactNo, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="资料类型" Width="80" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding MaterialCategory, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="所属子类" Width="80" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding SubCategory, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="组织形式" Width="80" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DataOrganizationForm, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="来源路径" Width="300" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding SourceStoragePath, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="立档存储路径" Width="320" IsReadOnly="True">
+                <DataGridTemplateColumn.Visibility>
+                    <Binding Path="Grid.AllowEditStoragePath" Source="{StaticResource SelfProxy}" Converter="{StaticResource InverseBoolToVisConverter}"/>
+                </DataGridTemplateColumn.Visibility>
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding FilingStoragePath, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
             <DataGridTemplateColumn Width="320" CellStyle="{StaticResource FilingEditablePathCellStyle}" IsReadOnly="False">
                 <DataGridTemplateColumn.Visibility>
-                    <Binding Path="Data.AllowEditStoragePath" Source="{StaticResource SelfProxy}" Converter="{StaticResource BooleanToVisibilityConverter}"/>
+                    <Binding Path="Grid.AllowEditStoragePath" Source="{StaticResource SelfProxy}" Converter="{StaticResource BooleanToVisibilityConverter}"/>
                 </DataGridTemplateColumn.Visibility>
                 <DataGridTemplateColumn.Header>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="立档存储路径" FontWeight="SemiBold"/>
                         <Border Background="#DBEAFE" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="3"
                                 Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center"
-                                Visibility="{Binding IsElectronicFilingStoragePathEditable, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVisConverter}}">
+                                Visibility="{Binding Grid.ShowStoragePathEditableBadge, Source={StaticResource SelfProxy}, Converter={StaticResource BoolToVisConverter}}">
                             <TextBlock Text="可编辑" FontSize="11" Foreground="#1D4ED8" FontWeight="SemiBold"/>
                         </Border>
                     </StackPanel>
@@ -97,7 +148,7 @@
                 <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                         <Grid>
-                            <TextBox Text="{Binding FilingStoragePath, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox Text="{Binding FilingStoragePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                 <TextBox.Style>
                                     <Style TargetType="TextBox" BasedOn="{StaticResource FilingEditablePathTextBoxStyle}">
                                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -125,10 +176,20 @@
                     </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTextColumn Header="数据量(MB)" Binding="{Binding DataSizeMb, Mode=OneWay, StringFormat={}{0:0.##}}" Width="90" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
-            <DataGridTextColumn Header="所属电子袋" Binding="{Binding ElectronicArchiveNo, Mode=OneWay}" Width="110" IsReadOnly="True"
-                                ElementStyle="{StaticResource FilingDetailCellTextStyle}"/>
+            <DataGridTemplateColumn Header="数据量(MB)" Width="90" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding DataSizeMb, Mode=OneWay, StringFormat={}{0:0.##}}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="所属电子袋" Width="110" IsReadOnly="True">
+                <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding ElectronicArchiveNo, Mode=OneWay}" Style="{StaticResource FilingDetailCellTextStyle}"/>
+                    </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
         </DataGrid.Columns>
     </DataGrid>
 </local:LedgerGridHost>

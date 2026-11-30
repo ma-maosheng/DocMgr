@@ -17,6 +17,7 @@
                                 ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
             <DataGridTextColumn Header="数据源" Binding="{Binding SourceKind, Mode=OneWay}" Width="100"/>
             <DataGridTextColumn Header="项目" Binding="{Binding ProjectName, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="实施年度" Binding="{Binding Year, Mode=OneWay}" Width="90"/>
             <DataGridTextColumn Header="明细数" Binding="{Binding ItemCount, Mode=OneWay}" Width="70">
                 <DataGridTextColumn.Visibility>
                     <Binding Path="Data.ShowItemCount" Source="{StaticResource SelfProxy}" Converter="{StaticResource BooleanToVisibilityConverter}"/>

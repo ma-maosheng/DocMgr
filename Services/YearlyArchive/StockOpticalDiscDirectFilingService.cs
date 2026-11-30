@@ -25,6 +25,7 @@ namespace DocMgr.Services.YearlyArchive
         private readonly IArchiveRegisterRepository _archiveRegisterRepository;
         private readonly IArchiveFilingService _archiveFilingService;
         private readonly IArchiveFilingRepository _archiveFilingRepository;
+        private readonly IArchiveFilingFactRepository _filingFactRepository;
         private readonly IStockDirectFilingYearProjectCatalog _yearProjectCatalog;
 
         public StockOpticalDiscDirectFilingService(
@@ -34,6 +35,7 @@ namespace DocMgr.Services.YearlyArchive
             IArchiveRegisterRepository archiveRegisterRepository,
             IArchiveFilingService archiveFilingService,
             IArchiveFilingRepository archiveFilingRepository,
+            IArchiveFilingFactRepository filingFactRepository,
             IStockDirectFilingYearProjectCatalog yearProjectCatalog)
         {
             _projectService = projectService;
@@ -42,6 +44,7 @@ namespace DocMgr.Services.YearlyArchive
             _archiveRegisterRepository = archiveRegisterRepository;
             _archiveFilingService = archiveFilingService;
             _archiveFilingRepository = archiveFilingRepository;
+            _filingFactRepository = filingFactRepository;
             _yearProjectCatalog = yearProjectCatalog;
         }
 
@@ -114,6 +117,16 @@ namespace DocMgr.Services.YearlyArchive
             => _archiveFilingService.GenerateNextElectronicArchiveNoAsync(year);
 
         /// <inheritdoc/>
+        public async Task<string> PeekNextFilingFactNoAsync()
+        {
+            int year = DateTime.Now.Year;
+            string prefix = FilingFactNoSupport.BuildPrefix(ArchiveRegisterDomainValues.MediaKindElectronic, year);
+            string? lastNo = await _filingFactRepository.GetLastFilingFactNoByPrefixAsync(prefix);
+            int nextSequence = FilingFactNoSupport.ResolveNextSequence(lastNo, prefix);
+            return FilingFactNoSupport.Build(ArchiveRegisterDomainValues.MediaKindElectronic, year, nextSequence);
+        }
+
+        /// <inheritdoc/>
         public async Task<StockOpticalDiscDirectFilingResult> CommitAsync(
             StockOpticalDiscDirectFilingRequest request,
             User? currentUser)
@@ -157,18 +170,16 @@ namespace DocMgr.Services.YearlyArchive
                 var savedRecords = new List<YearlyArchiveRegisterRecord>();
                 var pathByMediaItemId = new Dictionary<int, string>();
 
-                foreach (var material in request.Materials)
+                foreach (var group in GroupMaterialsByProject(request))
                 {
-                    string projectName = EffectiveProjectName(material, request);
-                    if (!projectCache.TryGetValue(projectName, out ProjectInfo? cachedProject))
+                    if (!projectCache.TryGetValue(group.ProjectName, out ProjectInfo? cachedProject))
                     {
-                        cachedProject = RequireExistingProject(request.Year, projectName);
-                        projectCache[projectName] = cachedProject;
+                        cachedProject = RequireExistingProject(request.Year, group.ProjectName);
+                        projectCache[group.ProjectName] = cachedProject;
                     }
 
                     ProjectInfo project = cachedProject;
-
-                    var record = await CreateRegisterRecordAsync(request, project, currentUser, material);
+                    var record = await CreateRegisterRecordAsync(request, project, currentUser, group.Materials);
                     await _archiveRegisterRepository.SaveOrUpdateRecordGraphAsync(record);
                     var persisted = await _archiveRegisterRepository.GetByFormNoWithDetailsAsync(record.FormNo)
                         ?? throw new InvalidOperationException($"保存建档记录 [{record.FormNo}] 后未能重新加载。");
@@ -178,7 +189,9 @@ namespace DocMgr.Services.YearlyArchive
                         .SelectMany(entry => entry.Items)
                         .OrderBy(item => item.Id)
                         .ToList();
-                    var drafts = material.Items.ToList();
+                    var drafts = group.Materials
+                        .SelectMany(material => material.Items.Select(item => (material.MaterialName, item)))
+                        .ToList();
                     if (items.Count != drafts.Count)
                     {
                         throw new InvalidOperationException($"建档记录 [{persisted.FormNo}] 的子项数量与指派结果不一致。");
@@ -186,11 +199,16 @@ namespace DocMgr.Services.YearlyArchive
 
                     for (int index = 0; index < items.Count; index++)
                     {
+                        if (!string.Equals(items[index].ContentDesc, drafts[index].item.ItemName.Trim(), StringComparison.Ordinal))
+                        {
+                            throw new InvalidOperationException($"建档记录 [{persisted.FormNo}] 的子项顺序与指派结果不一致。");
+                        }
+
                         pathByMediaItemId[items[index].Id] = StockOpticalDiscDirectFilingDirectorySupport.BuildCatalogPath(
                             request.Year,
                             project.ProjectName,
-                            material.MaterialName,
-                            drafts[index].ItemName);
+                            drafts[index].MaterialName,
+                            drafts[index].item.ItemName);
                     }
                 }
 
@@ -485,6 +503,26 @@ namespace DocMgr.Services.YearlyArchive
                 : material.ProjectName.Trim();
         }
 
+        private static List<OpticalDiscProjectGroup> GroupMaterialsByProject(StockOpticalDiscDirectFilingRequest request)
+        {
+            var groups = new List<OpticalDiscProjectGroup>();
+            foreach (StockOpticalDiscMaterialDraft material in request.Materials)
+            {
+                string projectName = EffectiveProjectName(material, request);
+                OpticalDiscProjectGroup? group = groups.FirstOrDefault(item =>
+                    string.Equals(item.ProjectName, projectName, StringComparison.Ordinal));
+                if (group == null)
+                {
+                    group = new OpticalDiscProjectGroup(projectName);
+                    groups.Add(group);
+                }
+
+                group.Materials.Add(material);
+            }
+
+            return groups;
+        }
+
         private ProjectInfo RequireExistingProject(string year, string projectName)
         {
             return FindProject(year, projectName)
@@ -496,7 +534,7 @@ namespace DocMgr.Services.YearlyArchive
             StockOpticalDiscDirectFilingRequest request,
             ProjectInfo project,
             User? currentUser,
-            StockOpticalDiscMaterialDraft material)
+            IReadOnlyList<StockOpticalDiscMaterialDraft> materials)
         {
             DateTime archiveYearDate = ResolveArchiveYearDate(request.Year);
             string formNo = await _archiveRegisterService.GenerateNextFormNoAsync();
@@ -511,46 +549,61 @@ namespace DocMgr.Services.YearlyArchive
                 IsBorrowedHardDisk = false
             };
 
-            foreach (var item in material.Items)
+            int sortOrder = 1;
+            foreach (StockOpticalDiscMaterialDraft materialDraft in materials)
             {
-                string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(item.ConfidentialLevel);
-                if (string.IsNullOrWhiteSpace(confidential))
+                var material = new YearlyArchiveRegisterMaterial
                 {
-                    confidential = "秘密";
+                    SortOrder = sortOrder++,
+                    MaterialName = materialDraft.MaterialName.Trim(),
+                    MediaEntry = media
+                };
+
+                foreach (StockOpticalDiscItemDraft item in materialDraft.Items)
+                {
+                    string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(item.ConfidentialLevel);
+                    if (string.IsNullOrWhiteSpace(confidential))
+                    {
+                        confidential = "秘密";
+                    }
+
+                    var mediaItem = new YearlyArchiveRegisterMediaItem
+                    {
+                        ContentDesc = item.ItemName.Trim(),
+                        ContentCount = 1,
+                        StoragePath = item.StoragePath?.Trim() ?? item.FullPath,
+                        ConfidentialLevel = confidential,
+                        SourceType = ResolveItemSourceType(item, request),
+                        ProvideUnit = ResolveItemProvideUnit(item, request),
+                        RegisterMaterial = material,
+                        MediaEntry = media,
+                        ElectronicDetail = new YearlyArchiveRegisterElectronicMediaItemDetail
+                        {
+                            MaterialCategory = string.IsNullOrWhiteSpace(item.MaterialCategory)
+                                ? ArchiveRegisterDomainValues.ElectronicMaterialCategoryData
+                                : item.MaterialCategory.Trim(),
+                            SubCategory = string.IsNullOrWhiteSpace(item.SubCategory)
+                                ? ArchiveRegisterDomainValues.DefaultStockDirectSubCategory
+                                : item.SubCategory.Trim(),
+                            DataOrganizationForm = item.DataOrganizationForm,
+                            DataSizeMb = item.DataSizeMb,
+                            Entries = item.Entries.Select((entry, index) => new YearlyArchiveRegisterElectronicMediaItemEntry
+                            {
+                                EntryKind = entry.EntryKind,
+                                EntryName = entry.EntryName,
+                                SizeMb = entry.SizeMb,
+                                CreatedAt = entry.CreatedAt,
+                                ModifiedAt = entry.ModifiedAt,
+                                SortOrder = index + 1
+                            }).ToList()
+                        }
+                    };
+                    material.Items.Add(mediaItem);
+                    media.Items.Add(mediaItem);
                 }
 
-                media.Items.Add(new YearlyArchiveRegisterMediaItem
-                {
-                    ContentDesc = item.ItemName.Trim(),
-                    ContentCount = 1,
-                    StoragePath = item.StoragePath?.Trim() ?? item.FullPath,
-                    ConfidentialLevel = confidential,
-                    SourceType = ResolveItemSourceType(item, request),
-                    ProvideUnit = ResolveItemProvideUnit(item, request),
-                    ElectronicDetail = new YearlyArchiveRegisterElectronicMediaItemDetail
-                    {
-                        MaterialCategory = string.IsNullOrWhiteSpace(item.MaterialCategory)
-                            ? ArchiveRegisterDomainValues.ElectronicMaterialCategoryData
-                            : item.MaterialCategory.Trim(),
-                        SubCategory = string.IsNullOrWhiteSpace(item.SubCategory)
-                            ? ArchiveRegisterDomainValues.DefaultStockDirectSubCategory
-                            : item.SubCategory.Trim(),
-                        DataOrganizationForm = item.DataOrganizationForm,
-                        DataSizeMb = item.DataSizeMb,
-                        Entries = item.Entries.Select((entry, index) => new YearlyArchiveRegisterElectronicMediaItemEntry
-                        {
-                            EntryKind = entry.EntryKind,
-                            EntryName = entry.EntryName,
-                            SizeMb = entry.SizeMb,
-                            CreatedAt = entry.CreatedAt,
-                            ModifiedAt = entry.ModifiedAt,
-                            SortOrder = index + 1
-                        }).ToList()
-                    }
-                });
+                media.Materials.Add(material);
             }
-
-            ArchiveRegisterMaterialSummarySupport.EnsureSingleMaterial(media, material.MaterialName);
 
             return new YearlyArchiveRegisterRecord
             {
@@ -560,7 +613,7 @@ namespace DocMgr.Services.YearlyArchive
                 ApplicantDate = archiveYearDate,
                 ProjectId = project.Id,
                 ProjectName = project.ProjectName,
-                MaterialName = material.MaterialName.Trim(),
+                MaterialName = ArchiveRegisterMaterialSummarySupport.Build([media]),
                 ArchivePurpose = string.IsNullOrWhiteSpace(request.ArchivePurpose)
                     ? ArchiveOutboundDomainValues.ArchivePurposeLongTermStorage
                     : request.ArchivePurpose.Trim(),
@@ -636,6 +689,18 @@ namespace DocMgr.Services.YearlyArchive
             }
 
             return Array.Empty<string>();
+        }
+
+        private sealed class OpticalDiscProjectGroup
+        {
+            public OpticalDiscProjectGroup(string projectName)
+            {
+                ProjectName = projectName;
+            }
+
+            public string ProjectName { get; }
+
+            public List<StockOpticalDiscMaterialDraft> Materials { get; } = new();
         }
     }
 }

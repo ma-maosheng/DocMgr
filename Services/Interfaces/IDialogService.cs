@@ -160,9 +160,9 @@ namespace DocMgr.Services.Interfaces
         bool ShowDeptEditDialog(Department? deptToEdit);
         bool ShowRoleEditDialog(Role? roleToEdit);
         /// <summary>
-        /// 存档文本直办 Excel 导入预览；成功导入至少一盒时返回 true。
+        /// 存档文本直办 Excel 导入预览。用户确认后返回展开的那一盒，取消时返回 null。不在预览窗写入。
         /// </summary>
-        bool ShowStockTextArchiveExcelImportDialog(IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes);
+        StockTextArchiveExcelBoxDraft? ShowStockTextArchiveExcelImportDialog(IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes);
 
         bool ShowServerPathSettingEditDialog(ServerPathSetting? settingToEdit);
         bool ShowHardDiskMediaApprovalEditDialog(HardDiskMediaApplication application, User? currentUser, out HardDiskMediaApprovalInput? approvalInput);

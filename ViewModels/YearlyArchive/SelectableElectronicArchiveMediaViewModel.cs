@@ -41,6 +41,9 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string ItemName { get; init; } = string.Empty;
 
+        /// <summary>该资料子项的立档事实编号。尚未入袋时为空。</summary>
+        public string FilingFactNo { get; init; } = string.Empty;
+
         public bool CanSelect { get; init; } = true;
 
         public string ArchiveStatusText { get; init; } = string.Empty;

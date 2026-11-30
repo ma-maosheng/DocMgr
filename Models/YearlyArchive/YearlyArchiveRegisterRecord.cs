@@ -146,6 +146,28 @@ namespace DocMgr.Models.YearlyArchive
 
         private string? _projectName;
 
+        private string _implementYear = string.Empty;
+
+        /// <summary>
+        /// 所属项目实施年度。列表展示用，不入库；由 <see cref="RegisterRecordImplementYearSupport"/> 按 <see cref="ProjectId"/> 填入。
+        /// </summary>
+        [NotMapped]
+        public string ImplementYear
+        {
+            get => _implementYear;
+            set
+            {
+                string year = value?.Trim() ?? string.Empty;
+                if (string.Equals(_implementYear, year, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _implementYear = year;
+                NotifyPropertyChanged();
+            }
+        }
+
         /// <summary>
         /// 资料名称
         /// </summary>

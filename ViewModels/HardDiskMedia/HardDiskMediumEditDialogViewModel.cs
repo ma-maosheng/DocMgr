@@ -453,6 +453,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     return;
                 }
 
+                string capacityText = ElectronicMediaCapacitySupport.CombineCapacityText(CapacityValue, CapacityUnit);
+                if (!HardDiskCapacityUnitConfirmationSupport.Confirm(_dialogService, capacityText, DiskCode))
+                {
+                    return;
+                }
+
                 var medium = new HardDiskMedium
                 {
                     Id = _sourceMedium.Id,
@@ -460,7 +466,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     SerialNumber = SerialNumber.Trim(),
                     DiskType = DiskType.Trim(),
                     Brand = Brand.Trim(),
-                    Capacity = ElectronicMediaCapacitySupport.CombineCapacityText(CapacityValue, CapacityUnit),
+                    Capacity = capacityText,
                     InterfaceType = InterfaceType.Trim(),
                     RegisterPerson = RegisterPerson.Trim(),
                     RegisterDate = RegisterDate,

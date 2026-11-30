@@ -12,10 +12,12 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using DocMgr.Models.Cabinets;
 using DocMgr.Models.OpticalDiscMedia;
+using DocMgr.Models.Shared;
 using DocMgr.Models.Projects;
 using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
+using DocMgr.Services.Shared;
 using DocMgr.ViewModels.Base;
 using DocMgr.ViewModels.Shared;
 
@@ -50,9 +52,14 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _projectHint = "请先填写年度和项目，或扫描光盘后再填写。";
         private string _yearProjectHint = "填写年度后，可查看该年已有项目。确认立档只接受项目信息中已登记的项目。";
         private string _existingBagHint = string.Empty;
-        private string _businessNumberHint = "确认立档后：每份资料生成一条建档单号，整张光盘生成一个电子袋号。";
+        private string _businessNumberHint = "确认立档后：同一项目生成一条建档单号，整张光盘生成一个电子袋号。光盘编号与介质袋编号相同。";
         private string _previewElectronicArchiveNo = string.Empty;
         private int _archiveNoPreviewToken;
+        private string _previewFormNoText = string.Empty;
+        private string _peekedFirstFormNo = string.Empty;
+        private int _formNoPreviewToken;
+        private string _peekedFirstFilingFactNo = string.Empty;
+        private int _filingFactNoPreviewToken;
         private string _sourceType = ArchiveRegisterDomainValues.SourceTypeInternal;
         private string _archivePurpose = ArchiveOutboundDomainValues.ArchivePurposeLongTermStorage;
         private string _provideUnit = ArchiveRegisterDomainValues.ProvideUnitArchiveRoom;
@@ -253,6 +260,10 @@ namespace DocMgr.ViewModels.YearlyArchive
                     RefreshProjectHint();
                     RefreshYearProjectHint();
                     RefreshCatalogPaths();
+                    foreach (StockOpticalDiscPreviewRow row in PreviewRows)
+                    {
+                        row.NotifyImplementYearChanged();
+                    }
                     _pageDb.RunInBackground(RefreshPreviewElectronicArchiveNoAsync);
                     _pageDb.RunInBackground(RefreshExistingBagHintAsync);
                 }
@@ -311,24 +322,33 @@ namespace DocMgr.ViewModels.YearlyArchive
         public string PreviewElectronicArchiveNo
         {
             get => _previewElectronicArchiveNo;
+            private set => SetProperty(ref _previewElectronicArchiveNo, value);
+        }
+
+        /// <summary>
+        /// 建档申请单号预览（页头）。同一项目一张；多个项目连续顺延。确认写入前不占用号段。
+        /// </summary>
+        public string PreviewFormNoText
+        {
+            get => _previewFormNoText;
             private set
             {
-                if (SetProperty(ref _previewElectronicArchiveNo, value))
+                if (SetProperty(ref _previewFormNoText, value))
                 {
                     OnPropertyChanged(nameof(PageTitle));
                 }
             }
         }
 
-        /// <summary>页面标题。</summary>
+        /// <summary>页面标题：功能名 · 申请单号。</summary>
         public string PageTitle
         {
             get
             {
-                string archiveNo = string.IsNullOrWhiteSpace(PreviewElectronicArchiveNo)
-                    ? "待填写年度"
-                    : PreviewElectronicArchiveNo.Trim();
-                return $"存量光盘资料直办立档 · {archiveNo}";
+                string formNo = string.IsNullOrWhiteSpace(PreviewFormNoText)
+                    ? "待生成申请单号"
+                    : PreviewFormNoText.Trim();
+                return $"存量光盘资料直办立档 · {formNo}";
             }
         }
 
@@ -618,6 +638,8 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             await LoadSlotOptionsAsync();
             await RecommendSlotAsync();
+            await RefreshPreviewFormNosAsync(CountPreviewFormNos());
+            await RefreshPreviewFilingFactNoAsync();
         }
 
         /// <summary>预览行的资料名称、子项或纳入状态变化后刷新摘要。</summary>
@@ -625,6 +647,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             OnPropertyChanged(nameof(PreviewSummary));
             OnPropertyChanged(nameof(HasUnassignedContent));
+            AssignProposedFilingFactNos();
             CommandManager.InvalidateRequerySuggested();
             RefreshExcludedPreviewFilter();
             _pageDb.RunInBackground(RefreshBusinessNumberHintAsync);
@@ -1429,12 +1452,161 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
+        /// <summary>
+        /// 预览本次各纳入子项将占用的电子立档编号。不写库。
+        /// </summary>
+        private async Task RefreshPreviewFilingFactNoAsync()
+        {
+            int token = ++_filingFactNoPreviewToken;
+            try
+            {
+                string first = await _filingService.PeekNextFilingFactNoAsync();
+                if (token != _filingFactNoPreviewToken)
+                {
+                    return;
+                }
+
+                _peekedFirstFilingFactNo = first?.Trim() ?? string.Empty;
+                AssignProposedFilingFactNos();
+            }
+            catch
+            {
+                if (token != _filingFactNoPreviewToken)
+                {
+                    return;
+                }
+
+                _peekedFirstFilingFactNo = string.Empty;
+                AssignProposedFilingFactNos();
+            }
+        }
+
+        /// <summary>
+        /// 按确认写入时的项目、资料、子项顺序，为已纳入的预览行预排立档编号。未纳入的行留空。
+        /// </summary>
+        private void AssignProposedFilingFactNos()
+        {
+            string placeholder = $"立档-电子-{DateTime.Now.Year}-??????";
+            List<StockOpticalDiscPreviewRow> ordered = OrderIncludedPreviewRowsForFiling();
+            if (string.IsNullOrWhiteSpace(_peekedFirstFilingFactNo) || ordered.Count == 0)
+            {
+                foreach (StockOpticalDiscPreviewRow row in PreviewRows)
+                {
+                    row.ProposedFilingFactNo = ordered.Contains(row) ? placeholder : string.Empty;
+                }
+
+                return;
+            }
+
+            IReadOnlyList<string> numbers = BusinessNoSequenceSupport.ExpandConsecutive(
+                _peekedFirstFilingFactNo,
+                ordered.Count);
+            var numberByRow = new Dictionary<StockOpticalDiscPreviewRow, string>();
+            for (int index = 0; index < ordered.Count; index++)
+            {
+                numberByRow[ordered[index]] = index < numbers.Count ? numbers[index] : placeholder;
+            }
+
+            foreach (StockOpticalDiscPreviewRow row in PreviewRows)
+            {
+                row.ProposedFilingFactNo = numberByRow.TryGetValue(row, out string? number)
+                    ? number
+                    : string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 与建档写入相同：先按项目与资料名称归组，再按项目首次出现顺序展开已纳入子项。
+        /// </summary>
+        private List<StockOpticalDiscPreviewRow> OrderIncludedPreviewRowsForFiling()
+        {
+            bool yearMode = IsYearAssignMode;
+            var materials = PreviewRows
+                .Where(row => row.Include)
+                .GroupBy(row => (
+                    Project: yearMode ? row.ProjectName.Trim() : string.Empty,
+                    Material: row.MaterialName.Trim()))
+                .Select(group => group.ToList())
+                .ToList();
+            var projectOrder = new List<string>();
+            var rowsByProject = new Dictionary<string, List<StockOpticalDiscPreviewRow>>(StringComparer.Ordinal);
+            foreach (List<StockOpticalDiscPreviewRow> materialRows in materials)
+            {
+                string projectName = yearMode
+                    ? materialRows[0].ProjectName.Trim()
+                    : ProjectName?.Trim() ?? string.Empty;
+                if (!rowsByProject.TryGetValue(projectName, out List<StockOpticalDiscPreviewRow>? projectRows))
+                {
+                    projectRows = new List<StockOpticalDiscPreviewRow>();
+                    rowsByProject[projectName] = projectRows;
+                    projectOrder.Add(projectName);
+                }
+
+                projectRows.AddRange(materialRows);
+            }
+
+            var ordered = new List<StockOpticalDiscPreviewRow>();
+            foreach (string projectName in projectOrder)
+            {
+                ordered.AddRange(rowsByProject[projectName]);
+            }
+
+            return ordered;
+        }
+
+        private int CountPreviewFormNos()
+        {
+            return PreviewRows
+                .Where(row => row.Include)
+                .Select(row => row.ProjectName.Trim())
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.Ordinal)
+                .Count();
+        }
+
+        /// <summary>
+        /// 预览本次将占用的建档申请单号。尚无项目时显示下一张；多个项目按当前号段连续顺延。不写库。
+        /// </summary>
+        private async Task RefreshPreviewFormNosAsync(int formCount)
+        {
+            int count = formCount <= 0 ? 1 : formCount;
+            if (string.IsNullOrWhiteSpace(_peekedFirstFormNo))
+            {
+                int token = ++_formNoPreviewToken;
+                try
+                {
+                    string first = await _archiveRegisterService.GenerateNextFormNoAsync();
+                    if (token != _formNoPreviewToken)
+                    {
+                        return;
+                    }
+
+                    _peekedFirstFormNo = first?.Trim() ?? string.Empty;
+                }
+                catch
+                {
+                    if (token != _formNoPreviewToken)
+                    {
+                        return;
+                    }
+
+                    PreviewFormNoText = $"资-入-申-{DateTime.Now.Year}-????";
+                    return;
+                }
+            }
+
+            PreviewFormNoText = string.Join(
+                "、",
+                BusinessNoSequenceSupport.ExpandConsecutive(_peekedFirstFormNo, count));
+        }
+
         private async Task RefreshBusinessNumberHintAsync()
         {
-            int materialCount = CountRegisterMaterials(PreviewRows.Where(row => row.Include));
-            if (materialCount <= 0 || string.IsNullOrWhiteSpace(Year))
+            int formCount = CountPreviewFormNos();
+            await RefreshPreviewFormNosAsync(formCount);
+            if (formCount <= 0 || string.IsNullOrWhiteSpace(Year))
             {
-                BusinessNumberHint = "确认立档后：每份资料生成一条建档单号，整张光盘生成一个电子袋号。光盘编号与介质袋编号相同。";
+                BusinessNumberHint = "确认立档后：同一项目生成一条建档单号，整张光盘生成一个电子袋号。光盘编号与介质袋编号相同。";
                 return;
             }
 
@@ -1444,7 +1616,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
 
             BusinessNumberHint =
-                $"确认立档后将生成 {materialCount} 条建档单号，电子袋号预计为 [{PreviewElectronicArchiveNo}]（确认写入时按当时库内最大号顺延）。光盘编号与介质袋编号相同。";
+                $"确认立档后将生成 {formCount} 条建档单号（同一项目一张），电子袋号预计为 [{PreviewElectronicArchiveNo}]（确认写入时按当时库内最大号顺延）。光盘编号与介质袋编号相同。";
         }
 
         private async Task ShowSlotSnapshotAsync()
@@ -1565,6 +1737,10 @@ namespace DocMgr.ViewModels.YearlyArchive
         private async Task ResetForNextFilingAsync()
         {
             _archiveNoPreviewToken++;
+            _formNoPreviewToken++;
+            _peekedFirstFormNo = string.Empty;
+            _filingFactNoPreviewToken++;
+            _peekedFirstFilingFactNo = string.Empty;
             ClearUserInputsForNextRound();
             SourceType = ArchiveRegisterDomainValues.SourceTypeInternal;
             ProvideUnit = ResolveDefaultInternalProvideUnit();
@@ -1618,7 +1794,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             IgnoredContentAcknowledged = false;
             ProjectHint = "请先填写年度和项目，或扫描光盘后再填写。";
             YearProjectHint = "填写年度后，可查看该年已有项目。确认立档只接受项目信息中已登记的项目。";
-            BusinessNumberHint = "确认立档后：每份资料生成一条建档单号，整张光盘生成一个电子袋号。";
+            BusinessNumberHint = "确认立档后：同一项目生成一条建档单号，整张光盘生成一个电子袋号。光盘编号与介质袋编号相同。";
             PreviewElectronicArchiveNo = string.Empty;
             _suppressBatchProvide = true;
             try
@@ -1857,6 +2033,9 @@ namespace DocMgr.ViewModels.YearlyArchive
     {
         private readonly StockOpticalDiscDirectFilingViewModel _owner;
         private bool _suppressProvideUnitApply;
+        private bool _suppressSubCategoryWrite;
+        private string _proposedFilingFactNo = string.Empty;
+        private ObservableCollection<string> _availableSubCategories = new();
 
         public StockOpticalDiscPreviewRow(StockOpticalDiscDirectFilingViewModel owner, StockOpticalDiscItemDraft item)
         {
@@ -1867,7 +2046,11 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public StockOpticalDiscItemDraft Item { get; }
 
-        public ObservableCollection<string> AvailableSubCategories { get; } = new();
+        public ObservableCollection<string> AvailableSubCategories
+        {
+            get => _availableSubCategories;
+            private set => SetProperty(ref _availableSubCategories, value);
+        }
 
         public bool Include
         {
@@ -1932,6 +2115,18 @@ namespace DocMgr.ViewModels.YearlyArchive
                 _owner.NotifyPreviewChanged();
             }
         }
+
+        /// <summary>本资料子项的拟立档编号预览。未纳入时为空。确认写入前不占用号段。</summary>
+        public string ProposedFilingFactNo
+        {
+            get => _proposedFilingFactNo;
+            internal set => SetProperty(ref _proposedFilingFactNo, value);
+        }
+
+        /// <summary>本行所属项目的实施年度，与页面年度框相同。</summary>
+        public string ImplementYear => _owner.Year?.Trim() ?? string.Empty;
+
+        internal void NotifyImplementYearChanged() => OnPropertyChanged(nameof(ImplementYear));
 
         /// <summary>所属目录一个年度时，子项所属项目。其余指派方式沿用页面上的项目。</summary>
         public string ProjectName
@@ -2018,7 +2213,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
                 Item.MaterialCategory = trimmed;
                 OnPropertyChanged();
-                RefreshSubCategoryOptions(preferDefaultForDataCategory: false);
+                RefreshSubCategoryOptions();
             }
         }
 
@@ -2027,6 +2222,11 @@ namespace DocMgr.ViewModels.YearlyArchive
             get => Item.SubCategory;
             set
             {
+                if (_suppressSubCategoryWrite)
+                {
+                    return;
+                }
+
                 string trimmed = value?.Trim() ?? string.Empty;
                 if (string.Equals(Item.SubCategory, trimmed, StringComparison.Ordinal))
                 {
@@ -2097,7 +2297,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 OnPropertyChanged(nameof(MaterialCategory));
             }
 
-            RefreshSubCategoryOptions(preferDefaultForDataCategory: true);
+            RefreshSubCategoryOptions();
         }
 
         /// <summary>写入来源和提供单位。</summary>
@@ -2172,42 +2372,49 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
-        private void RefreshSubCategoryOptions(bool preferDefaultForDataCategory)
+        private void RefreshSubCategoryOptions()
         {
-            IReadOnlyList<string> options = _owner.ResolveSubCategoryOptions(Item.MaterialCategory);
-            string capturedSubCategory = Item.SubCategory?.Trim() ?? string.Empty;
-            AvailableSubCategories.Clear();
-            foreach (string option in options.Where(item => !string.IsNullOrWhiteSpace(item)).Select(item => item.Trim()).Distinct(StringComparer.Ordinal))
+            List<string> options = _owner.ResolveSubCategoryOptions(Item.MaterialCategory)
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Select(item => item.Trim())
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            string selected = ArchiveRegisterDomainValues.PickElectronicSubCategory(
+                Item.MaterialCategory,
+                options,
+                Item.SubCategory);
+            ApplySubCategoryOptions(options, selected, overwriteSelection: true);
+
+            string category = Item.MaterialCategory?.Trim() ?? string.Empty;
+            ComboBoxSelectionPreserveSupport.RebindOnUiIdle(() =>
             {
-                AvailableSubCategories.Add(option);
+                if (!string.Equals(Item.MaterialCategory?.Trim(), category, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                ApplySubCategoryOptions(options, Item.SubCategory?.Trim() ?? string.Empty, overwriteSelection: false);
+            });
+        }
+
+        /// <summary>换掉子类下拉的列表实例，避免 DataGrid 里的 ComboBox 沿用旧项。</summary>
+        private void ApplySubCategoryOptions(IReadOnlyList<string> options, string selected, bool overwriteSelection)
+        {
+            _suppressSubCategoryWrite = true;
+            try
+            {
+                AvailableSubCategories = new ObservableCollection<string>(options);
+                if (overwriteSelection && !string.Equals(Item.SubCategory, selected, StringComparison.Ordinal))
+                {
+                    Item.SubCategory = selected;
+                }
+            }
+            finally
+            {
+                _suppressSubCategoryWrite = false;
             }
 
-            string preferred = preferDefaultForDataCategory
-                && string.Equals(
-                    Item.MaterialCategory,
-                    ArchiveRegisterDomainValues.ElectronicMaterialCategoryData,
-                    StringComparison.Ordinal)
-                && (string.IsNullOrWhiteSpace(capturedSubCategory) || !AvailableSubCategories.Contains(capturedSubCategory))
-                    ? ArchiveRegisterDomainValues.DefaultStockDirectSubCategory
-                    : capturedSubCategory;
-
-            if (!string.IsNullOrWhiteSpace(preferred) && !AvailableSubCategories.Contains(preferred))
-            {
-                AvailableSubCategories.Insert(0, preferred);
-            }
-
-            string restored = !string.IsNullOrWhiteSpace(preferred) && AvailableSubCategories.Contains(preferred)
-                ? preferred
-                : AvailableSubCategories.FirstOrDefault() ?? string.Empty;
-            if (!string.Equals(Item.SubCategory, restored, StringComparison.Ordinal))
-            {
-                Item.SubCategory = restored;
-                OnPropertyChanged(nameof(SubCategory));
-            }
-            else if (!string.Equals(SubCategory, restored, StringComparison.Ordinal))
-            {
-                OnPropertyChanged(nameof(SubCategory));
-            }
+            OnPropertyChanged(nameof(SubCategory));
         }
     }
 }

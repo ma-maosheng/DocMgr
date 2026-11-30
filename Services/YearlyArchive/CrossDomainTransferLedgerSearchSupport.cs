@@ -14,7 +14,8 @@ namespace DocMgr.Services.YearlyArchive
             YearlyArchiveMaterialTransaction transaction,
             YearlyArchiveFilingFact fact,
             NetworkInboundItem item,
-            NetworkOnNetAsset? asset)
+            NetworkOnNetAsset? asset,
+            IReadOnlyDictionary<int, string>? implementYearByProjectId = null)
         {
             return new CrossDomainTransferLedgerRow
             {
@@ -29,6 +30,7 @@ namespace DocMgr.Services.YearlyArchive
                 MaterialName = fact.MaterialName,
                 ItemName = fact.ItemName,
                 ProjectName = fact.ProjectName,
+                ImplementYear = ResolveImplementYear(fact, implementYearByProjectId),
                 SourceStorageLocation = ResolveArchiveStorageLocation(transaction, fact, item.StorageLocation),
                 TargetServerPath = ResolveInboundTargetServerPath(item, asset),
                 OnNetAssetNo = asset?.AssetNo?.Trim() ?? string.Empty,
@@ -41,7 +43,8 @@ namespace DocMgr.Services.YearlyArchive
         public static CrossDomainTransferLedgerRow MapOutboundFilingRow(
             YearlyArchiveMaterialTransaction transaction,
             YearlyArchiveFilingFact fact,
-            NetworkOutboundRecord outbound)
+            NetworkOutboundRecord outbound,
+            IReadOnlyDictionary<int, string>? implementYearByProjectId = null)
         {
             string networkPath = ArchiveMaterialTransactionSupport.ResolveOutboundNetworkPath(
                 new NetworkOutboundFilingOrigin
@@ -69,6 +72,7 @@ namespace DocMgr.Services.YearlyArchive
                 MaterialName = fact.MaterialName,
                 ItemName = fact.ItemName,
                 ProjectName = fact.ProjectName,
+                ImplementYear = ResolveImplementYear(fact, implementYearByProjectId),
                 SourceStorageLocation = ResolveArchiveStorageLocation(transaction, fact, storageHint: null),
                 TargetServerPath = networkPath,
                 OnNetAssetNo = string.Empty,
@@ -79,6 +83,17 @@ namespace DocMgr.Services.YearlyArchive
         }
 
         public static string NormalizeKeyword(string? value) => value?.Trim() ?? string.Empty;
+
+        private static string ResolveImplementYear(
+            YearlyArchiveFilingFact fact,
+            IReadOnlyDictionary<int, string>? implementYearByProjectId)
+        {
+            return fact.ProjectId is int projectId
+                && implementYearByProjectId != null
+                && implementYearByProjectId.TryGetValue(projectId, out string? year)
+                ? year?.Trim() ?? string.Empty
+                : string.Empty;
+        }
 
         private static string ResolveArchiveStorageLocation(
             YearlyArchiveMaterialTransaction transaction,

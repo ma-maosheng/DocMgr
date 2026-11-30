@@ -65,6 +65,13 @@ public class ArchiveRegisterRepository : IArchiveRegisterRepository
             .FirstOrDefaultAsync(record => record.FormNo == formNo);
     }
 
+    public Task<YearlyArchiveRegisterRecord?> GetRecordHeaderByIdAsync(int id)
+    {
+        return _dbContext.YearlyArchiveRegisterRecords
+            .AsNoTracking()
+            .FirstOrDefaultAsync(record => record.Id == id);
+    }
+
     public Task<YearlyArchiveRegisterRecord?> GetByIdWithDetailsAsync(int id)
     {
         return _dbContext.YearlyArchiveRegisterRecords
@@ -385,6 +392,24 @@ public class ArchiveRegisterRepository : IArchiveRegisterRepository
     {
         ArgumentNullException.ThrowIfNull(attachment);
         _dbContext.SystemAttachments.Add(attachment);
+    }
+
+    public async Task SaveAttachmentOnlyAsync(SystemAttachment attachment)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+        bool previous = _dbContext.ChangeTracker.AutoDetectChangesEnabled;
+        _dbContext.ChangeTracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            _dbContext.SystemAttachments.Add(attachment);
+            await _dbContext.SaveChangesAsync();
+            // 脱离跟踪，避免附件二进制留在审批页上下文里，拖慢后续保存。
+            _dbContext.Entry(attachment).State = EntityState.Detached;
+        }
+        finally
+        {
+            _dbContext.ChangeTracker.AutoDetectChangesEnabled = previous;
+        }
     }
 
     public void RemoveAttachment(SystemAttachment attachment)

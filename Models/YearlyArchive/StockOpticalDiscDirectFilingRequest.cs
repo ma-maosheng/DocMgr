@@ -59,7 +59,7 @@ namespace DocMgr.Models.YearlyArchive
     }
 
     /// <summary>
-    /// 同一资料名称下的子项集合，对应一条建档单。
+    /// 同一资料名称下的子项集合。同一项目的多份资料写入同一张建档单。
     /// </summary>
     public sealed class StockOpticalDiscMaterialDraft
     {

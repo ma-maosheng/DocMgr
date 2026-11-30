@@ -93,6 +93,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             List<ElectronicFilingDetailRowViewModel> existingRows = new();
             IReadOnlyDictionary<int, string> implementYears = new Dictionary<int, string>();
+            IReadOnlyDictionary<int, string> proposedFilingFactNos = new Dictionary<int, string>();
             bool pathEditable = IsElectronicFilingStoragePathEditable;
             var pendingSources = EnumeratePendingElectronicMediaItemRows().ToList();
             using (IServiceScope scope = _scopeFactory.CreateScope())
@@ -118,7 +119,25 @@ namespace DocMgr.ViewModels.YearlyArchive
                     .ToList();
                 IArchiveFilingFactRepository factRepository = scope.ServiceProvider.GetRequiredService<IArchiveFilingFactRepository>();
                 implementYears = await factRepository.GetProjectImplementYearsByIdsAsync(projectIds).ConfigureAwait(false);
-                existingRows = links.Select(link => MapExistingFilingDetailRow(link, implementYears)).ToList();
+                List<int> filedMediaItemIds = links
+                    .Select(link => link.YearlyArchiveRegisterMediaItemId)
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+                List<YearlyArchiveFilingFact> facts = await factRepository.GetFactsByMediaItemIdsAsync(filedMediaItemIds)
+                    .ConfigureAwait(false);
+                IReadOnlyDictionary<int, string> filingFactNos = BuildFilingFactNoByMediaItemId(facts);
+                List<int> pendingMediaItemIds = pendingSources
+                    .Select(item => item.MediaItemId)
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+                proposedFilingFactNos = await BuildProposedElectronicFilingFactNosAsync(
+                    factRepository,
+                    pendingMediaItemIds).ConfigureAwait(false);
+                existingRows = links
+                    .Select(link => MapExistingFilingDetailRow(link, implementYears, filingFactNos))
+                    .ToList();
 
                 await UpdateElectronicFilingMediumCapacityAsync(repository, mediumCode, existingRows).ConfigureAwait(false);
             }
@@ -140,7 +159,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 occupiedFolderNamesByMaterial);
 
             var pendingRows = pendingSources
-                .Select(row => CreatePendingFilingDetailRow(row, mediumCode, pathEditable, folderNameByMediaItemId, implementYears))
+                .Select(row => CreatePendingFilingDetailRow(row, mediumCode, pathEditable, folderNameByMediaItemId, implementYears, proposedFilingFactNos))
                 .OrderBy(row => row.MaterialName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(row => row.ItemName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(row => row.MaterialCategory, StringComparer.OrdinalIgnoreCase)
@@ -668,7 +687,8 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private static ElectronicFilingDetailRowViewModel MapExistingFilingDetailRow(
             YearlyElectronicArchiveUnitMediaItemLink link,
-            IReadOnlyDictionary<int, string> implementYears)
+            IReadOnlyDictionary<int, string> implementYears,
+            IReadOnlyDictionary<int, string> filingFactNoByMediaItemId)
         {
             YearlyArchiveRegisterRecord? record = link.MediaItem?.MediaEntry?.RegisterRecord;
             return new ElectronicFilingDetailRowViewModel
@@ -688,6 +708,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 SourceStoragePath = link.MediaItem?.StoragePath ?? string.Empty,
                 FilingStoragePath = link.FilingStoragePath,
                 ItemName = link.ItemName,
+                FilingFactNo = ResolveFilingFactNo(filingFactNoByMediaItemId, link.YearlyArchiveRegisterMediaItemId),
                 ElectronicArchiveNo = ElectronicMediumCatalog.FindCurrentBag(link)?.ElectronicArchiveNo ?? string.Empty,
                 MediumCode = link.MediumCode,
                 IsStoragePathEditable = false,
@@ -705,12 +726,41 @@ namespace DocMgr.ViewModels.YearlyArchive
             return implementYears.TryGetValue(id, out string? year) ? year : string.Empty;
         }
 
+        /// <summary>
+        /// 按当前电子立档流水给尚未入袋的子项预排编号。确认写入时仍按当时最大号顺延，顺序与提交的子项顺序一致。
+        /// </summary>
+        private static async Task<IReadOnlyDictionary<int, string>> BuildProposedElectronicFilingFactNosAsync(
+            IArchiveFilingFactRepository repository,
+            IReadOnlyList<int> mediaItemIds)
+        {
+            if (mediaItemIds.Count == 0)
+            {
+                return new Dictionary<int, string>();
+            }
+
+            int year = DateTime.Now.Year;
+            string prefix = FilingFactNoSupport.BuildPrefix(ArchiveRegisterDomainValues.MediaKindElectronic, year);
+            string? lastNo = await repository.GetLastFilingFactNoByPrefixAsync(prefix).ConfigureAwait(false);
+            int nextSequence = FilingFactNoSupport.ResolveNextSequence(lastNo, prefix);
+            var proposed = new Dictionary<int, string>(mediaItemIds.Count);
+            foreach (int mediaItemId in mediaItemIds)
+            {
+                proposed[mediaItemId] = FilingFactNoSupport.Build(
+                    ArchiveRegisterDomainValues.MediaKindElectronic,
+                    year,
+                    nextSequence++);
+            }
+
+            return proposed;
+        }
+
         private ElectronicFilingDetailRowViewModel CreatePendingFilingDetailRow(
             SelectableElectronicArchiveMediaViewModel source,
             string mediumCode,
             bool pathEditable,
             IReadOnlyDictionary<int, string> folderNameByMediaItemId,
-            IReadOnlyDictionary<int, string> implementYears)
+            IReadOnlyDictionary<int, string> implementYears,
+            IReadOnlyDictionary<int, string> proposedFilingFactNos)
         {
             string sourceStoragePath = source.StoragePath?.Trim() ?? string.Empty;
             string defaultFilingPath = sourceStoragePath;
@@ -751,6 +801,9 @@ namespace DocMgr.ViewModels.YearlyArchive
                 SourceStoragePath = sourceStoragePath,
                 FilingStoragePath = storedPath,
                 ItemName = source.ItemName,
+                FilingFactNo = proposedFilingFactNos.TryGetValue(source.MediaItemId, out string? proposedFilingFactNo)
+                    ? proposedFilingFactNo
+                    : string.Empty,
                 ElectronicArchiveNo = IsAppendMode
                     ? SelectedExistingElectronicUnit?.ElectronicArchiveNo ?? "待并入"
                     : "待生成",

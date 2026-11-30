@@ -434,6 +434,12 @@ public class ArchiveFilingRepository : IArchiveFilingRepository
                         .ThenInclude(link => link.HardDiskMedium)
                             .ThenInclude(medium => medium!.ElectronicArchiveLinks)
                                 .ThenInclude(bagLink => bagLink.ElectronicArchiveUnit)
+            .Include(record => record.MediaEntries)
+                .ThenInclude(media => media.Items)
+                    .ThenInclude(item => item.ElectronicArchiveUnitMediaItemLinks)
+                        .ThenInclude(link => link.OpticalDiscMedium)
+                            .ThenInclude(medium => medium!.ElectronicArchiveLinks)
+                                .ThenInclude(bagLink => bagLink.ElectronicArchiveUnit)
             .Where(record => recordIds.Contains(record.Id))
             .ToListAsync();
     }
@@ -464,6 +470,23 @@ public class ArchiveFilingRepository : IArchiveFilingRepository
             .ToListAsync();
 
         await AttachMissingSimulatedMediaNavigationsAsync(items);
+        // 立档编号按提交的子项顺序顺延，查询结果须保持调用方给出的 Id 顺序。
+        if (items.Count > 1)
+        {
+            var order = new Dictionary<int, int>(idList.Count);
+            for (int index = 0; index < idList.Count; index++)
+            {
+                order[idList[index]] = index;
+            }
+
+            items.Sort((left, right) =>
+            {
+                int leftOrder = order.TryGetValue(left.Id, out int leftIndex) ? leftIndex : int.MaxValue;
+                int rightOrder = order.TryGetValue(right.Id, out int rightIndex) ? rightIndex : int.MaxValue;
+                return leftOrder.CompareTo(rightOrder);
+            });
+        }
+
         return items;
     }
 
@@ -1186,6 +1209,12 @@ public class ArchiveFilingRepository : IArchiveFilingRepository
                 .ThenInclude(media => media.Items)
                     .ThenInclude(item => item.ElectronicArchiveUnitMediaItemLinks)
                         .ThenInclude(link => link.HardDiskMedium)
+                            .ThenInclude(medium => medium!.ElectronicArchiveLinks)
+                                .ThenInclude(bagLink => bagLink.ElectronicArchiveUnit)
+            .Include(record => record.MediaEntries)
+                .ThenInclude(media => media.Items)
+                    .ThenInclude(item => item.ElectronicArchiveUnitMediaItemLinks)
+                        .ThenInclude(link => link.OpticalDiscMedium)
                             .ThenInclude(medium => medium!.ElectronicArchiveLinks)
                                 .ThenInclude(bagLink => bagLink.ElectronicArchiveUnit);
     }

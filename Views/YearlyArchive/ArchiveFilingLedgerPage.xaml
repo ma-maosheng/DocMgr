@@ -620,17 +620,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="190" IsReadOnly="True">
-                            <DataGridTemplateColumn.Header>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="立档编号" VerticalAlignment="Center"/>
-                                    <Button Content="{Binding Data.FoldAllButtonText, Source={StaticResource FilingLedgerVmProxy}, Mode=OneWay}"
-                                            ToolTip="{Binding Data.FoldAllButtonToolTip, Source={StaticResource FilingLedgerVmProxy}, Mode=OneWay}"
-                                            Style="{StaticResource LedgerFoldButtonStyle}"
-                                            Visibility="{Binding Data.IsFoldByFilingFactNo, Source={StaticResource FilingLedgerVmProxy}, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                            Command="{Binding Data.ToggleFoldAllCommand, Source={StaticResource FilingLedgerVmProxy}}"/>
-                                </StackPanel>
-                            </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn Header="立档编号" Width="190" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

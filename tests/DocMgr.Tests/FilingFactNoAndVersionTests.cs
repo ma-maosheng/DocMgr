@@ -19,6 +19,15 @@ public class FilingFactNoAndVersionTests
     }
 
     [Fact]
+    public void 拟立档编号从当前最大号顺延()
+    {
+        Assert.Equal("立档-电子-2026-", FilingFactNoSupport.BuildPrefix("电子", 2026));
+        Assert.Equal(1, FilingFactNoSupport.ResolveNextSequence(null, "立档-电子-2026-"));
+        Assert.Equal(13, FilingFactNoSupport.ResolveNextSequence("立档-电子-2026-000012", "立档-电子-2026-"));
+        Assert.Equal("立档-电子-2026-000013", FilingFactNoSupport.Build("电子", 2026, 13));
+    }
+
+    [Fact]
     public void 档案年度匹配模式带立档前缀()
     {
         Assert.Equal("立档-%-2026-%", FilingFactNoSupport.BuildArchiveYearLikePattern(2026));

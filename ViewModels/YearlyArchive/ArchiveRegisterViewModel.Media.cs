@@ -1791,27 +1791,6 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             RedistributeAttachmentsByKind();
             await RefreshAttachmentRequirementsAsync();
-
-            if (CurrentRecord.IsApprovedReceived && AttachmentsMeetMandatoryRequirements)
-            {
-                CurrentRecord.MarkAsSignedUploaded();
-                try
-                {
-                    await _archiveRegisterService.SaveOrUpdateAsync(CurrentRecord);
-                }
-                catch (Exception ex)
-                {
-                    _dialogService.ShowError("附件已上传，但状态保存失败：" + ex.Message);
-                    return;
-                }
-
-                OnPropertyChanged(nameof(CurrentRecord));
-                UpdateUIState();
-                MarkCommitted();
-                _dialogService.ShowMessage("必备附件已齐全，记录状态已更新。下一步：确认办结。");
-                return;
-            }
-
             MarkCommitted();
             if (!AttachmentsMeetMandatoryRequirements)
             {
@@ -1819,7 +1798,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
             else
             {
-                _dialogService.ShowMessage($"{displayName}上传成功。");
+                _dialogService.ShowMessage($"{displayName}上传成功。下一步：请点击「确认办结」。");
             }
         }
 
@@ -1871,27 +1850,6 @@ namespace DocMgr.ViewModels.YearlyArchive
                 Attachments.Add(result.Attachment);
                 RedistributeAttachmentsByKind();
                 await RefreshAttachmentRequirementsAsync();
-
-                if (CurrentRecord.IsApprovedReceived && AttachmentsMeetMandatoryRequirements)
-                {
-                    CurrentRecord.MarkAsSignedUploaded();
-                    try
-                    {
-                        await _archiveRegisterService.SaveOrUpdateAsync(CurrentRecord);
-                    }
-                    catch (Exception ex)
-                    {
-                        _dialogService.ShowError("附件已上传，但状态保存失败：" + ex.Message);
-                        return;
-                    }
-
-                    OnPropertyChanged(nameof(CurrentRecord));
-                    UpdateUIState();
-                    MarkCommitted();
-                    _dialogService.ShowMessage("必备附件已齐全，记录状态已更新。下一步：确认办结。");
-                    return;
-                }
-
                 MarkCommitted();
                 if (!AttachmentsMeetMandatoryRequirements)
                 {
@@ -1899,7 +1857,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 }
                 else
                 {
-                    _dialogService.ShowMessage($"{displayName}上传成功。");
+                    _dialogService.ShowMessage($"{displayName}上传成功。下一步：请点击「确认办结」。");
                 }
             }
             catch (Exception ex)

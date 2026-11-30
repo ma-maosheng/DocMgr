@@ -672,7 +672,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 if (SetProperty(ref _archiveSequenceNo, value))
                 {
-                    OnPropertyChanged(nameof(SimulatedConsoleFilingNoText));
                     if (IsSimulatedTrack && IsNewBoxMode)
                     {
                         _draftNewArchiveSequenceNo = value;
@@ -731,7 +730,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 if (SetProperty(ref _electronicArchiveNo, value))
                 {
-                    OnPropertyChanged(nameof(ElectronicConsoleFilingNoText));
                     if (IsElectronicTrack && IsNewBoxMode)
                     {
                         _draftNewElectronicArchiveNo = value;
@@ -739,14 +737,6 @@ namespace DocMgr.ViewModels.YearlyArchive
                 }
             }
         }
-
-        /// <summary>模拟介质操作台标题上的立档编号。尚未赋码时显示尚未生成。</summary>
-        public string SimulatedConsoleFilingNoText =>
-            string.IsNullOrWhiteSpace(ArchiveSequenceNo) ? "尚未生成" : ArchiveSequenceNo.Trim();
-
-        /// <summary>电子介质操作台标题上的立档编号。尚未赋码时显示尚未生成。</summary>
-        public string ElectronicConsoleFilingNoText =>
-            string.IsNullOrWhiteSpace(ElectronicArchiveNo) ? "尚未生成" : ElectronicArchiveNo.Trim();
 
         private string _electronicStorageCarrierType = string.Empty;
         public string ElectronicStorageCarrierType
@@ -1167,7 +1157,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
-        private IReadOnlyList<string> SelectedElectronicMediaTypes => EnumerateSelectedElectronicMediaEntryRows()
+        private IReadOnlyList<string> SelectedElectronicMediaTypes => EnumerateUnfiledElectronicMediaItemRows()
             .Select(item => item.MediaType?.Trim())
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.Ordinal)

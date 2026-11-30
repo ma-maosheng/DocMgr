@@ -215,6 +215,37 @@ namespace DocMgr.Models.YearlyArchive
                     : Array.Empty<string>();
         }
 
+        /// <summary>
+        /// 电子资料变更资料类型后解析子类：当前值仍在新列表中则保留；否则数据类取「最终成果数据」，其余类型取列表首项。
+        /// </summary>
+        public static string PickElectronicSubCategory(
+            string? materialCategory,
+            IReadOnlyList<string> options,
+            string? current)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+
+            string captured = current?.Trim() ?? string.Empty;
+            string? matched = options.FirstOrDefault(option =>
+                string.Equals(option, captured, StringComparison.Ordinal));
+            if (matched != null)
+            {
+                return matched;
+            }
+
+            if (string.Equals(materialCategory?.Trim(), ElectronicMaterialCategoryData, StringComparison.Ordinal))
+            {
+                string? namedDefault = options.FirstOrDefault(option =>
+                    string.Equals(option, DefaultStockDirectSubCategory, StringComparison.Ordinal));
+                if (namedDefault != null)
+                {
+                    return namedDefault;
+                }
+            }
+
+            return options.FirstOrDefault() ?? string.Empty;
+        }
+
         /// <summary>申请人是否声明附有证明材料（<see cref="YearlyArchiveRegisterRecord.ProofMaterialNote"/> 不为「无」）。</summary>
         public static bool HasProofMaterial(string? proofMaterialNote)
         {

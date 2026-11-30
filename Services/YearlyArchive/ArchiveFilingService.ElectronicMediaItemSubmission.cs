@@ -79,7 +79,11 @@ namespace DocMgr.Services.YearlyArchive
                 throw new InvalidOperationException($"所选资料明细中包含已立档内容，请刷新后重试：{string.Join("；", archivedItems)}");
             }
 
-            return items;
+            var itemById = items.ToDictionary(item => item.Id);
+            return mediaItemIds
+                .Where(itemById.ContainsKey)
+                .Select(id => itemById[id])
+                .ToList();
         }
 
         private static string ResolveSubmissionMediumCode(ElectronicArchiveSubmissionRequest request)

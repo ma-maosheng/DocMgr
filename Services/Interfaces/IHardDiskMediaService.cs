@@ -126,6 +126,11 @@ namespace DocMgr.Services.Interfaces
         Task<HardDiskMediaImportResult> ImportMediaAsync(string filePath, string sheetName, ImportMode importMode, User? currentUser);
 
         /// <summary>
+        /// 列出导入表中容量小于 100GB 或大于 100TB 的硬盘，供保存前确认单位。
+        /// </summary>
+        Task<IReadOnlyList<HardDiskCapacityUnitConfirmItem>> ListUnusualImportCapacitiesAsync(string filePath, string sheetName);
+
+        /// <summary>
         /// 获取介质台账导入模板说明。
         /// </summary>
         string GetMediaImportTemplateDescription();

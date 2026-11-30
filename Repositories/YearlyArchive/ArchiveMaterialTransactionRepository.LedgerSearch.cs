@@ -20,6 +20,8 @@ namespace DocMgr.Repositories.YearlyArchive
                 .ToListAsync();
 
             var containerLookup = await LoadContainerLookupAsync(rows.Select(item => item.fact));
+            IReadOnlyDictionary<int, string> implementYearByProjectId =
+                await LoadImplementYearByProjectIdAsync(rows.Select(item => item.fact));
             return rows
                 .Select(item => MaterialTransactionLedgerSearchSupport.MapRow(
                     item.tx,
@@ -27,7 +29,8 @@ namespace DocMgr.Repositories.YearlyArchive
                     item.RelocationMode,
                     containerLookup.TryGetArchiveBox(item.fact),
                     containerLookup.TryGetElectronicUnit(item.fact),
-                    item.SourceMediumDisposition))
+                    item.SourceMediumDisposition,
+                    implementYearByProjectId))
                 .ToList();
         }
 
@@ -60,6 +63,28 @@ namespace DocMgr.Repositories.YearlyArchive
                     .ToDictionaryAsync(unit => unit.Id);
 
             return new CirculationContainerLookup(boxesById, unitsById);
+        }
+
+        private async Task<IReadOnlyDictionary<int, string>> LoadImplementYearByProjectIdAsync(
+            IEnumerable<YearlyArchiveFilingFact> facts)
+        {
+            List<int> projectIds = facts
+                .Select(fact => fact.ProjectId)
+                .Where(id => id is > 0)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+            if (projectIds.Count == 0)
+            {
+                return new Dictionary<int, string>();
+            }
+
+            return await _dbContext.ProjectInfos
+                .AsNoTracking()
+                .Where(project => projectIds.Contains(project.Id))
+                .ToDictionaryAsync(
+                    project => project.Id,
+                    project => project.ImplementYear ?? string.Empty);
         }
 
         private sealed class CirculationContainerLookup
