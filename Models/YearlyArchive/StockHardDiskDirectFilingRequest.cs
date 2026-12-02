@@ -23,6 +23,9 @@ namespace DocMgr.Models.YearlyArchive
 
         public string SerialNumber { get; init; } = string.Empty;
 
+        /// <summary>资产编号，可空。</summary>
+        public string AssetNumber { get; init; } = string.Empty;
+
         public string DiskType { get; init; } = string.Empty;
 
         public string Brand { get; init; } = string.Empty;

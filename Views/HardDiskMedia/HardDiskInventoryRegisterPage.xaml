@@ -33,7 +33,7 @@
                 <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="16,0,0,0"/>
                 <TextBox Width="180" Height="32" VerticalContentAlignment="Center"
                          Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="登记单号、申请人、登记类型/说明、硬盘编号/序列号"/>
+                         ToolTip="登记单号、申请人、登记类型/说明、硬盘编号/资产编号/序列号"/>
                 <Button Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
                 <Button Content="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
             </StackPanel>
@@ -182,6 +182,7 @@
                                   BorderThickness="0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="100"/>
+                                <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="110"/>
                                 <DataGridTextColumn Header="序列号" Binding="{Binding SerialNumber}" Width="110"/>
                                 <DataGridTextColumn Header="原状态" Binding="{Binding BeforeMediaStatus}" Width="90"/>
                                 <DataGridTextColumn Header="原档口" Binding="{Binding BeforeStorageLocation}" Width="110"/>

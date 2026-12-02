@@ -7,6 +7,9 @@ namespace DocMgr.Models.Cabinets
     {
         public string DiskCode { get; init; } = string.Empty;
 
+        /// <summary>已填写资产编号。光盘不使用该标记。</summary>
+        public bool HasAssetNumber { get; init; }
+
         public string CapacityText { get; init; } = string.Empty;
 
         public string StatusText { get; init; } = string.Empty;

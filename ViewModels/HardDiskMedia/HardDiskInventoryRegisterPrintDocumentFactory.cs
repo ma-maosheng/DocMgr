@@ -157,12 +157,13 @@ namespace DocMgr.ViewModels.HardDiskMedia
             }
 
             var builder = new StringBuilder();
-            builder.Append($"共{data.Items.Count}块（硬盘编号 / 序列号 / 原状态 / 原档口 / 目标档口）");
+            builder.Append($"共{data.Items.Count}块（硬盘编号 / 资产编号 / 序列号 / 原状态 / 原档口 / 目标档口）");
             foreach (var item in data.Items)
             {
                 builder.AppendLine();
                 builder.Append(
                     $"{item.SortOrder}. {EmptyAsPlaceholder(item.DiskCode)}" +
+                    $" / {EmptyAsPlaceholder(item.AssetNumber)}" +
                     $" / {EmptyAsPlaceholder(item.SerialNumber)}" +
                     $" / {EmptyAsPlaceholder(item.BeforeMediaStatus)}" +
                     $" / {EmptyAsPlaceholder(item.BeforeStorageLocation)}" +

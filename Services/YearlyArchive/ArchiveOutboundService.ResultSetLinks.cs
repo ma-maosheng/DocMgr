@@ -347,22 +347,26 @@ namespace DocMgr.Services.YearlyArchive
             var candidates = items.Where(NeedsFiledHardDiskCodeLookup).ToList();
             if (candidates.Count == 0)
             {
+                await FillRequisitionedDiskAssetNumbersAsync(items);
                 return;
             }
 
             var factIds = candidates.Select(item => item.FilingFactId).Where(id => id > 0).Distinct().ToList();
             if (factIds.Count == 0)
             {
+                await FillRequisitionedDiskAssetNumbersAsync(items);
                 return;
             }
 
             var facts = await _outboundRepository.GetFilingFactsByIdsForUpdateAsync(factIds);
             var codesByFactId = new Dictionary<int, string>();
+            var assetNumbersByFactId = new Dictionary<int, string>();
 
             foreach (var pair in facts)
             {
                 var fact = pair.Value;
                 var codes = new List<string>();
+                var assetNumbers = new List<string>();
                 AppendDistinctCode(codes, fact.MediumCode);
 
                 if (fact.ContainerId > 0)
@@ -371,6 +375,7 @@ namespace DocMgr.Services.YearlyArchive
                     foreach (var medium in media)
                     {
                         AppendDistinctCode(codes, medium.DiskCode);
+                        AppendDistinctCode(assetNumbers, medium.AssetNumber);
                     }
 
                     if (codes.Count == 0)
@@ -390,6 +395,11 @@ namespace DocMgr.Services.YearlyArchive
                 {
                     codesByFactId[pair.Key] = string.Join("、", codes);
                 }
+
+                if (assetNumbers.Count > 0)
+                {
+                    assetNumbersByFactId[pair.Key] = string.Join("、", assetNumbers);
+                }
             }
 
             foreach (var item in candidates)
@@ -397,6 +407,37 @@ namespace DocMgr.Services.YearlyArchive
                 if (codesByFactId.TryGetValue(item.FilingFactId, out string? codesText))
                 {
                     item.FiledHardDiskCodes = codesText;
+                }
+
+                if (assetNumbersByFactId.TryGetValue(item.FilingFactId, out string? assetText))
+                {
+                    item.FiledHardDiskAssetNumbers = assetText;
+                }
+            }
+
+            await FillRequisitionedDiskAssetNumbersAsync(items);
+        }
+
+        private async Task FillRequisitionedDiskAssetNumbersAsync(IReadOnlyCollection<YearlyArchiveOutboundItem> items)
+        {
+            List<int> mediumIds = items
+                .Select(item => item.RequisitionedMediumId)
+                .Where(id => id is > 0)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+            if (mediumIds.Count == 0)
+            {
+                return;
+            }
+
+            IReadOnlyDictionary<int, string> assetNumbers = await _hardDiskMediaRepository.GetAssetNumbersByIdsAsync(mediumIds);
+            foreach (YearlyArchiveOutboundItem item in items)
+            {
+                if (item.RequisitionedMediumId is int mediumId
+                    && assetNumbers.TryGetValue(mediumId, out string? assetNumber))
+                {
+                    item.RequisitionedDiskAssetNumber = assetNumber?.Trim() ?? string.Empty;
                 }
             }
         }

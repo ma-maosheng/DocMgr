@@ -621,6 +621,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 row.Source.RequisitionedMediumId = medium.Id;
                 row.Source.RequisitionedDiskCode = medium.DiskCode;
+                row.Source.RequisitionedDiskAssetNumber = medium.AssetNumber?.Trim() ?? string.Empty;
                 row.Source.RequisitionedDiskNeedReturn = true;
                 row.Source.ElectronicMediaSource = ArchiveOutboundDomainValues.ElectronicMediaSourceInStockBlank;
                 row.Source.ElectronicMediumType = ArchiveOutboundDomainValues.DuplicateMediumInStockBlank;
@@ -814,6 +815,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 row.Source.RequisitionedMediumId = null;
                 row.Source.RequisitionedDiskCode = string.Empty;
+                row.Source.RequisitionedDiskAssetNumber = string.Empty;
                 row.Source.RequisitionedDiskNeedReturn = false;
                 row.RefreshDisplayProperties();
             }

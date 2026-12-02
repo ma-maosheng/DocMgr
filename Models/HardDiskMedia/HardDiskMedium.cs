@@ -80,6 +80,11 @@ namespace DocMgr.Models.HardDiskMedia
         public string SerialNumber { get; set; } = string.Empty;
 
         /// <summary>
+        /// 资产编号。非必填，可在初始登记或参数修正中补录。
+        /// </summary>
+        public string AssetNumber { get; set; } = string.Empty;
+
+        /// <summary>
         /// 硬盘类型。
         /// </summary>
         public string DiskType { get; set; } = string.Empty;

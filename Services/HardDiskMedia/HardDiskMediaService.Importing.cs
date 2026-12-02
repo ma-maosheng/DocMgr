@@ -50,7 +50,7 @@ namespace DocMgr.Services.HardDiskMedia
         /// <inheritdoc/>
         public string GetMediaImportTemplateDescription()
         {
-            return "导入模板字段：硬盘编号*、序列号*、硬盘类型*、品牌*、容量、接口类型、出厂日期、当前存放位置、备注。"
+            return "导入模板字段：硬盘编号*、序列号*、资产编号、硬盘类型*、品牌*、容量、接口类型、出厂日期、当前存放位置、备注。"
                 + " 当前存放位置须能解析为防磁磁盘柜档口（如 壬A-1-2），且对应该柜空白硬盘专用档口或用途未设置的档口；已设为其他专用用途的档口禁止导入。"
                 + " 若未填写当前存放位置，系统将按空白专用档口用途与各柜档口容量自动入位；"
                 + " 导入完成后请资料管理员前往【硬盘台账】核对存放位置。";
@@ -534,6 +534,7 @@ namespace DocMgr.Services.HardDiskMedia
                 {
                     DiskCode = diskCode,
                     SerialNumber = serialNumber,
+                    AssetNumber = GetOptionalCellValue(row, headerMap, "资产编号"),
                     DiskType = diskType,
                     Brand = brand,
                     Capacity = GetOptionalCellValue(row, headerMap, "容量"),
@@ -681,7 +682,7 @@ namespace DocMgr.Services.HardDiskMedia
         {
             var sheet = workbook.CreateSheet("介质台账模板");
             var header = sheet.CreateRow(0);
-            string[] headers = { "硬盘编号", "序列号", "硬盘类型", "品牌", "容量", "接口类型", "出厂日期", "当前存放位置", "备注" };
+            string[] headers = { "硬盘编号", "序列号", "资产编号", "硬盘类型", "品牌", "容量", "接口类型", "出厂日期", "当前存放位置", "备注" };
             for (int i = 0; i < headers.Length; i++)
             {
                 header.CreateCell(i).SetCellValue(headers[i]);
@@ -719,7 +720,10 @@ namespace DocMgr.Services.HardDiskMedia
             var row6 = sheet.CreateRow(6);
             row6.CreateCell(0).SetCellValue("出厂日期");
             row6.CreateCell(1).SetCellValue("可选；格式 yyyy-MM-dd");
-            var row7 = sheet.CreateRow(7);
+            var rowAsset = sheet.CreateRow(7);
+            rowAsset.CreateCell(0).SetCellValue("资产编号");
+            rowAsset.CreateCell(1).SetCellValue("可选；固定资产或设备编号，可留空，事后在「硬盘参数修正」补录");
+            var row7 = sheet.CreateRow(8);
             row7.CreateCell(0).SetCellValue("当前存放位置");
             row7.CreateCell(1).SetCellValue("可选；须对应防磁磁盘柜空白硬盘专用档口或用途未设置的档口（如 壬A-1-2）；已设为其他专用用途则禁止导入。留空时按空白专用档口用途与各柜配置容量自动入位");
         }

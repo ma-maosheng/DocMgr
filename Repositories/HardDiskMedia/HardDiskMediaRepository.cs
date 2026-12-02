@@ -345,6 +345,7 @@ public partial class HardDiskMediaRepository : IHardDiskMediaRepository
             string trimmedKeyword = keyword.Trim();
             query = query.Where(item =>
                 item.DiskCode.Contains(trimmedKeyword) ||
+                item.AssetNumber.Contains(trimmedKeyword) ||
                 item.SerialNumber.Contains(trimmedKeyword) ||
                 item.Brand.Contains(trimmedKeyword) ||
                 item.RegistrationMethod.Contains(trimmedKeyword) ||
@@ -384,6 +385,7 @@ public partial class HardDiskMediaRepository : IHardDiskMediaRepository
             string trimmedKeyword = keyword.Trim();
             query = query.Where(item =>
                 item.DiskCode.Contains(trimmedKeyword) ||
+                item.AssetNumber.Contains(trimmedKeyword) ||
                 item.SerialNumber.Contains(trimmedKeyword) ||
                 item.Brand.Contains(trimmedKeyword) ||
                 item.InterfaceType.Contains(trimmedKeyword) ||
@@ -535,6 +537,7 @@ public partial class HardDiskMediaRepository : IHardDiskMediaRepository
                 item.Remark.Contains(trimmedKeyword) ||
                 (item.Medium != null &&
                  (item.Medium.DiskCode.Contains(trimmedKeyword) ||
+                  item.Medium.AssetNumber.Contains(trimmedKeyword) ||
                   item.Medium.SerialNumber.Contains(trimmedKeyword))) ||
                 (item.Application != null && item.Application.ApplicationNo.Contains(trimmedKeyword)));
         }
@@ -566,7 +569,7 @@ public partial class HardDiskMediaRepository : IHardDiskMediaRepository
                 item.RelatedBatch.Contains(trimmedKeyword) ||
                 item.RelatedArchiveTitle.Contains(trimmedKeyword) ||
                 item.Reason.Contains(trimmedKeyword) ||
-                (item.Medium != null && (item.Medium.DiskCode.Contains(trimmedKeyword) || item.Medium.SerialNumber.Contains(trimmedKeyword))));
+                (item.Medium != null && (item.Medium.DiskCode.Contains(trimmedKeyword) || item.Medium.AssetNumber.Contains(trimmedKeyword) || item.Medium.SerialNumber.Contains(trimmedKeyword))));
         }
 
         if (status.HasValue)
@@ -831,6 +834,28 @@ public partial class HardDiskMediaRepository : IHardDiskMediaRepository
             .Include(item => item.Ledger)
             .Where(item => !item.IsDeleted && item.Id != excludeMediumId)
             .FirstOrDefaultAsync(item => item.SerialNumber.Trim() == normalized);
+    }
+
+    public async Task<IReadOnlyDictionary<int, string>> GetAssetNumbersByIdsAsync(IReadOnlyCollection<int> mediumIds)
+    {
+        if (mediumIds == null || mediumIds.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        List<int> ids = mediumIds.Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<int, string>();
+        }
+
+        var rows = await _dbContext.HardDiskMedia
+            .AsNoTracking()
+            .Where(item => ids.Contains(item.Id))
+            .Select(item => new { item.Id, item.AssetNumber })
+            .ToListAsync();
+
+        return rows.ToDictionary(item => item.Id, item => item.AssetNumber?.Trim() ?? string.Empty);
     }
 
     public void AddApplication(HardDiskMediaApplication application)

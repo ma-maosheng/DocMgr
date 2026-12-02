@@ -189,6 +189,7 @@ public static partial class FieldDomainSeedService
         ["HardDiskMedium.Id"] = "ID",
         ["HardDiskMedium.DiskCode"] = "硬盘编号",
         ["HardDiskMedium.SerialNumber"] = "序列号",
+        ["HardDiskMedium.AssetNumber"] = "资产编号",
         ["HardDiskMedium.DiskType"] = "硬盘类型",
         ["HardDiskMedium.Brand"] = "品牌",
         ["HardDiskMedium.Capacity"] = "容量",

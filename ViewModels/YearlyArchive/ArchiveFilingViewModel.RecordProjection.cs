@@ -1,5 +1,6 @@
 using DocMgr.Infrastructure;
 using DocMgr.Models.ArchiveContainers;
+using DocMgr.Models.HardDiskMedia;
 using DocMgr.Models.Shared;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Repositories.Interfaces;
@@ -600,12 +601,19 @@ namespace DocMgr.ViewModels.YearlyArchive
                         candidate.BelongsToCurrentProject,
                         CandidateMatchesYear(candidate),
                         requiredMb);
+                    HardDiskMedium? medium = candidate.Unit.MediumLinks
+                        .Select(link => link.HardDiskMedium)
+                        .FirstOrDefault(disk => disk != null && !disk.IsDeleted);
                     return new AppendHardDiskPickerRow
                     {
                         UnitId = candidate.Unit.Id,
                         GroupLabel = item.GroupLabel,
                         ElectronicArchiveNo = item.ElectronicArchiveNo,
                         DiskCode = item.LinkedMediumCodesDisplay,
+                        DiskType = medium?.DiskType?.Trim() ?? string.Empty,
+                        Capacity = medium?.Capacity?.Trim() ?? string.Empty,
+                        InterfaceType = medium?.InterfaceType?.Trim() ?? string.Empty,
+                        AssetNumber = medium?.AssetNumber?.Trim() ?? string.Empty,
                         YearProjectText = FormatYearProjectText(candidate),
                         AvailableCapacityText = item.AvailableCapacityText,
                         AvailableCapacityMb = item.AvailableCapacityMb,

@@ -1905,7 +1905,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     CurrentLocation = item.BorrowedLocation,
                     OriginalLocation = item.OriginalLocation,
                     ExpectedReturnDate = item.ExpectedReturnDate,
-                    DisplayText = $"{item.DiskCode} / {item.Capacity} / {item.SerialNumber} / 原位:{item.OriginalLocation}"
+                    DisplayText = string.IsNullOrWhiteSpace(item.AssetNumber)
+                        ? $"{item.DiskCode} / {item.Capacity} / {item.SerialNumber} / 原位:{item.OriginalLocation}"
+                        : $"{item.DiskCode} / {item.AssetNumber} / {item.Capacity} / {item.SerialNumber} / 原位:{item.OriginalLocation}"
                 });
             }
 

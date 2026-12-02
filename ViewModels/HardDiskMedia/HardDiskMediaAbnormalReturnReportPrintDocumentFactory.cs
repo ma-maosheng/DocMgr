@@ -66,7 +66,8 @@ namespace DocMgr.ViewModels.HardDiskMedia
             var rowGroup = new TableRowGroup();
             rowGroup.Rows.Add(CreateDoubleRow("申请部门", data.ApplicantDept, "归还人", data.ApplicantName));
             rowGroup.Rows.Add(CreateDoubleRow("源借出单号", data.SourceApplicationNo, "登记类型", data.ApplicationType));
-            rowGroup.Rows.Add(CreateDoubleRow("硬盘编号", data.DiskCode, "序列号", data.SerialNumber));
+            rowGroup.Rows.Add(CreateDoubleRow("硬盘编号", data.DiskCode, "资产编号", data.AssetNumber));
+            rowGroup.Rows.Add(CreateDoubleRow("序列号", data.SerialNumber, string.Empty, string.Empty));
             rowGroup.Rows.Add(CreateSingleRow("借出位置", data.CurrentLocation));
             rowGroup.Rows.Add(CreateSingleRow("登记类型", data.InspectionResult));
             rowGroup.Rows.Add(CreateSingleRow("具体情况说明", reasonText, detailRowHeight, verticalTop: true));

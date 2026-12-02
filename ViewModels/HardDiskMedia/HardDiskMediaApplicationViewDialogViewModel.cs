@@ -67,6 +67,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public string ApplicationType => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.ApplicationType);
         public string ApplicationStatus => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.StatusStr);
         public string DiskCode => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.Medium?.DiskCode);
+        public string AssetNumber => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.Medium?.AssetNumber);
         public string ApplicantName => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.ApplicantName);
         public string ApplicantDept => HardDiskMediaApplicationViewModelHelper.EmptyAsPlaceholder(_application.ApplicantDept);
         public string ApplyDateDisplay => _application.ApplyTime == default

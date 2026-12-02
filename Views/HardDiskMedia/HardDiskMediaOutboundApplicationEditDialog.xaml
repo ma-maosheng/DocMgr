@@ -197,6 +197,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
@@ -221,7 +222,30 @@
                         </Border>
                     </Grid>
 
-                    <DataGrid Grid.Row="1"
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                            <TextBlock Text="容量：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                            <ComboBox Width="88" Height="{StaticResource DialogFormControlHeight}"
+                                      ItemsSource="{Binding CapacityFilterOptions}" SelectedItem="{Binding FilterCapacity}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                            <TextBlock Text="类型：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                            <ComboBox Width="88" Height="{StaticResource DialogFormControlHeight}"
+                                      ItemsSource="{Binding DiskTypeFilterOptions}" SelectedItem="{Binding FilterDiskType}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                            <TextBlock Text="接口：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                            <ComboBox Width="88" Height="{StaticResource DialogFormControlHeight}"
+                                      ItemsSource="{Binding InterfaceTypeFilterOptions}" SelectedItem="{Binding FilterInterfaceType}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="是否资产：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                            <ComboBox Width="72" Height="{StaticResource DialogFormControlHeight}"
+                                      ItemsSource="{Binding AssetFilterOptions}" SelectedItem="{Binding FilterAsset}"/>
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <DataGrid Grid.Row="2"
                               ItemsSource="{Binding MediumOptions}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
@@ -248,6 +272,10 @@
                             <DataGridTextColumn Header="硬盘编号"
                                                 Binding="{Binding DiskCode, Mode=OneWay}"
                                                 Width="90"
+                                                IsReadOnly="True"/>
+                            <DataGridTextColumn Header="资产编号"
+                                                Binding="{Binding AssetNumber, Mode=OneWay}"
+                                                Width="100"
                                                 IsReadOnly="True"/>
                             <DataGridTextColumn Header="序列号"
                                                 Binding="{Binding SerialNumber, Mode=OneWay}"

@@ -27,6 +27,8 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public string SerialNumber { get; init; } = string.Empty;
 
+        public string AssetNumber { get; init; } = string.Empty;
+
         public string DiskType { get; init; } = string.Empty;
 
         public string Brand { get; init; } = string.Empty;
@@ -62,7 +64,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public string FactoryDateDisplay => FactoryDate?.ToString("yyyy-MM-dd") ?? string.Empty;
 
         public string DisplayText =>
-            $"{DiskCode} / {SerialNumber} / {Capacity} / {InterfaceType}";
+            string.IsNullOrWhiteSpace(AssetNumber)
+                ? $"{DiskCode} / {SerialNumber} / {Capacity} / {InterfaceType}"
+                : $"{DiskCode} / {AssetNumber} / {SerialNumber} / {Capacity} / {InterfaceType}";
 
         public bool IsSelected
         {

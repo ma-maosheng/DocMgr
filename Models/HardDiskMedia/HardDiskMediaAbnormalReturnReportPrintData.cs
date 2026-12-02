@@ -19,6 +19,8 @@ namespace DocMgr.Models.HardDiskMedia
 
         public string DiskCode { get; init; } = string.Empty;
 
+        public string AssetNumber { get; init; } = string.Empty;
+
         public string SerialNumber { get; init; } = string.Empty;
 
         public string CurrentLocation { get; init; } = string.Empty;

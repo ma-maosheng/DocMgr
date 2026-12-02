@@ -28,6 +28,7 @@ namespace DocMgr.Services.YearlyArchive
             {
                 DiskCode = medium.DiskCode,
                 SerialNumber = medium.SerialNumber,
+                AssetNumber = medium.AssetNumber,
                 DiskType = medium.DiskType,
                 Brand = medium.Brand,
                 Capacity = medium.Capacity,
@@ -1125,6 +1126,7 @@ namespace DocMgr.Services.YearlyArchive
                 Id = 0,
                 DiskCode = pending.DiskCode.Trim(),
                 SerialNumber = pending.SerialNumber.Trim(),
+                AssetNumber = pending.AssetNumber?.Trim() ?? string.Empty,
                 DiskType = pending.DiskType.Trim(),
                 Brand = pending.Brand.Trim(),
                 Capacity = pending.Capacity.Trim(),

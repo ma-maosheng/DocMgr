@@ -185,12 +185,13 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
             // 压缩为一行一条：编号 / 序列号 / 原状态 / 原位置 / 离库原因 / 处置方式 / 属性
             var builder = new StringBuilder();
-            builder.Append($"共{data.Items.Count}块（编号 / 序列号 / 原状态 / 原位置 / 离库原因 / 处置方式 / 属性）");
+            builder.Append($"共{data.Items.Count}块（编号 / 资产编号 / 序列号 / 原状态 / 原位置 / 离库原因 / 处置方式 / 属性）");
             foreach (var item in data.Items)
             {
                 builder.AppendLine();
                 builder.Append(
                     $"{item.SortOrder}. {EmptyAsPlaceholder(item.DiskCode)}" +
+                    $" / {EmptyAsPlaceholder(item.AssetNumber)}" +
                     $" / {EmptyAsPlaceholder(item.SerialNumber)}" +
                     $" / {EmptyAsPlaceholder(item.BeforeMediaStatus)}" +
                     $" / {EmptyAsPlaceholder(item.BeforeStorageLocation)}" +

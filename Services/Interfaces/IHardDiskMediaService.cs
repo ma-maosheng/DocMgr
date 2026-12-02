@@ -351,5 +351,10 @@ namespace DocMgr.Services.Interfaces
         /// 按序列号查找已登记硬盘（含台账），排除当前正在编辑的记录。
         /// </summary>
         Task<HardDiskMedium?> FindRegisteredMediumBySerialNumberAsync(int currentMediumId, string serialNumber);
+
+        /// <summary>
+        /// 按介质主键读取资产编号。
+        /// </summary>
+        Task<IReadOnlyDictionary<int, string>> GetAssetNumbersByIdsAsync(IReadOnlyCollection<int> mediumIds);
     }
 }

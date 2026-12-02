@@ -72,6 +72,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 DiskCode = _registeredExternalHardDisk.DiskCode,
                 SerialNumber = _registeredExternalHardDisk.SerialNumber,
+                AssetNumber = _registeredExternalHardDisk.AssetNumber,
                 DiskType = _registeredExternalHardDisk.DiskType,
                 Brand = _registeredExternalHardDisk.Brand,
                 Capacity = _registeredExternalHardDisk.Capacity,
@@ -713,6 +714,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 DiskCode = pending.DiskCode.Trim(),
                 SerialNumber = pending.SerialNumber.Trim(),
+                AssetNumber = pending.AssetNumber?.Trim() ?? string.Empty,
                 DiskType = pending.DiskType.Trim(),
                 Brand = pending.Brand.Trim(),
                 Capacity = pending.Capacity.Trim(),
@@ -757,6 +759,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 DiskCode = medium.DiskCode,
                 SerialNumber = medium.SerialNumber,
+                AssetNumber = medium.AssetNumber,
                 DiskType = medium.DiskType,
                 Brand = medium.Brand,
                 Capacity = medium.Capacity,
@@ -788,6 +791,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             return string.Join(Environment.NewLine,
                 $"硬盘编号：{_registeredExternalHardDisk.DiskCode}",
+                $"资产编号：{(string.IsNullOrWhiteSpace(_registeredExternalHardDisk.AssetNumber) ? "未填写" : _registeredExternalHardDisk.AssetNumber.Trim())}",
                 $"序列号：{_registeredExternalHardDisk.SerialNumber}",
                 $"硬盘类型：{_registeredExternalHardDisk.DiskType}",
                 $"品牌/容量：{_registeredExternalHardDisk.Brand} / {_registeredExternalHardDisk.Capacity}",

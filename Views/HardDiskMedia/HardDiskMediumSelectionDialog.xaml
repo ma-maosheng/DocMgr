@@ -31,20 +31,40 @@
                        Text="{Binding HintText}"/>
         </StackPanel>
 
-        <Grid Grid.Row="1" Margin="0,16,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBox Grid.Column="0"
-                     Margin="0,0,10,0"
-                     Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="可按硬盘编号、序列号、品牌、容量、接口类型、柜内位置筛选。"/>
-            <Button Grid.Column="1"
-                    Width="90"
-                    Content="查询"
-                    Command="{Binding SearchCommand}"/>
-        </Grid>
+        <StackPanel Grid.Row="1" Margin="0,16,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0"
+                         Margin="0,0,10,0"
+                         Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="可按硬盘编号、资产编号、序列号、品牌、类型、容量、接口类型、柜内位置筛选。"/>
+                <Button Grid.Column="1"
+                        Width="90"
+                        Content="查询"
+                        Command="{Binding SearchCommand}"/>
+            </Grid>
+            <WrapPanel Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                    <TextBlock Text="容量：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                    <ComboBox Width="110" ItemsSource="{Binding CapacityFilterOptions}" SelectedItem="{Binding FilterCapacity}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                    <TextBlock Text="类型：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                    <ComboBox Width="110" ItemsSource="{Binding DiskTypeFilterOptions}" SelectedItem="{Binding FilterDiskType}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
+                    <TextBlock Text="接口：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                    <ComboBox Width="110" ItemsSource="{Binding InterfaceTypeFilterOptions}" SelectedItem="{Binding FilterInterfaceType}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="是否资产：" Style="{StaticResource FormLabelTextBlockStyle}" VerticalAlignment="Center"/>
+                    <ComboBox Width="90" ItemsSource="{Binding AssetFilterOptions}" SelectedItem="{Binding FilterAsset}"/>
+                </StackPanel>
+            </WrapPanel>
+        </StackPanel>
 
         <DataGrid Grid.Row="2"
                   ItemsSource="{Binding AvailableDisks}"
@@ -57,6 +77,7 @@
                   ColumnHeaderStyle="{StaticResource DataGridHeaderStyle}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="120"/>
+                <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="120"/>
                 <DataGridTextColumn Header="序列号" Binding="{Binding SerialNumber}" Width="150"/>
                 <DataGridTextColumn Header="品牌" Binding="{Binding Brand}" Width="100"/>
                 <DataGridTextColumn Header="容量" Binding="{Binding Capacity}" Width="90"/>

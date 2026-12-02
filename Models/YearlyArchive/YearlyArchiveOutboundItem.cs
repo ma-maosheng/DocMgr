@@ -114,6 +114,14 @@ namespace DocMgr.Models.YearlyArchive
         [NotMapped]
         public string FiledHardDiskCodes { get; set; } = string.Empty;
 
+        /// <summary>提档数据硬盘的资产编号，与 <see cref="FiledHardDiskCodes"/> 同序，不入库。</summary>
+        [NotMapped]
+        public string FiledHardDiskAssetNumbers { get; set; } = string.Empty;
+
+        /// <summary>征用库内空盘的资产编号，打开单据时从介质主档带出，不入库。</summary>
+        [NotMapped]
+        public string RequisitionedDiskAssetNumber { get; set; } = string.Empty;
+
         [NotMapped]
         public string NeedReturnDisplay =>
             UsageMode == ArchiveOutboundDomainValues.UsageModeWithdrawal

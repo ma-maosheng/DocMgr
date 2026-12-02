@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -136,7 +137,12 @@
                      Background="#F9F9F9"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Margin="0,0,0,14" Visibility="{Binding NewOnlyVisibility}">
+        <StackPanel Grid.Row="6" Grid.Column="0" Margin="0,0,10,14">
+            <TextBlock Text="资产编号：" Style="{StaticResource FormFieldCaptionStyle}"/>
+            <TextBox Padding="6,0" Text="{Binding AssetNumber, UpdateSourceTrigger=PropertyChanged}"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,0,0,14" Visibility="{Binding NewOnlyVisibility}">
             <TextBlock Text="存放档口（空白硬盘）：" Style="{StaticResource FormFieldCaptionStyle}"/>
             <TextBlock Text="{Binding BlankSlotLocationHintText}"
                        Foreground="#6B7280"
@@ -170,7 +176,7 @@
             </Grid>
         </StackPanel>
 
-        <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,0,0,14">
+        <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Margin="0,0,0,14">
             <TextBlock Text="状态信息：" Style="{StaticResource FormFieldCaptionStyle}"/>
             <TextBlock Text="硬盘当前状态由【硬盘台账】统一维护，初始登记仅维护基础参数。"
                        Foreground="#6B7280"
@@ -178,7 +184,7 @@
                        Margin="0,6,0,0"/>
         </StackPanel>
 
-        <Grid Grid.Row="8" Grid.ColumnSpan="2">
+        <Grid Grid.Row="9" Grid.ColumnSpan="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>

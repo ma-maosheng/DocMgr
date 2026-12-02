@@ -59,6 +59,7 @@ namespace DocMgr.Services.YearlyArchive
             AppendSegment(segments, BuildBorrowRoleClause(item));
             AppendSegment(segments, BuildDiskCodeClause(item));
             AppendSegment(segments, BuildSerialClause(item));
+            AppendSegment(segments, BuildAssetNumberClause(item));
             AppendSegment(segments, BuildCapacityClause(item));
             AppendSegment(segments, BuildReturnClause(item));
             return string.Join("；", segments);
@@ -96,6 +97,12 @@ namespace DocMgr.Services.YearlyArchive
             if (serials.Count > 0)
             {
                 segments.Add($"序列号：{string.Join("、", serials)}");
+            }
+
+            var assetNumbers = CollectAssetNumbers(hardDiskItems);
+            if (assetNumbers.Count > 0)
+            {
+                segments.Add($"资产编号：{string.Join("、", assetNumbers)}");
             }
 
             AppendSegment(segments, BuildCapacityClause(sample));
@@ -141,6 +148,12 @@ namespace DocMgr.Services.YearlyArchive
         {
             var serials = CollectSerialNumbers([item]);
             return serials.Count == 0 ? null : $"序列号：{string.Join("、", serials)}";
+        }
+
+        private static string? BuildAssetNumberClause(YearlyArchiveOutboundItem item)
+        {
+            var assetNumbers = CollectAssetNumbers([item]);
+            return assetNumbers.Count == 0 ? null : $"资产编号：{string.Join("、", assetNumbers)}";
         }
 
         private static string? BuildCapacityClause(YearlyArchiveOutboundItem item)
@@ -217,6 +230,21 @@ namespace DocMgr.Services.YearlyArchive
             }
 
             return codes;
+        }
+
+        private static List<string> CollectAssetNumbers(IReadOnlyList<YearlyArchiveOutboundItem> items)
+        {
+            var assetNumbers = new List<string>();
+            foreach (var item in items)
+            {
+                AppendDistinct(assetNumbers, item.RequisitionedDiskAssetNumber);
+                foreach (string assetNumber in SplitCodes(item.FiledHardDiskAssetNumbers))
+                {
+                    AppendDistinct(assetNumbers, assetNumber);
+                }
+            }
+
+            return assetNumbers;
         }
 
         private static List<string> CollectSerialNumbers(IReadOnlyList<YearlyArchiveOutboundItem> items)

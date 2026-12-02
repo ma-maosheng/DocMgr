@@ -886,6 +886,7 @@ namespace DocMgr.Services.Cabinets
             return new CabinetHardDiskMediumDescriptor
             {
                 DiskCode = diskCode,
+                HasAssetNumber = !string.IsNullOrWhiteSpace(medium.AssetNumber),
                 CapacityText = capacityText,
                 StatusText = statusText,
                 CurrentLocationText = currentLocation,
@@ -1147,6 +1148,7 @@ namespace DocMgr.Services.Cabinets
             var builder = new StringBuilder();
             builder.AppendLine("【硬盘基本参数】");
             builder.AppendLine($"硬盘编号：{FormatDisplayField(medium.DiskCode)}");
+            builder.AppendLine($"资产编号：{FormatDisplayField(medium.AssetNumber)}");
             builder.AppendLine($"序列号：{FormatDisplayField(medium.SerialNumber)}");
             builder.AppendLine($"硬盘类型：{FormatDisplayField(medium.DiskType)}");
             builder.AppendLine($"品牌：{FormatDisplayField(medium.Brand)}");

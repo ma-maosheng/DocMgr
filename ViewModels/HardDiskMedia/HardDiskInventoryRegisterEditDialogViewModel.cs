@@ -39,7 +39,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private string _registerKind = HardDiskInventoryRegisterDomainValues.KindDamage;
         private string _reason = string.Empty;
         private string _remark = string.Empty;
+        private bool _isApplyingFilters;
         private string _filterKeyword = string.Empty;
+        private string _filterCapacity = HardDiskInStockSelectionFilter.AllText;
+        private string _filterDiskType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterInterfaceType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterAsset = HardDiskInStockSelectionFilter.AllText;
         private string _uploadCategory = HardDiskInventoryRegisterDomainValues.AttachmentCategorySignedForm;
         private HardDiskInventoryRegisterItemViewModel? _selectedItem;
         private string _deptHead = string.Empty;
@@ -76,6 +81,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
             _userService = userService;
             _approvalWorkflowService = approvalWorkflowService;
             _record = record;
+            CapacityFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
+            DiskTypeFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
+            InterfaceTypeFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
 
             MoveToRegisterCommand = new RelayCommand(_ => MoveToRegister(), _ => CanEditHeader && AvailableDisks.Any(item => item.IsSelected));
             MoveToAvailableCommand = new RelayCommand(_ => MoveToAvailable(), _ => CanEditHeader && Items.Any(item => item.IsSelected));
@@ -156,6 +164,14 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public ObservableCollection<SystemAttachment> OtherAttachments { get; } = new();
 
+        public ObservableCollection<string> CapacityFilterOptions { get; } = new();
+
+        public ObservableCollection<string> DiskTypeFilterOptions { get; } = new();
+
+        public ObservableCollection<string> InterfaceTypeFilterOptions { get; } = new();
+
+        public IReadOnlyList<string> AssetFilterOptions => HardDiskInStockSelectionFilter.AssetFilterOptions;
+
         public string AvailableDisksTitle => $"可选库内盘（{AvailableDisks.Count}）";
 
         public string RegisterDisksTitle => $"待登记硬盘（{Items.Count}）";
@@ -166,6 +182,54 @@ namespace DocMgr.ViewModels.HardDiskMedia
             set
             {
                 if (SetProperty(ref _filterKeyword, value))
+                {
+                    RefreshAvailableDisks();
+                }
+            }
+        }
+
+        public string FilterCapacity
+        {
+            get => _filterCapacity;
+            set
+            {
+                if (SetProperty(ref _filterCapacity, value))
+                {
+                    RefreshAvailableDisks();
+                }
+            }
+        }
+
+        public string FilterDiskType
+        {
+            get => _filterDiskType;
+            set
+            {
+                if (SetProperty(ref _filterDiskType, value))
+                {
+                    RefreshAvailableDisks();
+                }
+            }
+        }
+
+        public string FilterInterfaceType
+        {
+            get => _filterInterfaceType;
+            set
+            {
+                if (SetProperty(ref _filterInterfaceType, value))
+                {
+                    RefreshAvailableDisks();
+                }
+            }
+        }
+
+        public string FilterAsset
+        {
+            get => _filterAsset;
+            set
+            {
+                if (SetProperty(ref _filterAsset, value))
                 {
                     RefreshAvailableDisks();
                 }
@@ -615,10 +679,47 @@ namespace DocMgr.ViewModels.HardDiskMedia
             {
                 _mediaPool.Add(HardDiskInventoryRegisterCandidateViewModel.FromMedium(medium));
             }
+
+            RebuildFilterOptions();
+        }
+
+        private void RebuildFilterOptions()
+        {
+            _isApplyingFilters = true;
+            try
+            {
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    CapacityFilterOptions,
+                    _mediaPool.Select(item => item.Capacity),
+                    _filterCapacity,
+                    out _filterCapacity);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    DiskTypeFilterOptions,
+                    _mediaPool.Select(item => item.DiskType),
+                    _filterDiskType,
+                    out _filterDiskType);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    InterfaceTypeFilterOptions,
+                    _mediaPool.Select(item => item.InterfaceType),
+                    _filterInterfaceType,
+                    out _filterInterfaceType);
+                OnPropertyChanged(nameof(FilterCapacity));
+                OnPropertyChanged(nameof(FilterDiskType));
+                OnPropertyChanged(nameof(FilterInterfaceType));
+            }
+            finally
+            {
+                _isApplyingFilters = false;
+            }
         }
 
         private void RefreshAvailableDisks()
         {
+            if (_isApplyingFilters)
+            {
+                return;
+            }
+
             HashSet<int> selectedIds = Items.Select(item => item.MediumId).ToHashSet();
             string keyword = FilterKeyword?.Trim() ?? string.Empty;
             string kind = RegisterKind?.Trim() ?? string.Empty;
@@ -639,8 +740,17 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
                 if (!string.IsNullOrWhiteSpace(keyword)
                     && !candidate.DiskCode.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                    && !candidate.AssetNumber.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                     && !candidate.SerialNumber.Contains(keyword, StringComparison.OrdinalIgnoreCase)
                     && !candidate.StorageLocation.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!HardDiskInStockSelectionFilter.MatchesOption(FilterCapacity, candidate.Capacity)
+                    || !HardDiskInStockSelectionFilter.MatchesOption(FilterDiskType, candidate.DiskType)
+                    || !HardDiskInStockSelectionFilter.MatchesOption(FilterInterfaceType, candidate.InterfaceType)
+                    || !HardDiskInStockSelectionFilter.MatchesAsset(FilterAsset, candidate.AssetNumber))
                 {
                     continue;
                 }
@@ -1275,10 +1385,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
             {
                 MediumId = medium.Id,
                 DiskCode = medium.DiskCode?.Trim() ?? string.Empty,
+                AssetNumber = medium.AssetNumber?.Trim() ?? string.Empty,
                 SerialNumber = medium.SerialNumber?.Trim() ?? string.Empty,
                 DiskType = medium.DiskType?.Trim() ?? string.Empty,
                 Brand = medium.Brand?.Trim() ?? string.Empty,
                 Capacity = medium.Capacity?.Trim() ?? string.Empty,
+                InterfaceType = medium.InterfaceType?.Trim() ?? string.Empty,
                 FactoryDate = medium.FactoryDate,
                 MediaStatus = medium.Ledger?.MediaStatus?.Trim() ?? string.Empty,
                 StorageLocation = medium.Ledger?.StorageLocation?.Trim() ?? string.Empty
@@ -1287,10 +1399,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public int MediumId { get; init; }
         public string DiskCode { get; init; } = string.Empty;
+        public string AssetNumber { get; init; } = string.Empty;
         public string SerialNumber { get; init; } = string.Empty;
         public string DiskType { get; init; } = string.Empty;
         public string Brand { get; init; } = string.Empty;
         public string Capacity { get; init; } = string.Empty;
+        public string InterfaceType { get; init; } = string.Empty;
         public DateTime? FactoryDate { get; init; }
         public string FactoryDateText => FactoryDate?.ToString("yyyy-MM-dd") ?? string.Empty;
         public string MediaStatus { get; init; } = string.Empty;
@@ -1315,6 +1429,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             {
                 MediumId = candidate.MediumId,
                 DiskCode = candidate.DiskCode,
+                AssetNumber = candidate.AssetNumber,
                 SerialNumber = candidate.SerialNumber,
                 DiskType = candidate.DiskType,
                 Capacity = candidate.Capacity,
@@ -1331,6 +1446,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             {
                 MediumId = item.MediumId,
                 DiskCode = item.DiskCode,
+                AssetNumber = medium?.AssetNumber?.Trim() ?? string.Empty,
                 SerialNumber = item.SerialNumber,
                 DiskType = medium?.DiskType?.Trim() ?? string.Empty,
                 Capacity = medium?.Capacity?.Trim() ?? string.Empty,
@@ -1343,6 +1459,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public int MediumId { get; init; }
         public string DiskCode { get; init; } = string.Empty;
+        public string AssetNumber { get; init; } = string.Empty;
         public string SerialNumber { get; init; } = string.Empty;
         public string DiskType { get; init; } = string.Empty;
         public string Capacity { get; init; } = string.Empty;

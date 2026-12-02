@@ -20,8 +20,14 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private readonly string? _initialSelectedCode;
         private readonly int? _currentElectronicArchiveUnitId;
         private readonly string _selectionMode;
+        private readonly List<ArchiveFilingBlankHardDiskItemViewModel> _allDisks = new();
         private bool _isInitialized;
+        private bool _isApplyingFilters;
         private string _keyword = string.Empty;
+        private string _filterCapacity = HardDiskInStockSelectionFilter.AllText;
+        private string _filterDiskType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterInterfaceType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterAsset = HardDiskInStockSelectionFilter.AllText;
         private ArchiveFilingBlankHardDiskItemViewModel? _selectedDisk;
 
         public HardDiskMediumSelectionDialogViewModel(
@@ -42,6 +48,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 .FirstOrDefault(code => !string.IsNullOrWhiteSpace(code));
 
             AvailableDisks = new ObservableCollection<ArchiveFilingBlankHardDiskItemViewModel>();
+            CapacityFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
+            DiskTypeFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
+            InterfaceTypeFilterOptions.Add(HardDiskInStockSelectionFilter.AllText);
             ConfirmCommand = new RelayCommand(_ => Confirm());
             CancelCommand = new RelayCommand(_ => RequestClose?.Invoke(false));
             SearchCommand = new RelayCommand(async _ => await SearchAsync());
@@ -49,10 +58,72 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public ObservableCollection<ArchiveFilingBlankHardDiskItemViewModel> AvailableDisks { get; }
 
+        public ObservableCollection<string> CapacityFilterOptions { get; } = new();
+
+        public ObservableCollection<string> DiskTypeFilterOptions { get; } = new();
+
+        public ObservableCollection<string> InterfaceTypeFilterOptions { get; } = new();
+
+        public IReadOnlyList<string> AssetFilterOptions => HardDiskInStockSelectionFilter.AssetFilterOptions;
+
         public string Keyword
         {
             get => _keyword;
-            set => SetProperty(ref _keyword, value);
+            set
+            {
+                if (SetProperty(ref _keyword, value))
+                {
+                    ApplyLocalFilter();
+                }
+            }
+        }
+
+        public string FilterCapacity
+        {
+            get => _filterCapacity;
+            set
+            {
+                if (SetProperty(ref _filterCapacity, value))
+                {
+                    ApplyLocalFilter();
+                }
+            }
+        }
+
+        public string FilterDiskType
+        {
+            get => _filterDiskType;
+            set
+            {
+                if (SetProperty(ref _filterDiskType, value))
+                {
+                    ApplyLocalFilter();
+                }
+            }
+        }
+
+        public string FilterInterfaceType
+        {
+            get => _filterInterfaceType;
+            set
+            {
+                if (SetProperty(ref _filterInterfaceType, value))
+                {
+                    ApplyLocalFilter();
+                }
+            }
+        }
+
+        public string FilterAsset
+        {
+            get => _filterAsset;
+            set
+            {
+                if (SetProperty(ref _filterAsset, value))
+                {
+                    ApplyLocalFilter();
+                }
+            }
         }
 
         public ArchiveFilingBlankHardDiskItemViewModel? SelectedDisk
@@ -99,24 +170,95 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 return;
             }
 
-            var media = await _hardDiskMediaService.GetArchiveFilingCandidateBlankHardDisksAsync(Keyword?.Trim());
+            var media = await _hardDiskMediaService.GetArchiveFilingCandidateBlankHardDisksAsync(null);
             var linkInfos = await _archiveFilingService.GetElectronicArchiveLinkInfosAsync(media.Select(item => item.Id));
 
-            var candidates = media
+            _allDisks.Clear();
+            _allDisks.AddRange(media
                 .Where(item => !HasBlockingElectronicArchiveLink(item.Id, linkInfos))
-                .Select(item => new ArchiveFilingBlankHardDiskItemViewModel(item))
-                .ToList();
+                .Select(item => new ArchiveFilingBlankHardDiskItemViewModel(item)));
+            RebuildFilterOptions();
+            ApplyLocalFilter();
+        }
 
-            AvailableDisks.Clear();
-            foreach (var item in candidates)
+        private void RebuildFilterOptions()
+        {
+            _isApplyingFilters = true;
+            try
             {
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    CapacityFilterOptions,
+                    _allDisks.Select(item => item.Capacity),
+                    _filterCapacity,
+                    out _filterCapacity);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    DiskTypeFilterOptions,
+                    _allDisks.Select(item => item.DiskType),
+                    _filterDiskType,
+                    out _filterDiskType);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    InterfaceTypeFilterOptions,
+                    _allDisks.Select(item => item.InterfaceType),
+                    _filterInterfaceType,
+                    out _filterInterfaceType);
+                OnPropertyChanged(nameof(FilterCapacity));
+                OnPropertyChanged(nameof(FilterDiskType));
+                OnPropertyChanged(nameof(FilterInterfaceType));
+            }
+            finally
+            {
+                _isApplyingFilters = false;
+            }
+        }
+
+        private void ApplyLocalFilter()
+        {
+            if (_isApplyingFilters)
+            {
+                return;
+            }
+
+            string keyword = Keyword?.Trim() ?? string.Empty;
+            string? previousCode = SelectedDisk?.DiskCode ?? _initialSelectedCode;
+            AvailableDisks.Clear();
+            foreach (ArchiveFilingBlankHardDiskItemViewModel item in _allDisks)
+            {
+                if (!MatchesKeyword(item, keyword)
+                    || !HardDiskInStockSelectionFilter.MatchesOption(FilterCapacity, item.Capacity)
+                    || !HardDiskInStockSelectionFilter.MatchesOption(FilterDiskType, item.DiskType)
+                    || !HardDiskInStockSelectionFilter.MatchesOption(FilterInterfaceType, item.InterfaceType)
+                    || !HardDiskInStockSelectionFilter.MatchesAsset(FilterAsset, item.AssetNumber))
+                {
+                    continue;
+                }
+
                 AvailableDisks.Add(item);
             }
 
             SelectedDisk = AvailableDisks.FirstOrDefault(item =>
-                               string.Equals(item.DiskCode, _initialSelectedCode, StringComparison.Ordinal))
+                               string.Equals(item.DiskCode, previousCode, StringComparison.Ordinal))
                            ?? AvailableDisks.FirstOrDefault();
         }
+
+        private static bool MatchesKeyword(ArchiveFilingBlankHardDiskItemViewModel item, string keyword)
+        {
+            if (keyword.Length == 0)
+            {
+                return true;
+            }
+
+            return Contains(item.DiskCode, keyword)
+                || Contains(item.AssetNumber, keyword)
+                || Contains(item.SerialNumber, keyword)
+                || Contains(item.Brand, keyword)
+                || Contains(item.InterfaceType, keyword)
+                || Contains(item.Capacity, keyword)
+                || Contains(item.DiskType, keyword)
+                || Contains(item.CurrentLocation, keyword);
+        }
+
+        private static bool Contains(string? value, string keyword) =>
+            value?.Contains(keyword, StringComparison.OrdinalIgnoreCase) == true;
 
         private bool HasBlockingElectronicArchiveLink(int mediumId, IReadOnlyList<HardDiskElectronicArchiveLinkInfo> linkInfos)
         {
@@ -162,6 +304,8 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public HardDiskMedium Source { get; }
 
         public string DiskCode => Source.DiskCode;
+        public string AssetNumber => Source.AssetNumber;
+        public string DiskType => Source.DiskType;
         public string SerialNumber => Source.SerialNumber;
         public string Brand => Source.Brand;
         public string Capacity => Source.Capacity;

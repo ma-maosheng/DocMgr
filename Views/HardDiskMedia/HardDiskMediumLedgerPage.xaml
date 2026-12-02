@@ -36,7 +36,7 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="0,0,0,0"/>
                         <TextBox Width="220" Style="{StaticResource ToolbarFilterTextBoxStyle}" VerticalContentAlignment="Center" Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="硬盘编号、序列号、品牌、登记人、柜内位置、备注">
+                                 ToolTip="硬盘编号、资产编号、序列号、品牌、登记人、柜内位置、备注">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
                             </TextBox.InputBindings>
@@ -98,6 +98,7 @@
                       MouseDoubleClick="DgMedia_MouseDoubleClick">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="120"/>
+                    <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="120"/>
                     <DataGridTextColumn Header="序列号" Binding="{Binding SerialNumber}" Width="160"/>
                     <DataGridTextColumn Header="硬盘类型" Binding="{Binding DiskType}" Width="110"/>
                     <DataGridTextColumn Header="品牌" Binding="{Binding Brand}" Width="110"/>

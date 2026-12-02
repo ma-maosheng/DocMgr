@@ -340,6 +340,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 Id = source.Id,
                 DiskCode = source.DiskCode,
                 SerialNumber = source.SerialNumber,
+                AssetNumber = source.AssetNumber,
                 DiskType = source.DiskType,
                 Brand = source.Brand,
                 Capacity = source.Capacity,

@@ -57,6 +57,7 @@ namespace DocMgr.Services.HardDiskMedia
                     existingApplication.ApplicationType,
                     existingApplication.InspectionResult),
                 DiskCode = existingApplication.Medium?.DiskCode ?? string.Empty,
+                AssetNumber = existingApplication.Medium?.AssetNumber ?? string.Empty,
                 SerialNumber = existingApplication.Medium?.SerialNumber ?? string.Empty,
                 CurrentLocation = existingApplication.CurrentLocation,
                 InspectionResult = HardDiskMediaReturnDomainValues.ResolveInspectionResultDisplay(

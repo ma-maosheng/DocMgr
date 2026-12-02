@@ -121,6 +121,17 @@ namespace DocMgr.Models.HardDiskMedia
                 ? string.Empty
                 : string.Join("、", Items.OrderBy(item => item.SortOrder).Select(item => item.DiskCode).Where(code => !string.IsNullOrWhiteSpace(code)));
 
+        /// <summary>明细资产编号，与硬盘清单同序；未补录显示为横线。</summary>
+        [NotMapped]
+        public string AssetNumbersSummary =>
+            Items == null || Items.Count == 0
+                ? string.Empty
+                : string.Join("、", Items.OrderBy(item => item.SortOrder).Select(item =>
+                {
+                    string assetNumber = item.Medium?.AssetNumber?.Trim() ?? string.Empty;
+                    return string.IsNullOrWhiteSpace(assetNumber) ? "—" : assetNumber;
+                }));
+
         [NotMapped]
         public int ItemCount => Items?.Count ?? 0;
 

@@ -112,7 +112,7 @@ namespace DocMgr.Services.SystemSettings
                 "可维护。项目编号一旦被业务单据引用，修改或删除需谨慎。"),
 
             [nameof(HardDiskMedium)] = new(
-                "资料室硬盘介质主档，含磁盘编号、序列号及当前状态。",
+                "资料室硬盘介质主档，含磁盘编号、序列号、资产编号及当前状态。",
                 "→ 关联 HardDiskLedgers、HardDiskRegisterLocks；← 被 HardDiskMediaApplications、HardDiskMediaTransactions、YearlyElectronicArchiveUnitMediumLinks 引用。",
                 "只读浏览。介质生命周期由硬盘管理模块维护，级联删除会影响台账与交易记录。"),
 

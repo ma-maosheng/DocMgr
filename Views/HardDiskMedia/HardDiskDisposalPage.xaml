@@ -33,7 +33,7 @@
                 <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="16,0,0,0"/>
                 <TextBox Width="180" Height="32" VerticalContentAlignment="Center"
                          Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="处置单号、申请人、离库原因/方式、硬盘编号/序列号"/>
+                         ToolTip="处置单号、申请人、离库原因/方式、硬盘编号/资产编号/序列号"/>
                 <Button Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
                 <Button Content="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
             </StackPanel>
@@ -103,7 +103,8 @@
                     <DataGridTextColumn Header="离库原因" Binding="{Binding DisposalReason}" Width="110"/>
                     <DataGridTextColumn Header="处置方式" Binding="{Binding DispositionMethod}" Width="100"/>
                     <DataGridTextColumn Header="硬盘数" Binding="{Binding ItemCount}" Width="70"/>
-                    <DataGridTextColumn Header="硬盘清单" Binding="{Binding DiskCodesSummary}" Width="220"/>
+                    <DataGridTextColumn Header="硬盘清单" Binding="{Binding DiskCodesSummary}" Width="180"/>
+                    <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumbersSummary, Mode=OneWay}" Width="160"/>
                     <DataGridTextColumn Header="业务状态" Binding="{Binding StatusDisplay}" Width="160" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
                     <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName}" Width="90"/>
                     <DataGridTextColumn Header="申请日期" Binding="{Binding ApplyTime, StringFormat=yyyy-MM-dd}" Width="110"/>

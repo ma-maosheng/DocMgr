@@ -146,17 +146,20 @@ namespace DocMgr.Services.YearlyArchive
                 return "未找到该硬盘的容量登记";
             }
 
+            string assetPrefix = string.IsNullOrWhiteSpace(medium.AssetNumber)
+                ? string.Empty
+                : $"资产编号：{medium.AssetNumber.Trim()}；";
             decimal totalMb = ElectronicMediaCapacitySupport.ParseCapacityTextToMb(medium.Capacity);
             if (totalMb <= 0)
             {
-                return "未登记容量";
+                return string.IsNullOrEmpty(assetPrefix) ? "未登记容量" : assetPrefix + "未登记容量";
             }
 
             List<YearlyElectronicArchiveUnitMediaItemLink> links = await _archiveFilingRepository
                 .GetElectronicArchiveUnitMediaItemLinksByMediumCodeAsync(code);
             decimal usedMb = links.Sum(link => link.DataSizeMb);
             decimal availableMb = Math.Max(0, totalMb - usedMb);
-            return $"可用容量 {FormatCapacityMbOrZero(availableMb)}（总容量 {ElectronicMediaCapacitySupport.FormatCapacityMb(totalMb)}，已占用 {FormatCapacityMbOrZero(usedMb)}）";
+            return $"{assetPrefix}可用容量 {FormatCapacityMbOrZero(availableMb)}（总容量 {ElectronicMediaCapacitySupport.FormatCapacityMb(totalMb)}，已占用 {FormatCapacityMbOrZero(usedMb)}）";
         }
 
         private static string FormatCapacityMbOrZero(decimal capacityMb) =>

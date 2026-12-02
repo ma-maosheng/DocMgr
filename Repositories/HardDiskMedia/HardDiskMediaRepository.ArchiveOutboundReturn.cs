@@ -136,6 +136,7 @@ public partial class HardDiskMediaRepository
                     MediumId = mediumId,
                     DiskCode = medium.DiskCode,
                     SerialNumber = medium.SerialNumber,
+                    AssetNumber = medium.AssetNumber,
                     Capacity = medium.Capacity,
                     InterfaceType = medium.InterfaceType,
                     BorrowedLocation = medium.Ledger.StorageLocation?.Trim() ?? string.Empty,

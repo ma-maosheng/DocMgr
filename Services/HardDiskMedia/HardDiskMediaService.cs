@@ -304,6 +304,7 @@ namespace DocMgr.Services.HardDiskMedia
                 ApplicantDept = source.ApplicantDept,
                 DiskCode = source.DiskCode,
                 SerialNumber = source.SerialNumber,
+                AssetNumber = source.AssetNumber,
                 Capacity = source.Capacity,
                 InterfaceType = source.InterfaceType,
                 BorrowedLocation = source.BorrowedLocation,
@@ -338,6 +339,7 @@ namespace DocMgr.Services.HardDiskMedia
                 ApplicantDept = application.ApplicantDept,
                 DiskCode = application.Medium.DiskCode,
                 SerialNumber = application.Medium.SerialNumber,
+                AssetNumber = application.Medium.AssetNumber,
                 Capacity = application.Medium.Capacity,
                 InterfaceType = application.Medium.InterfaceType,
                 BorrowedLocation = application.Medium.Ledger.StorageLocation,
@@ -368,6 +370,7 @@ namespace DocMgr.Services.HardDiskMedia
                 ApplicantDept = source.ApplicantDept,
                 DiskCode = source.DiskCode,
                 SerialNumber = source.SerialNumber,
+                AssetNumber = source.AssetNumber,
                 Capacity = source.Capacity,
                 InterfaceType = source.InterfaceType,
                 BorrowedLocation = source.BorrowedLocation,
@@ -595,6 +598,7 @@ namespace DocMgr.Services.HardDiskMedia
             {
                 medium.DiskCode = diskCode;
                 medium.SerialNumber = serialNumber;
+                medium.AssetNumber = medium.AssetNumber?.Trim() ?? string.Empty;
                 medium.DiskType = medium.DiskType.Trim();
                 medium.Brand = medium.Brand.Trim();
                 medium.Capacity = medium.Capacity.Trim();
@@ -649,6 +653,7 @@ namespace DocMgr.Services.HardDiskMedia
 
                 existing.DiskCode = diskCode;
                 existing.SerialNumber = serialNumber;
+                existing.AssetNumber = medium.AssetNumber?.Trim() ?? string.Empty;
                 existing.DiskType = medium.DiskType.Trim();
                 existing.Brand = medium.Brand.Trim();
                 existing.Capacity = medium.Capacity.Trim();
@@ -1133,6 +1138,11 @@ namespace DocMgr.Services.HardDiskMedia
         }
 
         /// <inheritdoc/>
+        public Task<IReadOnlyDictionary<int, string>> GetAssetNumbersByIdsAsync(IReadOnlyCollection<int> mediumIds)
+        {
+            return _hardDiskMediaRepository.GetAssetNumbersByIdsAsync(mediumIds);
+        }
+
         public Task<HardDiskMedium?> FindRegisteredMediumBySerialNumberAsync(int currentMediumId, string serialNumber)
         {
             if (string.IsNullOrWhiteSpace(serialNumber))

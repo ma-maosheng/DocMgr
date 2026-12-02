@@ -116,6 +116,11 @@ public interface IHardDiskMediaRepository
     /// </summary>
     Task<HardDiskMedium?> GetActiveMediumWithLedgerBySerialNumberAsync(int excludeMediumId, string serialNumber);
 
+    /// <summary>
+    /// 按介质主键读取资产编号。没有登记时值为空字符串。
+    /// </summary>
+    Task<IReadOnlyDictionary<int, string>> GetAssetNumbersByIdsAsync(IReadOnlyCollection<int> mediumIds);
+
     void AddApplication(HardDiskMediaApplication application);
 
     void AddMedium(HardDiskMedium medium);

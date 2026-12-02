@@ -1076,6 +1076,10 @@ namespace DocMgr.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AssetNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Brand")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -4150,6 +4154,9 @@ namespace DocMgr.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int?>("HardDiskMediumId")
+                        .HasColumnType("int");
+
                     b.Property<int>("InventoryLostCopyCount")
                         .HasColumnType("int");
 
@@ -4191,9 +4198,6 @@ namespace DocMgr.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
-
-                    b.Property<int?>("HardDiskMediumId")
-                        .HasColumnType("int");
 
                     b.Property<int?>("OpticalDiscMediumId")
                         .HasColumnType("int");
@@ -5435,11 +5439,11 @@ namespace DocMgr.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("RndDeptOpinion")
+                    b.Property<string>("Reason")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Reason")
+                    b.Property<string>("RndDeptOpinion")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -6197,6 +6201,9 @@ namespace DocMgr.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<int?>("HardDiskMediumId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ItemName")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -6207,9 +6214,6 @@ namespace DocMgr.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
-
-                    b.Property<int?>("HardDiskMediumId")
-                        .HasColumnType("int");
 
                     b.Property<string>("MediumCode")
                         .IsRequired()
@@ -6627,6 +6631,17 @@ namespace DocMgr.Data.Migrations
                     b.Navigation("ElectronicDetail");
                 });
 
+            modelBuilder.Entity("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMaterial", b =>
+                {
+                    b.HasOne("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMedia", "MediaEntry")
+                        .WithMany("Materials")
+                        .HasForeignKey("YearlyArchiveRegisterMediaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MediaEntry");
+                });
+
             modelBuilder.Entity("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMedia", b =>
                 {
                     b.HasOne("DocMgr.Models.NetworkTransfer.NetworkInboundRecord", "NetworkInboundRecord")
@@ -6649,17 +6664,6 @@ namespace DocMgr.Data.Migrations
                     b.Navigation("NetworkOutboundRecord");
 
                     b.Navigation("RegisterRecord");
-                });
-
-            modelBuilder.Entity("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMaterial", b =>
-                {
-                    b.HasOne("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMedia", "MediaEntry")
-                        .WithMany("Materials")
-                        .HasForeignKey("YearlyArchiveRegisterMediaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("MediaEntry");
                 });
 
             modelBuilder.Entity("DocMgr.Models.YearlyArchive.YearlyArchiveRegisterMediaItem", b =>

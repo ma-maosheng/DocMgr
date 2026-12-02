@@ -149,6 +149,11 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public string DiskCode =>
             _application.Medium?.DiskCode?.Trim() ?? string.Empty;
 
+        public string AssetNumber =>
+            string.IsNullOrWhiteSpace(_application.Medium?.AssetNumber)
+                ? string.Empty
+                : _application.Medium.AssetNumber.Trim();
+
         public string Reason => _application.Reason;
         public string CurrentLocation => _application.CurrentLocation;
         public string TargetLocation => _application.TargetLocation;
@@ -529,6 +534,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
             _application.Medium = refreshed.Medium;
             OnPropertyChanged(nameof(DiskCode));
+            OnPropertyChanged(nameof(AssetNumber));
         }
 
         private async Task ConfirmAsync()
@@ -992,6 +998,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             OnPropertyChanged(nameof(ApplicationStatus));
             OnPropertyChanged(nameof(ApplicationStatusDisplay));
             OnPropertyChanged(nameof(DiskCode));
+            OnPropertyChanged(nameof(AssetNumber));
             OnPropertyChanged(nameof(SignedAttachmentStatusText));
             OnPropertyChanged(nameof(IsApprovalEditable));
             OnPropertyChanged(nameof(IsHandoverEditable));

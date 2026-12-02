@@ -13,6 +13,14 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string DiskCode { get; init; } = string.Empty;
 
+        public string DiskType { get; init; } = string.Empty;
+
+        public string Capacity { get; init; } = string.Empty;
+
+        public string InterfaceType { get; init; } = string.Empty;
+
+        public string AssetNumber { get; init; } = string.Empty;
+
         /// <summary>实施年度与项目名称，形如 2026-基础测绘。多项以顿号连接。</summary>
         public string YearProjectText { get; init; } = "—";
 

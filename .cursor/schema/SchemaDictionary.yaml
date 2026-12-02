@@ -1,5 +1,5 @@
 version: 1
-generatedAt: 2026-11-16T03:15:08Z
+generatedAt: 2026-12-02T03:48:56Z
 tables:
   AerialPhoto:
     tableName: AerialPhotos
@@ -1263,6 +1263,12 @@ tables:
         aliases: []
       SerialNumber:
         chineseName: 序列号
+        description: ''
+        clrType: String
+        needsReview: false
+        aliases: []
+      AssetNumber:
+        chineseName: 资产编号
         description: ''
         clrType: String
         needsReview: false

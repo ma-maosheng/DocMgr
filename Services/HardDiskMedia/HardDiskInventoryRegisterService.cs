@@ -682,6 +682,7 @@ public sealed class HardDiskInventoryRegisterService : IHardDiskInventoryRegiste
                 {
                     SortOrder = item.SortOrder,
                     DiskCode = item.DiskCode,
+                    AssetNumber = item.Medium?.AssetNumber?.Trim() ?? string.Empty,
                     SerialNumber = item.SerialNumber,
                     BeforeMediaStatus = item.BeforeMediaStatus,
                     BeforeStorageLocation = item.BeforeStorageLocation,

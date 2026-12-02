@@ -25,7 +25,13 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private readonly IUserService _userService;
         private readonly HardDiskMediaApplication _sourceApplication;
         private readonly List<string> _instituteDepartmentNames = new();
+        private readonly List<HardDiskMediaOutboundMediumOption> _allMediumOptions = new();
         private bool _isInitialized;
+        private bool _isApplyingFilters;
+        private string _filterCapacity = HardDiskInStockSelectionFilter.AllText;
+        private string _filterDiskType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterInterfaceType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterAsset = HardDiskInStockSelectionFilter.AllText;
         private bool _isUpdatingMediumSelection;
         private string _applicationNo = string.Empty;
         private HardDiskMediaApplicantOption? _selectedApplicant;
@@ -71,6 +77,62 @@ namespace DocMgr.ViewModels.HardDiskMedia
             $"{ApplicationTypeGuidanceText} {MediumSelectionGuidanceText}";
 
         public ObservableCollection<HardDiskMediaOutboundMediumOption> MediumOptions { get; } = new();
+
+        public ObservableCollection<string> CapacityFilterOptions { get; } = new();
+
+        public ObservableCollection<string> DiskTypeFilterOptions { get; } = new();
+
+        public ObservableCollection<string> InterfaceTypeFilterOptions { get; } = new();
+
+        public IReadOnlyList<string> AssetFilterOptions => HardDiskInStockSelectionFilter.AssetFilterOptions;
+
+        public string FilterCapacity
+        {
+            get => _filterCapacity;
+            set
+            {
+                if (SetProperty(ref _filterCapacity, value))
+                {
+                    ApplyMediumFilter();
+                }
+            }
+        }
+
+        public string FilterDiskType
+        {
+            get => _filterDiskType;
+            set
+            {
+                if (SetProperty(ref _filterDiskType, value))
+                {
+                    ApplyMediumFilter();
+                }
+            }
+        }
+
+        public string FilterInterfaceType
+        {
+            get => _filterInterfaceType;
+            set
+            {
+                if (SetProperty(ref _filterInterfaceType, value))
+                {
+                    ApplyMediumFilter();
+                }
+            }
+        }
+
+        public string FilterAsset
+        {
+            get => _filterAsset;
+            set
+            {
+                if (SetProperty(ref _filterAsset, value))
+                {
+                    ApplyMediumFilter();
+                }
+            }
+        }
 
         public ObservableCollection<HardDiskMediaApplicantOption> ApplicantOptions { get; } = new();
 
@@ -373,11 +435,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 .Select(item => item.MediumId)
                 .ToHashSet();
 
-            foreach (var option in MediumOptions)
+            foreach (var option in _allMediumOptions)
             {
                 option.PropertyChanged -= OnMediumOptionPropertyChanged;
             }
 
+            _allMediumOptions.Clear();
             MediumOptions.Clear();
             foreach (var item in media
                          .Where(m => string.Equals(m.Ledger?.MediaStatus, HardDiskMedium.StatusInStockBlank, StringComparison.Ordinal))
@@ -399,6 +462,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     Id = item.Id,
                     DiskCode = item.DiskCode?.Trim() ?? string.Empty,
                     SerialNumber = item.SerialNumber?.Trim() ?? string.Empty,
+                    AssetNumber = item.AssetNumber?.Trim() ?? string.Empty,
                     DiskType = item.DiskType?.Trim() ?? string.Empty,
                     Brand = item.Brand?.Trim() ?? string.Empty,
                     Capacity = item.Capacity?.Trim() ?? string.Empty,
@@ -412,8 +476,11 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     SlotCode = slotCode
                 };
                 option.PropertyChanged += OnMediumOptionPropertyChanged;
-                MediumOptions.Add(option);
+                _allMediumOptions.Add(option);
             }
+
+            RebuildMediumFilterOptions();
+            ApplyMediumFilter();
 
             ApplicationTypeOptions.Clear();
             ApplicationTypeOptions.Add(HardDiskMediaApplication.TypeOutboundTemporary);
@@ -430,6 +497,58 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     ? _userContextService.CurrentUser?.Department ?? string.Empty
                     : _sourceApplication.ApplicantDept
             });
+        }
+
+        private void RebuildMediumFilterOptions()
+        {
+            _isApplyingFilters = true;
+            try
+            {
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    CapacityFilterOptions,
+                    _allMediumOptions.Select(item => item.Capacity),
+                    _filterCapacity,
+                    out _filterCapacity);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    DiskTypeFilterOptions,
+                    _allMediumOptions.Select(item => item.DiskType),
+                    _filterDiskType,
+                    out _filterDiskType);
+                HardDiskInStockSelectionFilter.FillDistinctOptions(
+                    InterfaceTypeFilterOptions,
+                    _allMediumOptions.Select(item => item.InterfaceType),
+                    _filterInterfaceType,
+                    out _filterInterfaceType);
+                OnPropertyChanged(nameof(FilterCapacity));
+                OnPropertyChanged(nameof(FilterDiskType));
+                OnPropertyChanged(nameof(FilterInterfaceType));
+            }
+            finally
+            {
+                _isApplyingFilters = false;
+            }
+        }
+
+        private void ApplyMediumFilter()
+        {
+            if (_isApplyingFilters)
+            {
+                return;
+            }
+
+            MediumOptions.Clear();
+            foreach (HardDiskMediaOutboundMediumOption option in _allMediumOptions)
+            {
+                bool matches = option.IsSelected
+                    || (HardDiskInStockSelectionFilter.MatchesOption(FilterCapacity, option.Capacity)
+                        && HardDiskInStockSelectionFilter.MatchesOption(FilterDiskType, option.DiskType)
+                        && HardDiskInStockSelectionFilter.MatchesOption(FilterInterfaceType, option.InterfaceType)
+                        && HardDiskInStockSelectionFilter.MatchesAsset(FilterAsset, option.AssetNumber));
+                if (matches)
+                {
+                    MediumOptions.Add(option);
+                }
+            }
         }
 
         private async Task LoadApplicationAsync()

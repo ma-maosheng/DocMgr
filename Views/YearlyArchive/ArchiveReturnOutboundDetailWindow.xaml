@@ -53,6 +53,7 @@
                         <DataGridTextColumn Header="份数" Binding="{Binding CopyCount}" Width="50"/>
                         <DataGridTextColumn Header="密级" Binding="{Binding ConfidentialLevel}" Width="56"/>
                         <DataGridTextColumn Header="库内空盘" Binding="{Binding RequisitionedDiskCode}" Width="80"/>
+                        <DataGridTextColumn Header="资产编号" Binding="{Binding RequisitionedDiskAssetNumber}" Width="90"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>

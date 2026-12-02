@@ -64,6 +64,8 @@
                                 <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,6">
                                     <TextBlock Text="介质编号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
                                     <TextBlock Text="{Binding DiskCode}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="资产编号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="{Binding AssetNumber}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,6">
                                     <TextBlock Text="目标去向：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>

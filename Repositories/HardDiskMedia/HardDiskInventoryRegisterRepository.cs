@@ -40,6 +40,7 @@ public sealed class HardDiskInventoryRegisterRepository : IHardDiskInventoryRegi
         IQueryable<HardDiskInventoryRegisterRecord> query = _dbContext.HardDiskInventoryRegisterRecords
             .AsNoTracking()
             .Include(item => item.Items)
+                .ThenInclude(detail => detail.Medium)
             .AsQueryable();
 
         if (status.HasValue)
@@ -61,7 +62,9 @@ public sealed class HardDiskInventoryRegisterRepository : IHardDiskInventoryRegi
                 || item.ApplicantName.Contains(trimmed)
                 || item.RegisterKind.Contains(trimmed)
                 || item.Reason.Contains(trimmed)
-                || item.Items.Any(detail => detail.DiskCode.Contains(trimmed) || detail.SerialNumber.Contains(trimmed)));
+                || item.Items.Any(detail => detail.DiskCode.Contains(trimmed)
+                    || detail.SerialNumber.Contains(trimmed)
+                    || (detail.Medium != null && detail.Medium.AssetNumber.Contains(trimmed))));
         }
 
         return await query

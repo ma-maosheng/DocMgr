@@ -57,7 +57,14 @@ namespace DocMgr.ViewModels.Cabinets
             _baseDetailForeground = visual.DetailForeground;
             IsYearlyArchiveDisplay = descriptor.IsYearlyArchiveDisplay;
             IsOpticalDiscMedia = descriptor.IsOpticalDiscMedia;
+            HasAssetNumber = !descriptor.IsOpticalDiscMedia && descriptor.HasAssetNumber;
             DiskCodeText = string.IsNullOrWhiteSpace(descriptor.DiskCode) ? "未编号" : descriptor.DiskCode;
+            CompactHeaderLeadText = descriptor.IsOpticalDiscMedia || !descriptor.IsYearlyArchiveDisplay
+                ? string.Empty
+                : "硬盘 ";
+            CompactHeaderTailText = descriptor.IsOpticalDiscMedia || descriptor.IsYearlyArchiveDisplay || string.IsNullOrWhiteSpace(descriptor.CapacityText)
+                ? string.Empty
+                : $" {descriptor.CapacityText.Trim()}";
             CapacityText = string.IsNullOrWhiteSpace(descriptor.CapacityText) ? "容量未登记" : descriptor.CapacityText;
             StatusText = string.IsNullOrWhiteSpace(descriptor.StatusText) ? "状态未登记" : descriptor.StatusText;
             CurrentLocationText = string.IsNullOrWhiteSpace(descriptor.CurrentLocationText) ? "位置未登记" : descriptor.CurrentLocationText.Trim();
@@ -139,6 +146,7 @@ namespace DocMgr.ViewModels.Cabinets
             OnPropertyChanged(nameof(StatusBadgeBackground));
             OnPropertyChanged(nameof(StatusBadgeForeground));
             OnPropertyChanged(nameof(TitleForeground));
+            OnPropertyChanged(nameof(DiskCodeForeground));
             OnPropertyChanged(nameof(DetailForeground));
         }
 
@@ -146,7 +154,27 @@ namespace DocMgr.ViewModels.Cabinets
 
         public bool IsOpticalDiscMedia { get; }
 
+        /// <summary>硬盘已登记资产编号。</summary>
+        public bool HasAssetNumber { get; }
+
         public string DiskCodeText { get; } = string.Empty;
+
+        /// <summary>
+        /// 硬盘编号颜色：有资产编号为黑色，未填写为黄色。光盘仍随标题色。
+        /// </summary>
+        public string DiskCodeForeground => IsOpticalDiscMedia
+            ? TitleForeground
+            : HasAssetNumber ? AssetDiskCodeForeground : NonAssetDiskCodeForeground;
+
+        /// <summary>待归还条目标题里、硬盘编号之前的文字。</summary>
+        public string CompactHeaderLeadText { get; } = string.Empty;
+
+        /// <summary>待归还条目标题里、硬盘编号之后的文字。</summary>
+        public string CompactHeaderTailText { get; } = string.Empty;
+
+        public Visibility HardDiskCodeHeaderVisibility => IsOpticalDiscMedia ? Visibility.Collapsed : Visibility.Visible;
+
+        public Visibility OpticalCompactHeaderVisibility => IsOpticalDiscMedia ? Visibility.Visible : Visibility.Collapsed;
 
         public string CapacityText { get; } = string.Empty;
 
@@ -397,6 +425,10 @@ namespace DocMgr.ViewModels.Cabinets
         public string StatusBadgeForeground => IsSelected ? "#1D4ED8" : _baseStatusBadgeForeground;
 
         public string TitleForeground => IsSelected ? "#1E3A8A" : _baseTitleForeground;
+
+        private const string AssetDiskCodeForeground = "#111827";
+
+        private const string NonAssetDiskCodeForeground = "#CA8A04";
 
         public string DetailForeground => IsSelected ? "#1D4ED8" : _baseDetailForeground;
 

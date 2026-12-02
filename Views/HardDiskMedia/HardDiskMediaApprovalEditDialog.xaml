@@ -63,6 +63,8 @@
                     <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
                         <TextBlock Text="介质编号" Foreground="#666666" Margin="0,0,0,4"/>
                         <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding DiskCode, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB" FontWeight="SemiBold"/>
+                        <TextBlock Text="资产编号" Foreground="#666666" Margin="0,8,0,4"/>
+                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding AssetNumber, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
                     </StackPanel>
 
                     <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">

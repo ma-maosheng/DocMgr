@@ -89,7 +89,7 @@
                               Margin="0,0,16,0"/>
                     <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="0,0,0,0"/>
                     <TextBox Width="200" Style="{StaticResource ToolbarFilterTextBoxStyle}" VerticalContentAlignment="Center" Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"
-                             ToolTip="申请单号、申请人、目标单位、硬盘编号/序列号、相关批次/资料">
+                             ToolTip="申请单号、申请人、目标单位、硬盘编号/资产编号/序列号、相关批次/资料">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
                         </TextBox.InputBindings>
@@ -144,6 +144,7 @@
                                   MouseDoubleClick="DgCandidates_MouseDoubleClick">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="90"/>
+                                <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="100"/>
                                 <DataGridTextColumn Header="借出类型" Binding="{Binding BorrowType}" Width="80"/>
                                 <DataGridTextColumn Header="借出人" Binding="{Binding ApplicantName}" Width="70"/>
                                 <DataGridTextColumn Header="来源单号" Binding="{Binding SourceApplicationNo}" Width="*"/>
@@ -188,6 +189,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="登记单号" Binding="{Binding ApplicationNo}" Width="140"/>
                                 <DataGridTextColumn Header="硬盘编号" Binding="{Binding Medium.DiskCode}" Width="90"/>
+                                <DataGridTextColumn Header="资产编号" Binding="{Binding Medium.AssetNumber}" Width="100"/>
                                 <DataGridTextColumn Header="归还人" Binding="{Binding ApplicantName}" Width="70"/>
                                 <DataGridTextColumn Header="登记类型" Binding="{Binding ReturnRegistrationKindText}" Width="80"/>
                                 <DataGridTextColumn Header="业务状态" Binding="{Binding ReturnRegistrationStageText}" Width="*" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>

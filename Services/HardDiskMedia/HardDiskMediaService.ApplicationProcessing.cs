@@ -562,6 +562,7 @@ namespace DocMgr.Services.HardDiskMedia
                 ApplicationStatus = existingApplication.StatusStr,
                 IsCompleted = isCompleted,
                 DiskCode = existingApplication.Medium.DiskCode,
+                AssetNumber = existingApplication.Medium.AssetNumber,
                 SerialNumber = existingApplication.Medium.SerialNumber,
                 DiskType = existingApplication.Medium.DiskType,
                 DeviceSummary = $"{existingApplication.Medium.Brand} / {existingApplication.Medium.Capacity} / {existingApplication.Medium.InterfaceType}",

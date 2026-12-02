@@ -62,6 +62,16 @@ namespace DocMgr.ViewModels.NetworkTransfer
 
         public string DiskCode => Item.DiskCode;
 
+        /// <summary>资产编号，从介质主档带出。</summary>
+        public string AssetNumber { get; private set; } = string.Empty;
+
+        /// <summary>写入资产编号展示。</summary>
+        public void SetAssetNumber(string? assetNumber)
+        {
+            AssetNumber = assetNumber?.Trim() ?? string.Empty;
+            OnPropertyChanged(nameof(AssetNumber));
+        }
+
         public ObservableCollection<HardDiskMediaReturnTargetLocationOption> SlotLocationOptions { get; } = new();
 
         public HardDiskMediaReturnTargetLocationOption? SelectedSlotLocationOption

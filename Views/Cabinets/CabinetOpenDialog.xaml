@@ -1113,7 +1113,7 @@
                                                                                                TextWrapping="Wrap"
                                                                                                Style="{StaticResource SnapFs11}"
                                                                                                FontWeight="SemiBold"
-                                                                                               Foreground="{Binding TitleForeground}"/>
+                                                                                               Foreground="{Binding DiskCodeForeground}"/>
 
                                                                                     <TextBlock Grid.Row="2"
                                                                                                Margin="0,2,0,0"
@@ -1193,7 +1193,7 @@
                                                                                                TextWrapping="Wrap"
                                                                                                Style="{StaticResource SnapFs11}"
                                                                                                FontWeight="SemiBold"
-                                                                                               Foreground="{Binding TitleForeground}"
+                                                                                               Foreground="{Binding DiskCodeForeground}"
                                                                                                Visibility="{Binding YearlyHardDiskCodeVisibility}"/>
 
                                                                                     <TextBlock Margin="0,4,0,0"
@@ -1391,10 +1391,22 @@
                                                                                     </ContextMenu>
                                                                                 </Border.ContextMenu>
                                                                                 <StackPanel>
+                                                                                    <TextBlock Style="{StaticResource SnapFs10}"
+                                                                                               FontWeight="SemiBold"
+                                                                                               TextWrapping="Wrap"
+                                                                                               Visibility="{Binding HardDiskCodeHeaderVisibility}">
+                                                                                        <Run Text="{Binding CompactHeaderLeadText, Mode=OneWay}"
+                                                                                             Foreground="{Binding TitleForeground, Mode=OneWay}"/>
+                                                                                        <Run Text="{Binding DiskCodeText, Mode=OneWay}"
+                                                                                             Foreground="{Binding DiskCodeForeground, Mode=OneWay}"/>
+                                                                                        <Run Text="{Binding CompactHeaderTailText, Mode=OneWay}"
+                                                                                             Foreground="{Binding TitleForeground, Mode=OneWay}"/>
+                                                                                    </TextBlock>
                                                                                     <TextBlock Text="{Binding CompactHeaderText}"
                                                                                                Style="{StaticResource SnapFs10}"
                                                                                                FontWeight="SemiBold"
-                                                                                               Foreground="{Binding TitleForeground}"/>
+                                                                                               Foreground="{Binding TitleForeground}"
+                                                                                               Visibility="{Binding OpticalCompactHeaderVisibility}"/>
                                                                                     <TextBlock Margin="0,2,0,0"
                                                                                                Style="{StaticResource SnapFs9}"
                                                                                                TextWrapping="Wrap">

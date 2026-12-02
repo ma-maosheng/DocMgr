@@ -654,6 +654,7 @@ public sealed class HardDiskDisposalService : IHardDiskDisposalService
                 {
                     SortOrder = item.SortOrder,
                     DiskCode = item.DiskCode,
+                    AssetNumber = item.Medium?.AssetNumber?.Trim() ?? string.Empty,
                     SerialNumber = item.SerialNumber,
                     BeforeMediaStatus = item.BeforeMediaStatus,
                     BeforeMediaNature = item.BeforeMediaNature,

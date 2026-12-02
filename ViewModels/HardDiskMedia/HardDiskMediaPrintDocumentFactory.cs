@@ -338,7 +338,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private static string CreateMediumSummary(HardDiskMediaPrintData data)
         {
-            return $"介质编号:{data.DiskCode} \n序列号:{data.SerialNumber} \n介质类型:{data.DiskType} \n登记方式:{HardDiskMediumRegistrationMethodDisplay.Format(data.RegistrationMethod)} \n品牌、容量、接口:{data.DeviceSummary}";
+            return $"介质编号:{data.DiskCode} \n资产编号:{EmptyAsPlaceholder(data.AssetNumber)} \n序列号:{data.SerialNumber} \n介质类型:{data.DiskType} \n登记方式:{HardDiskMediumRegistrationMethodDisplay.Format(data.RegistrationMethod)} \n品牌、容量、接口:{data.DeviceSummary}";
         }
 
         private static TableRow CreateSingleRow(string label, string content, double minHeight)

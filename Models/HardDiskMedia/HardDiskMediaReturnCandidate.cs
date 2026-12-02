@@ -52,6 +52,9 @@ namespace DocMgr.Models.HardDiskMedia
         /// </summary>
         public string SerialNumber { get; init; } = string.Empty;
 
+        /// <summary>资产编号，来自介质主档。</summary>
+        public string AssetNumber { get; init; } = string.Empty;
+
         /// <summary>
         /// 容量。
         /// </summary>

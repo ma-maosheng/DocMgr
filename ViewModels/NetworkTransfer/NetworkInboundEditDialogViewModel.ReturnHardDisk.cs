@@ -139,9 +139,14 @@ public sealed partial class NetworkInboundEditDialogViewModel
             return;
         }
 
-        foreach (NetworkInboundReturnHardDiskItem item in (_record.ReturnHardDiskItems ?? [])
-                     .OrderBy(row => row.SortOrder)
-                     .ThenBy(row => row.Id))
+        List<NetworkInboundReturnHardDiskItem> items = (_record.ReturnHardDiskItems ?? [])
+            .OrderBy(row => row.SortOrder)
+            .ThenBy(row => row.Id)
+            .ToList();
+        IReadOnlyDictionary<int, string> assetNumbers = await _hardDiskMediaService.GetAssetNumbersByIdsAsync(
+            items.Select(item => item.MediumId).ToList());
+
+        foreach (NetworkInboundReturnHardDiskItem item in items)
         {
             var row = new NetworkInboundReturnHardDiskApprovalRowViewModel(
                 CloneReturnHardDiskItem(item),
@@ -150,6 +155,11 @@ public sealed partial class NetworkInboundEditDialogViewModel
                 _dialogService,
                 CanEditReturnHardDiskSlots,
                 CollectReservedReturnHardDiskSlots);
+            if (assetNumbers.TryGetValue(item.MediumId, out string? assetNumber))
+            {
+                row.SetAssetNumber(assetNumber);
+            }
+
             ReturnHardDiskApprovalRows.Add(row);
             await row.LoadSlotLocationOptionsAsync(autoSelectRecommended);
         }

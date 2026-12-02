@@ -19,6 +19,8 @@ namespace DocMgr.Models.HardDiskMedia
 
         public string SerialNumber { get; init; } = string.Empty;
 
+        public string AssetNumber { get; init; } = string.Empty;
+
         public string Capacity { get; init; } = string.Empty;
 
         public string InterfaceType { get; init; } = string.Empty;

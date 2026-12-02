@@ -136,6 +136,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 if (SetProperty(ref _selectedMedium, value))
                 {
                     OnPropertyChanged(nameof(SelectedDiskCodeText));
+                    OnPropertyChanged(nameof(SelectedAssetNumberText));
                     OnPropertyChanged(nameof(SelectedSerialNumberText));
                     OnPropertyChanged(nameof(SelectedDiskTypeText));
                     OnPropertyChanged(nameof(SelectedBrandText));
@@ -164,6 +165,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         // 初始登记信息（HardDiskMedium）
         public string SelectedDiskCodeText => EmptyAsPlaceholder(SelectedMedium?.DiskCode);
+        public string SelectedAssetNumberText => EmptyAsPlaceholder(SelectedMedium?.AssetNumber);
         public string SelectedSerialNumberText => EmptyAsPlaceholder(SelectedMedium?.SerialNumber);
         public string SelectedDiskTypeText => EmptyAsPlaceholder(SelectedMedium?.DiskType);
         public string SelectedBrandText => EmptyAsPlaceholder(SelectedMedium?.Brand);

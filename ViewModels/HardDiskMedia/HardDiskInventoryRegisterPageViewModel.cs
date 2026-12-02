@@ -423,6 +423,8 @@ namespace DocMgr.ViewModels.HardDiskMedia
     {
         public string DiskCode { get; init; } = string.Empty;
 
+        public string AssetNumber { get; init; } = string.Empty;
+
         public string SerialNumber { get; init; } = string.Empty;
 
         public string BeforeMediaStatus { get; init; } = string.Empty;
@@ -441,6 +443,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             return new HardDiskInventoryRegisterDetailRow
             {
                 DiskCode = item.DiskCode?.Trim() ?? string.Empty,
+                AssetNumber = item.Medium?.AssetNumber?.Trim() ?? string.Empty,
                 SerialNumber = item.SerialNumber?.Trim() ?? string.Empty,
                 BeforeMediaStatus = item.BeforeMediaStatus?.Trim() ?? string.Empty,
                 BeforeStorageLocation = item.BeforeStorageLocation?.Trim() ?? string.Empty,

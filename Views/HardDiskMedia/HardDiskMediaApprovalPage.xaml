@@ -148,6 +148,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="申请单编号" Binding="{Binding ApplicationNo}" Width="150"/>
                         <DataGridTextColumn Header="介质编号" Binding="{Binding Medium.DiskCode}" Width="110"/>
+                        <DataGridTextColumn Header="资产编号" Binding="{Binding Medium.AssetNumber}" Width="110"/>
                         <DataGridTextColumn Header="申请类型" Binding="{Binding ApplicationType}" Width="140"/>
                         <DataGridTextColumn Header="业务状态" Binding="{Binding StatusStr}" Width="120" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
                         <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName}" Width="90"/>

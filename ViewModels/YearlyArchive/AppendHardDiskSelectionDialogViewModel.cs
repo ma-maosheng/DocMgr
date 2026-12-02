@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DocMgr.ViewModels.Base;
+using DocMgr.ViewModels.HardDiskMedia;
 
 namespace DocMgr.ViewModels.YearlyArchive
 {
@@ -17,6 +18,10 @@ namespace DocMgr.ViewModels.YearlyArchive
         private bool _sameProjectOnly;
         private bool _sameYearOnly;
         private string _keyword = string.Empty;
+        private string _filterCapacity = HardDiskInStockSelectionFilter.AllText;
+        private string _filterDiskType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterInterfaceType = HardDiskInStockSelectionFilter.AllText;
+        private string _filterAsset = HardDiskInStockSelectionFilter.AllText;
         private AppendHardDiskPickerRow? _selectedRow;
 
         public AppendHardDiskSelectionDialogViewModel(
@@ -31,12 +36,23 @@ namespace DocMgr.ViewModels.YearlyArchive
             _sameProjectOnly = sameProjectOnly;
             _sameYearOnly = sameYearOnly;
             VisibleRows = new ObservableCollection<AppendHardDiskPickerRow>();
+            HardDiskInStockSelectionFilter.FillDistinctOptions(CapacityFilterOptions, _rows.Select(row => row.Capacity), null, out _filterCapacity);
+            HardDiskInStockSelectionFilter.FillDistinctOptions(DiskTypeFilterOptions, _rows.Select(row => row.DiskType), null, out _filterDiskType);
+            HardDiskInStockSelectionFilter.FillDistinctOptions(InterfaceTypeFilterOptions, _rows.Select(row => row.InterfaceType), null, out _filterInterfaceType);
             ConfirmCommand = new RelayCommand(_ => Confirm());
             CancelCommand = new RelayCommand(_ => RequestClose?.Invoke(false));
             ApplyFilter(selectedUnitId);
         }
 
         public ObservableCollection<AppendHardDiskPickerRow> VisibleRows { get; }
+
+        public ObservableCollection<string> CapacityFilterOptions { get; } = new();
+
+        public ObservableCollection<string> DiskTypeFilterOptions { get; } = new();
+
+        public ObservableCollection<string> InterfaceTypeFilterOptions { get; } = new();
+
+        public IReadOnlyList<string> AssetFilterOptions => HardDiskInStockSelectionFilter.AssetFilterOptions;
 
         public bool SameProjectOnly
         {
@@ -68,6 +84,54 @@ namespace DocMgr.ViewModels.YearlyArchive
             set
             {
                 if (SetProperty(ref _keyword, value))
+                {
+                    ApplyFilter(SelectedRow?.UnitId);
+                }
+            }
+        }
+
+        public string FilterCapacity
+        {
+            get => _filterCapacity;
+            set
+            {
+                if (SetProperty(ref _filterCapacity, value))
+                {
+                    ApplyFilter(SelectedRow?.UnitId);
+                }
+            }
+        }
+
+        public string FilterDiskType
+        {
+            get => _filterDiskType;
+            set
+            {
+                if (SetProperty(ref _filterDiskType, value))
+                {
+                    ApplyFilter(SelectedRow?.UnitId);
+                }
+            }
+        }
+
+        public string FilterInterfaceType
+        {
+            get => _filterInterfaceType;
+            set
+            {
+                if (SetProperty(ref _filterInterfaceType, value))
+                {
+                    ApplyFilter(SelectedRow?.UnitId);
+                }
+            }
+        }
+
+        public string FilterAsset
+        {
+            get => _filterAsset;
+            set
+            {
+                if (SetProperty(ref _filterAsset, value))
                 {
                     ApplyFilter(SelectedRow?.UnitId);
                 }
@@ -148,7 +212,10 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return false;
             }
 
-            return true;
+            return HardDiskInStockSelectionFilter.MatchesOption(FilterCapacity, row.Capacity)
+                && HardDiskInStockSelectionFilter.MatchesOption(FilterDiskType, row.DiskType)
+                && HardDiskInStockSelectionFilter.MatchesOption(FilterInterfaceType, row.InterfaceType)
+                && HardDiskInStockSelectionFilter.MatchesAsset(FilterAsset, row.AssetNumber);
         }
 
         private static bool MatchesKeyword(AppendHardDiskPickerRow row, string keyword)

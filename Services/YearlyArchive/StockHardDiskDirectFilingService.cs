@@ -571,6 +571,14 @@ namespace DocMgr.Services.YearlyArchive
                         $"序列号已对应库内硬盘 [{existing.DiskCode}]，请使用该编号，不要另编 [{request.DiskCode.Trim()}]。");
                 }
 
+                string assetNumber = request.AssetNumber?.Trim() ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(assetNumber)
+                    && string.IsNullOrWhiteSpace(existing.AssetNumber))
+                {
+                    existing.AssetNumber = assetNumber;
+                    await _hardDiskMediaService.SaveMediumAsync(existing, currentUser);
+                }
+
                 return existing;
             }
 
@@ -578,6 +586,7 @@ namespace DocMgr.Services.YearlyArchive
             {
                 DiskCode = request.DiskCode.Trim(),
                 SerialNumber = request.SerialNumber.Trim(),
+                AssetNumber = request.AssetNumber?.Trim() ?? string.Empty,
                 DiskType = request.DiskType.Trim(),
                 Brand = request.Brand.Trim(),
                 Capacity = request.Capacity?.Trim() ?? string.Empty,

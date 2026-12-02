@@ -25,6 +25,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private string _diskCode = string.Empty;
         private string _serialNumber = string.Empty;
+        private string _assetNumber = string.Empty;
         private string _diskType = string.Empty;
         private string _brand = string.Empty;
         private string _capacityValue = string.Empty;
@@ -109,6 +110,13 @@ namespace DocMgr.ViewModels.HardDiskMedia
         {
             get => _serialNumber;
             set => SetProperty(ref _serialNumber, value);
+        }
+
+        /// <summary>资产编号，可空。</summary>
+        public string AssetNumber
+        {
+            get => _assetNumber;
+            set => SetProperty(ref _assetNumber, value);
         }
 
         public string DiskType
@@ -408,6 +416,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
             DiskCode = _sourceMedium.DiskCode;
             SerialNumber = _sourceMedium.SerialNumber;
+            AssetNumber = _sourceMedium.AssetNumber;
             DiskType = !string.IsNullOrWhiteSpace(_sourceMedium.DiskType) ? _sourceMedium.DiskType : DiskTypeOptions.FirstOrDefault() ?? string.Empty;
             Brand = _sourceMedium.Brand;
             ElectronicMediaCapacitySupport.TrySplitCapacityText(_sourceMedium.Capacity, out var capacityValue, out var capacityUnit);
@@ -464,6 +473,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                     Id = _sourceMedium.Id,
                     DiskCode = DiskCode.Trim(),
                     SerialNumber = SerialNumber.Trim(),
+                    AssetNumber = AssetNumber.Trim(),
                     DiskType = DiskType.Trim(),
                     Brand = Brand.Trim(),
                     Capacity = capacityText,
@@ -688,6 +698,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             _sourceMedium.Id = medium.Id;
             _sourceMedium.DiskCode = medium.DiskCode;
             _sourceMedium.SerialNumber = medium.SerialNumber;
+            _sourceMedium.AssetNumber = medium.AssetNumber;
             _sourceMedium.DiskType = medium.DiskType;
             _sourceMedium.Brand = medium.Brand;
             _sourceMedium.Capacity = medium.Capacity;

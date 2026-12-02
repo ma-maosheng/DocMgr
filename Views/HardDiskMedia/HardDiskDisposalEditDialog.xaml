@@ -169,7 +169,7 @@
                                      Padding="8,0"
                                      VerticalContentAlignment="Center"
                                      Text="{Binding FilterKeyword, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="硬盘编号、序列号、品牌、当前档口"/>
+                                     ToolTip="硬盘编号、资产编号、序列号、品牌、当前档口"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,12,6">
                             <TextBlock Text="接口：" Style="{StaticResource DisposalFilterLabelStyle}"/>
@@ -186,6 +186,22 @@
                                       VerticalContentAlignment="Center"
                                       ItemsSource="{Binding CapacityFilterOptions}"
                                       SelectedItem="{Binding FilterCapacity}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,6">
+                            <TextBlock Text="类型：" Style="{StaticResource DisposalFilterLabelStyle}"/>
+                            <ComboBox Width="96"
+                                      Height="{StaticResource DialogFormControlHeight}"
+                                      VerticalContentAlignment="Center"
+                                      ItemsSource="{Binding DiskTypeFilterOptions}"
+                                      SelectedItem="{Binding FilterDiskType}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,6">
+                            <TextBlock Text="是否资产：" Style="{StaticResource DisposalFilterLabelStyle}"/>
+                            <ComboBox Width="72"
+                                      Height="{StaticResource DialogFormControlHeight}"
+                                      VerticalContentAlignment="Center"
+                                      ItemsSource="{Binding AssetFilterOptions}"
+                                      SelectedItem="{Binding FilterAsset}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,12,6">
                             <TextBlock Text="出厂日期：" Style="{StaticResource DisposalFilterLabelStyle}"/>
@@ -274,6 +290,7 @@
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="36"/>
                             <DataGridTextColumn Header="编号" Binding="{Binding DiskCode}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="100" IsReadOnly="True"/>
                             <DataGridTextColumn Header="容量" Binding="{Binding Capacity}" Width="70" IsReadOnly="True"/>
                             <DataGridTextColumn Header="接口" Binding="{Binding InterfaceType}" Width="70" IsReadOnly="True"/>
                             <DataGridTextColumn Header="出厂日期" Binding="{Binding FactoryDateText}" Width="90" IsReadOnly="True"/>
@@ -297,6 +314,7 @@
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="36"/>
                             <DataGridTextColumn Header="序号" Binding="{Binding SortOrder}" Width="40" IsReadOnly="True"/>
                             <DataGridTextColumn Header="编号" Binding="{Binding DiskCode}" Width="70" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="容量" Binding="{Binding Capacity}" Width="50" IsReadOnly="True"/>
                             <DataGridTextColumn Header="接口" Binding="{Binding InterfaceType}" Width="50" IsReadOnly="True"/>
                             <DataGridTextColumn Header="出厂日期" Binding="{Binding FactoryDateText}" Width="75" IsReadOnly="True"/>

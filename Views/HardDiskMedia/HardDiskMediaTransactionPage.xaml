@@ -57,7 +57,7 @@
                                  Style="{StaticResource ToolbarFilterTextBoxStyle}"
                                  VerticalContentAlignment="Center"
                                  Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="硬盘编号/序列号、申请单号、经办人、相关单位、批次/资料标题、流水说明">
+                                 ToolTip="硬盘编号/资产编号/序列号、申请单号、经办人、相关单位、批次/资料标题、流水说明">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
                             </TextBox.InputBindings>
@@ -124,6 +124,7 @@
                               SelectedItem="{Binding SelectedMedium}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="110"/>
+                            <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="110"/>
                             <DataGridTextColumn Header="当前存放位置" Binding="{Binding Ledger.StorageLocation}" Width="180"/>
                             <DataGridTextColumn Header="持有人/保管单位" Binding="{Binding Ledger.HolderOrOrganization}" Width="160"/>
                             <DataGridTextColumn Header="是否要求归还" Binding="{Binding Ledger.NeedReturn}" Width="100"/>
@@ -162,6 +163,7 @@
                             <TextBlock Text="初始登记信息" FontSize="16" FontWeight="SemiBold" Foreground="#1F2937"/>
 
                             <TextBlock Margin="0,12,0,0" Text="{Binding SelectedDiskCodeText, StringFormat=硬盘编号：{0}}" Foreground="#374151"/>
+                            <TextBlock Margin="0,6,0,0" Text="{Binding SelectedAssetNumberText, StringFormat=资产编号：{0}}" Foreground="#374151"/>
                             <TextBlock Margin="0,6,0,0" Text="{Binding SelectedSerialNumberText, StringFormat=序列号：{0}}" Foreground="#374151"/>
                             <TextBlock Margin="0,6,0,0" Text="{Binding SelectedDiskTypeText, StringFormat=硬盘类型：{0}}" Foreground="#374151"/>
                             <TextBlock Margin="0,6,0,0" Text="{Binding SelectedBrandText, StringFormat=品牌：{0}}" Foreground="#374151"/>

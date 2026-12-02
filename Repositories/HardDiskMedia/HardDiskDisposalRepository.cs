@@ -32,6 +32,7 @@ public sealed class HardDiskDisposalRepository : IHardDiskDisposalRepository
         IQueryable<HardDiskDisposalRecord> query = _dbContext.HardDiskDisposalRecords
             .AsNoTracking()
             .Include(item => item.Items)
+                .ThenInclude(detail => detail.Medium)
             .AsQueryable();
 
         if (status.HasValue)
@@ -53,7 +54,9 @@ public sealed class HardDiskDisposalRepository : IHardDiskDisposalRepository
                 || item.ApplicantName.Contains(trimmed)
                 || item.DisposalReason.Contains(trimmed)
                 || item.DispositionMethod.Contains(trimmed)
-                || item.Items.Any(detail => detail.DiskCode.Contains(trimmed) || detail.SerialNumber.Contains(trimmed)));
+                || item.Items.Any(detail => detail.DiskCode.Contains(trimmed)
+                    || detail.SerialNumber.Contains(trimmed)
+                    || (detail.Medium != null && detail.Medium.AssetNumber.Contains(trimmed))));
         }
 
         return await query
@@ -67,6 +70,7 @@ public sealed class HardDiskDisposalRepository : IHardDiskDisposalRepository
         return _dbContext.HardDiskDisposalRecords
             .AsNoTracking()
             .Include(item => item.Items)
+                .ThenInclude(detail => detail.Medium)
             .FirstOrDefaultAsync(item => item.Id == recordId);
     }
 

@@ -36,6 +36,11 @@ namespace DocMgr.Models.HardDiskMedia
         public string DiskCode { get; init; } = string.Empty;
 
         /// <summary>
+        /// 资产编号。
+        /// </summary>
+        public string AssetNumber { get; init; } = string.Empty;
+
+        /// <summary>
         /// 序列号。
         /// </summary>
         public string SerialNumber { get; init; } = string.Empty;

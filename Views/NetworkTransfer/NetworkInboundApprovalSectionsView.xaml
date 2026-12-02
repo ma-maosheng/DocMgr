@@ -90,6 +90,7 @@
                                   AlternatingRowBackground="#F8FAFC" RowHeight="36">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode, Mode=OneWay}" Width="110" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber, Mode=OneWay}" Width="110" IsReadOnly="True"/>
                                 <DataGridTemplateColumn Header="空白硬盘归位档口" Width="*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>

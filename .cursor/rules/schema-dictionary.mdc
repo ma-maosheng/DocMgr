@@ -13,7 +13,7 @@ alwaysApply: true
 4. 同步命令：`dotnet run --project tools/SchemaDictionarySync`
 5. **勿直接改本 mdc 文件**；请改 `.cursor/schema/SchemaDictionary.yaml`，或在「高级数据管理」保存显示名后再重置 DB。
 
-> 生成时间（UTC）：2026-11-16T03:15:08Z
+> 生成时间（UTC）：2026-12-02T03:48:56Z
 
 ## 表索引
 
@@ -538,6 +538,7 @@ alwaysApply: true
 | ID | `Id` | `Int32` | 否 |
 | 硬盘编号 | `DiskCode` | `String` | 否 |
 | 序列号 | `SerialNumber` | `String` | 否 |
+| 资产编号 | `AssetNumber` | `String` | 否 |
 | 硬盘类型 | `DiskType` | `String` | 否 |
 | 品牌 | `Brand` | `String` | 否 |
 | 容量 | `Capacity` | `String` | 否 |

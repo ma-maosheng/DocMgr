@@ -37,6 +37,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private string _diskCode = string.Empty;
         private string _serialNumber = string.Empty;
+        private string _assetNumber = string.Empty;
         private string _diskType = string.Empty;
         private string _brand = string.Empty;
         private string _capacityValue = string.Empty;
@@ -148,6 +149,13 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             get => _serialNumber;
             set => SetProperty(ref _serialNumber, value);
+        }
+
+        /// <summary>资产编号，可空。</summary>
+        public string AssetNumber
+        {
+            get => _assetNumber;
+            set => SetProperty(ref _assetNumber, value);
         }
 
         public string DiskType
@@ -1240,6 +1248,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             DiskCode = string.Empty;
             SerialNumber = string.Empty;
+            AssetNumber = string.Empty;
             DiskType = string.Empty;
             Brand = string.Empty;
             CapacityValue = string.Empty;
@@ -1313,6 +1322,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 ProjectCode = ProjectCode,
                 DiskCode = DiskCode,
                 SerialNumber = SerialNumber,
+                AssetNumber = AssetNumber?.Trim() ?? string.Empty,
                 DiskType = DiskType,
                 Brand = Brand,
                 Capacity = CapacityText,
