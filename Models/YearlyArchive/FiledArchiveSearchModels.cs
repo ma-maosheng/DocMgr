@@ -307,6 +307,9 @@ namespace DocMgr.Models.YearlyArchive
         /// <summary>空表示全部；<see cref="FilingLedgerHandlingForm.StockDirect"/> 或 <see cref="FilingLedgerHandlingForm.ApplicationApproval"/>。</summary>
         public string HandlingForm { get; set; } = string.Empty;
 
+        /// <summary>申请表单编号。空表示不按单号限定；有值时精确匹配。</summary>
+        public string FormNo { get; set; } = string.Empty;
+
         public string Keyword { get; set; } = string.Empty;
 
         /// <summary>

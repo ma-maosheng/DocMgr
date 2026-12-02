@@ -520,9 +520,16 @@
                             <TextBlock Text="{Binding ListSectionHint, Mode=OneWay}"
                                        Style="{StaticResource SectionHintStyle}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Content="查看建档详情" Padding="12,5"
-                                Style="{StaticResource ButtonNormalStyle}"
-                                Command="{Binding ViewRegisterDetailCommand}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="维护分类" Padding="12,5" Margin="0,0,8,0"
+                                    Style="{StaticResource ButtonNormalStyle}"
+                                    Command="{Binding MaintainClassificationCommand}"
+                                    Visibility="{Binding IsArchiveAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    ToolTip="改正当前所选存量直办申请单的资料类型和所属子类。所选申请单不是存量直办时不可用。"/>
+                            <Button Content="查看建档详情" Padding="12,5"
+                                    Style="{StaticResource ButtonNormalStyle}"
+                                    Command="{Binding ViewRegisterDetailCommand}"/>
+                        </StackPanel>
                         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,6,0,0">
                             <TextBlock Text="折叠字段：" VerticalAlignment="Center" Foreground="#4B5563" FontSize="12"/>
                             <RadioButton Content="容器编号"

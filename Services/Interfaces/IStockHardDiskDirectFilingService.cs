@@ -23,6 +23,11 @@ namespace DocMgr.Services.Interfaces
         ProjectInfo? FindProject(string year, string projectName);
 
         /// <summary>
+        /// 把扫描得到的项目写入项目信息表。已有同年同名项目时不重复新建。项目编号留空。
+        /// </summary>
+        void RegisterScannedProject(string year, string projectName);
+
+        /// <summary>
         /// 列出已登记实施年度并集（项目信息 ∪ 模拟盒 ∪ 电子袋），供开放域下拉。
         /// </summary>
         IReadOnlyList<string> ListRegisteredYears();

@@ -1523,6 +1523,35 @@ namespace DocMgr.Services.Shared
             }
         }
 
+        /// <inheritdoc />
+        public bool ShowStockDirectClassificationMaintenanceDialog(
+            IReadOnlyList<FilingLedgerRow> rows,
+            int preferredFilingFactId)
+        {
+            var dialog = new StockDirectClassificationMaintenanceDialog
+            {
+                Owner = GetOwnerWindow()
+            };
+            var (scope, viewModel) = CreateScopedViewModel<StockDirectClassificationMaintenanceDialogViewModel>(
+                new[] { typeof(IReadOnlyList<FilingLedgerRow>), typeof(int) },
+                rows ?? Array.Empty<FilingLedgerRow>(),
+                preferredFilingFactId);
+            dialog.DataContext = viewModel;
+
+            void HandleRequestClose(bool? result) => SetModalDialogResult(dialog, result);
+            viewModel.RequestClose += HandleRequestClose;
+
+            try
+            {
+                return dialog.ShowDialog() == true;
+            }
+            finally
+            {
+                viewModel.RequestClose -= HandleRequestClose;
+                scope.Dispose();
+            }
+        }
+
         public ProjectInfo? ShowYearProjectPickDialog(string year, IReadOnlyList<ProjectInfo> projects)
         {
             var viewModel = new StockHardDiskYearProjectPickDialogViewModel(year, projects);

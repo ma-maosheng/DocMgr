@@ -4,7 +4,9 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using DocMgr.Models.Cabinets;
 using DocMgr.Models.HardDiskMedia;
 using DocMgr.Models.Shared;
@@ -61,6 +63,8 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _archivePurpose = ArchiveOutboundDomainValues.ArchivePurposeLongTermStorage;
         private string _provideUnit = ArchiveRegisterDomainValues.ProvideUnitArchiveRoom;
         private bool _suppressSourceProvidePropagate;
+        private bool _suppressProjectNameOptionsRefresh;
+        private int _projectNameOptionsRefreshVersion;
         private HardDiskMediaReturnTargetLocationOption? _selectedSlotOption;
         private string _storageLocation = string.Empty;
         private string _scanWarningText = string.Empty;
@@ -85,7 +89,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             _userService = userService;
 
             PickDiskCommand = new RelayCommand(async _ => await _pageDb.RunAsync(PickDiskAsync), _ => !IsBusy);
-            GenerateDiskCodeCommand = new RelayCommand(async _ => await _pageDb.RunAsync(GenerateDiskCodeAsync), _ => !IsBusy);
+            GenerateDiskCodeCommand = new RelayCommand(async _ => await _pageDb.RunAsync(GenerateDiskCodeFromButtonAsync), _ => !IsBusy);
             PickRootCommand = new RelayCommand(_ => PickRoot(), _ => !IsBusy);
             ScanCommand = new RelayCommand(async _ => await _pageDb.RunAsync(ScanAsync), _ => !IsBusy && !string.IsNullOrWhiteSpace(RootPath));
             ViewYearProjectsCommand = new RelayCommand(_ => ViewYearProjects(), _ => !IsBusy);
@@ -217,6 +221,12 @@ namespace DocMgr.ViewModels.YearlyArchive
             get => _projectName;
             set
             {
+                // 重建下拉时，可编辑 ComboBox 会把 Text 写成空并回写绑定。这次空写入丢掉。
+                if (_suppressProjectNameOptionsRefresh && string.IsNullOrWhiteSpace(value))
+                {
+                    return;
+                }
+
                 if (SetProperty(ref _projectName, value))
                 {
                     EnsureOption(ProjectNameOptions, value);
@@ -471,13 +481,55 @@ namespace DocMgr.ViewModels.YearlyArchive
         private void RefreshProjectNameOptions()
         {
             string current = ProjectName?.Trim() ?? string.Empty;
-            ProjectNameOptions.Clear();
-            foreach (string name in _filingService.ListRegisteredProjectNames(Year))
+            int version = ++_projectNameOptionsRefreshVersion;
+            _suppressProjectNameOptionsRefresh = true;
+            try
             {
-                ProjectNameOptions.Add(name);
+                ProjectNameOptions.Clear();
+                foreach (string name in _filingService.ListRegisteredProjectNames(Year))
+                {
+                    ProjectNameOptions.Add(name);
+                }
+
+                EnsureOption(ProjectNameOptions, current);
+            }
+            finally
+            {
+                _suppressProjectNameOptionsRefresh = false;
             }
 
-            EnsureOption(ProjectNameOptions, current);
+            ReapplyProjectName(current);
+
+            Dispatcher? dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            {
+                return;
+            }
+
+            // 用户改过可编辑框后，Clear 的空文本有时晚于本次赋值才写回。只接受最后一次刷新。
+            dispatcher.BeginInvoke(() =>
+            {
+                if (version != _projectNameOptionsRefreshVersion)
+                {
+                    return;
+                }
+
+                ReapplyProjectName(current);
+            }, DispatcherPriority.ContextIdle);
+        }
+
+        /// <summary>
+        /// 把项目名写回绑定。值未变时仍通知，避免框里已经空了但源没变。
+        /// </summary>
+        private void ReapplyProjectName(string projectName)
+        {
+            if (!string.Equals(ProjectName?.Trim() ?? string.Empty, projectName, StringComparison.Ordinal))
+            {
+                ProjectName = projectName;
+                return;
+            }
+
+            OnPropertyChanged(nameof(ProjectName));
         }
 
         private void TryFillProjectCodeFromRegistered(string? projectName)
@@ -553,6 +605,45 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
+        /// <summary>
+        /// 用户点击「生成编号」：生成硬盘编号，并为仍为空的容量、类型、品牌、接口填入初始值。
+        /// </summary>
+        private async Task GenerateDiskCodeFromButtonAsync()
+        {
+            ApplyEmptyHardDiskParameterDefaults();
+            await GenerateDiskCodeAsync();
+        }
+
+        /// <summary>
+        /// 硬盘参数仍为空时写入初始值：容量 8TB、类型机械硬盘、品牌 Seagate、接口 SATA。已填写的项保持不变。
+        /// </summary>
+        private void ApplyEmptyHardDiskParameterDefaults()
+        {
+            if (string.IsNullOrWhiteSpace(CapacityValue))
+            {
+                CapacityValue = "8";
+                CapacityUnit = "TB";
+            }
+
+            if (string.IsNullOrWhiteSpace(DiskType))
+            {
+                DiskType = LocalPhysicalDiskHardwareSupport.DiskTypeHdd;
+                EnsureOption(DiskTypeOptions, DiskType);
+            }
+
+            if (string.IsNullOrWhiteSpace(Brand))
+            {
+                Brand = "Seagate";
+                EnsureOption(BrandOptions, Brand);
+            }
+
+            if (string.IsNullOrWhiteSpace(InterfaceType))
+            {
+                InterfaceType = LocalPhysicalDiskHardwareSupport.InterfaceSata;
+                EnsureOption(InterfaceTypeOptions, InterfaceType);
+            }
+        }
+
         private async Task GenerateDiskCodeAsync()
         {
             DiskCode = await _hardDiskMediaService.GenerateNextDiskCodeAsync();
@@ -581,6 +672,11 @@ namespace DocMgr.ViewModels.YearlyArchive
                     ScanWarningText = string.Empty;
                     _dialogService.ShowMessage(result.ErrorMessage, "目录扫描");
                     OnPropertyChanged(nameof(PreviewSummary));
+                    return;
+                }
+
+                if (!TryRegisterUnregisteredScannedProjects(result))
+                {
                     return;
                 }
 
@@ -614,6 +710,79 @@ namespace DocMgr.ViewModels.YearlyArchive
                 _dialogService.SetBusyState(false);
                 IsBusy = false;
             }
+        }
+
+        /// <summary>
+        /// 扫描出的项目不在项目信息表中时，询问是否直接登记。
+        /// 用户拒绝则终止本次扫描，不改当前预览。
+        /// </summary>
+        private bool TryRegisterUnregisteredScannedProjects(StockHardDiskDirectoryScanResult result)
+        {
+            var missing = new List<(string Year, string ProjectName)>();
+            foreach (StockHardDiskMaterialDraft material in result.Materials)
+            {
+                string year = material.Year?.Trim() ?? string.Empty;
+                string name = material.ProjectName?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(year) || string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                if (missing.Any(item =>
+                        string.Equals(item.Year, year, StringComparison.Ordinal)
+                        && string.Equals(item.ProjectName, name, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                if (_filingService.FindProject(year, name) != null)
+                {
+                    continue;
+                }
+
+                missing.Add((year, name));
+            }
+
+            if (missing.Count == 0)
+            {
+                return true;
+            }
+
+            string lines = string.Join(
+                Environment.NewLine,
+                missing.Select(item => $"{item.Year} / {item.ProjectName}"));
+            string prompt =
+                "下列项目尚未写入项目信息表："
+                + Environment.NewLine
+                + lines
+                + Environment.NewLine
+                + Environment.NewLine
+                + "是否按扫描到的年度和项目名称直接登记？项目编号留空，可稍后补。"
+                + Environment.NewLine
+                + "选「否」将终止本次扫描，不更新扫描预览。请先调整硬盘目录后再重新扫描。";
+
+            _dialogService.SetBusyState(false);
+            if (!_dialogService.ShowConfirm(prompt, "登记扫描项目"))
+            {
+                _dialogService.ShowMessage("已终止本次扫描，未登记项目，扫描预览保持原样。请调整硬盘目录后重新扫描。", "目录扫描");
+                return false;
+            }
+
+            try
+            {
+                foreach ((string year, string projectName) in missing)
+                {
+                    _filingService.RegisterScannedProject(year, projectName);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                _dialogService.ShowError(ex.Message);
+                return false;
+            }
+
+            _dialogService.SetBusyState(true);
+            return true;
         }
 
         private async Task RecommendSlotAsync()

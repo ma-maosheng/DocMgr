@@ -65,6 +65,10 @@ namespace DocMgr.Services.YearlyArchive
         }
 
         /// <inheritdoc/>
+        public void RegisterScannedProject(string year, string projectName)
+            => EnsureProject(year, projectName, string.Empty);
+
+        /// <inheritdoc/>
         public IReadOnlyList<string> ListRegisteredYears()
             => _yearProjectCatalog.ListRegisteredYears();
 
@@ -338,62 +342,70 @@ namespace DocMgr.Services.YearlyArchive
             {
                 errors.Add("请先扫描硬盘目录并确认资料明细。");
             }
-            else if (request.Materials.Any(material => material.Items == null || material.Items.Count == 0))
-            {
-                errors.Add("存在没有子项的资料名称，请检查目录或从预览中删除。");
-            }
             else
             {
-                foreach (var material in request.Materials)
+                if (!ProjectCardMatchesPreview(request, out string consistencyError))
                 {
-                    foreach (var item in material.Items)
+                    errors.Add(consistencyError);
+                }
+
+                if (request.Materials.Any(material => material.Items == null || material.Items.Count == 0))
+                {
+                    errors.Add("存在没有子项的资料名称，请检查目录或从预览中删除。");
+                }
+                else
+                {
+                    foreach (var material in request.Materials)
                     {
-                        string prefix = $"资料「{material.MaterialName}」子项「{item.ItemName}」";
-                        string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(item.ConfidentialLevel);
-                        if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(confidential, pageOptions.ConfidentialLevels))
+                        foreach (var item in material.Items)
                         {
-                            errors.Add($"{prefix}：请选择有效的密级。");
-                        }
-
-                        if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(item.MaterialCategory, pageOptions.ElectronicMaterialCategories))
-                        {
-                            errors.Add($"{prefix}：请选择有效的资料类型。");
-                        }
-                        else
-                        {
-                            IReadOnlyList<string> subCategoryOptions = ResolveElectronicSubCategoryOptions(
-                                pageOptions,
-                                item.MaterialCategory);
-                            if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(item.SubCategory, subCategoryOptions))
+                            string prefix = $"资料「{material.MaterialName}」子项「{item.ItemName}」";
+                            string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(item.ConfidentialLevel);
+                            if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(confidential, pageOptions.ConfidentialLevels))
                             {
-                                errors.Add($"{prefix}：请选择与资料类型匹配的所属子类。");
+                                errors.Add($"{prefix}：请选择有效的密级。");
                             }
-                        }
 
-                        string itemSourceType = ResolveItemSourceType(item, request);
-                        if (!string.Equals(itemSourceType, ArchiveRegisterDomainValues.SourceTypeInternal, StringComparison.Ordinal)
-                            && !ArchiveRegisterBusinessRules.IsExternalSourceType(itemSourceType))
-                        {
-                            errors.Add($"{prefix}：资料来源须为「内部」或「外来」。");
-                        }
-
-                        if (string.IsNullOrWhiteSpace(ResolveItemProvideUnit(item, request)))
-                        {
-                            errors.Add($"{prefix}：提供单位不能为空。");
-                        }
-
-                        var mappedEntries = (item.Entries ?? Array.Empty<ElectronicMediaContentScanEntry>())
-                            .Select(entry => new YearlyArchiveRegisterElectronicMediaItemEntry
+                            if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(item.MaterialCategory, pageOptions.ElectronicMaterialCategories))
                             {
-                                EntryKind = entry.EntryKind,
-                                EntryName = entry.EntryName
-                            })
-                            .ToList();
-                        errors.AddRange(ElectronicMediaItemSupport.CollectDataOrganizationEntryErrors(
-                            item.DataOrganizationForm,
-                            mappedEntries,
-                            prefix,
-                            requireEntries: true));
+                                errors.Add($"{prefix}：请选择有效的资料类型。");
+                            }
+                            else
+                            {
+                                IReadOnlyList<string> subCategoryOptions = ResolveElectronicSubCategoryOptions(
+                                    pageOptions,
+                                    item.MaterialCategory);
+                                if (!ArchiveRegisterBusinessRules.IsAllowedDomainValue(item.SubCategory, subCategoryOptions))
+                                {
+                                    errors.Add($"{prefix}：请选择与资料类型匹配的所属子类。");
+                                }
+                            }
+
+                            string itemSourceType = ResolveItemSourceType(item, request);
+                            if (!string.Equals(itemSourceType, ArchiveRegisterDomainValues.SourceTypeInternal, StringComparison.Ordinal)
+                                && !ArchiveRegisterBusinessRules.IsExternalSourceType(itemSourceType))
+                            {
+                                errors.Add($"{prefix}：资料来源须为「内部」或「外来」。");
+                            }
+
+                            if (string.IsNullOrWhiteSpace(ResolveItemProvideUnit(item, request)))
+                            {
+                                errors.Add($"{prefix}：提供单位不能为空。");
+                            }
+
+                            var mappedEntries = (item.Entries ?? Array.Empty<ElectronicMediaContentScanEntry>())
+                                .Select(entry => new YearlyArchiveRegisterElectronicMediaItemEntry
+                                {
+                                    EntryKind = entry.EntryKind,
+                                    EntryName = entry.EntryName
+                                })
+                                .ToList();
+                            errors.AddRange(ElectronicMediaItemSupport.CollectDataOrganizationEntryErrors(
+                                item.DataOrganizationForm,
+                                mappedEntries,
+                                prefix,
+                                requireEntries: true));
+                        }
                     }
                 }
             }
@@ -484,12 +496,37 @@ namespace DocMgr.Services.YearlyArchive
                 group.Materials.Add(material);
             }
 
-            if (groups.Count == 1 && !string.IsNullOrWhiteSpace(request.ProjectName) && !request.ProjectName.Contains('、'))
+            return groups;
+        }
+
+        /// <summary>
+        /// 目录扫描卡片中的年度、项目须与扫描预览还原出的项目信息一致。
+        /// </summary>
+        private static bool ProjectCardMatchesPreview(StockHardDiskDirectFilingRequest request, out string error)
+        {
+            error = string.Empty;
+            if (!StockHardDiskDirectFilingDirectorySupport.TryDescribeDirectoryCardProject(
+                    request.Materials,
+                    out string previewYear,
+                    out string previewProject,
+                    out IReadOnlyList<string> projectLabels))
             {
-                groups[0] = new StockProjectGroup(request.Year.Trim(), request.ProjectName.Trim(), groups[0].Materials);
+                return true;
             }
 
-            return groups;
+            string cardYear = request.Year?.Trim() ?? string.Empty;
+            string cardProject = request.ProjectName?.Trim() ?? string.Empty;
+            if (string.Equals(cardYear, previewYear, StringComparison.Ordinal)
+                && string.Equals(cardProject, previewProject, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            string previewText = projectLabels.Count == 1
+                ? $"{previewYear} / {previewProject}"
+                : string.Join("、", projectLabels);
+            error = $"目录扫描中的年度、项目与扫描预览不一致。目录扫描为「{cardYear} / {cardProject}」，扫描预览为「{previewText}」。请改回与扫描预览一致后再确认立档。";
+            return false;
         }
 
         private sealed class StockProjectGroup

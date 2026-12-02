@@ -263,6 +263,12 @@ public sealed class ArchiveFilingFactRepository : IArchiveFilingFactRepository
 
         query = ApplyHandlingFormFilter(query, criteria.HandlingForm);
 
+        if (!string.IsNullOrWhiteSpace(criteria.FormNo))
+        {
+            string formNo = criteria.FormNo.Trim();
+            query = query.Where(fact => fact.FormNo == formNo);
+        }
+
         if (!string.IsNullOrWhiteSpace(criteria.Year))
         {
             string year = criteria.Year.Trim();

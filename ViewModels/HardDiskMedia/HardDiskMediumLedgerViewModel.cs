@@ -146,7 +146,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 return;
             }
 
-            await OpenAndReopenMediumDialogAsync(new HardDiskMedium
+            await OpenMediumDialogAsync(new HardDiskMedium
             {
                 RegistrationMethod = HardDiskMedium.RegistrationMethodManual
             });
@@ -285,28 +285,27 @@ namespace DocMgr.ViewModels.HardDiskMedia
             }
 
             var editable = CloneMedium(SelectedMedium);
-            await OpenAndReopenMediumDialogAsync(editable);
+            await OpenMediumDialogAsync(editable);
         }
 
-        private async Task OpenAndReopenMediumDialogAsync(HardDiskMedium medium)
+        private async Task OpenMediumDialogAsync(HardDiskMedium medium)
         {
-            while (_dialogService.ShowHardDiskMediumEditDialog(medium))
+            if (!_dialogService.ShowHardDiskMediumEditDialog(medium))
             {
-                await SearchAsync();
+                return;
+            }
 
-                if (medium.Id <= 0)
-                {
-                    continue;
-                }
+            await SearchAsync();
 
-                var latest = MediaItems.FirstOrDefault(item => item.Id == medium.Id);
-                if (latest == null)
-                {
-                    continue;
-                }
+            if (medium.Id <= 0)
+            {
+                return;
+            }
 
+            var latest = MediaItems.FirstOrDefault(item => item.Id == medium.Id);
+            if (latest != null)
+            {
                 SelectedMedium = latest;
-                medium = CloneMedium(latest);
             }
         }
 

@@ -34,6 +34,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         private readonly IArchiveMaterialTransactionService _materialTransactionService;
         private readonly IDialogService _dialogService;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly bool _isArchiveAdmin;
         private readonly PageDbOperationQueue _pageDb = new();
 
         private bool _isInitialized;
@@ -79,12 +80,14 @@ namespace DocMgr.ViewModels.YearlyArchive
             IArchiveFilingLedgerService ledgerService,
             IArchiveMaterialTransactionService materialTransactionService,
             IDialogService dialogService,
-            IServiceScopeFactory scopeFactory)
+            IServiceScopeFactory scopeFactory,
+            IUserContextService userContextService)
         {
             _ledgerService = ledgerService;
             _materialTransactionService = materialTransactionService;
             _dialogService = dialogService;
             _scopeFactory = scopeFactory;
+            _isArchiveAdmin = ArchiveRegisterBusinessRules.IsArchiveAdminUser(userContextService.CurrentUser);
 
             SearchCommand = new RelayCommand(async _ => await _pageDb.RunAsync(() => SearchFromStartAsync()), _ => !IsBusy);
             ResetCommand = new RelayCommand(_ => ResetCriteria(), _ => !IsBusy);
@@ -97,6 +100,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             ViewRegisterDetailCommand = new RelayCommand(
                 _ => ViewRegisterDetail(),
                 _ => SelectedRow != null && SelectedRow.RegisterRecordId > 0);
+            MaintainClassificationCommand = new RelayCommand(
+                async _ => await _pageDb.RunAsync(MaintainClassificationAsync),
+                _ => CanMaintainSelectedClassification);
             ToggleFoldAllCommand = new RelayCommand(_ => ToggleFoldAll(), _ => HasFoldableGroups);
             ToggleFoldGroupCommand = new RelayCommand<FilingLedgerRow>(
                 ToggleFoldGroup,
@@ -113,6 +119,22 @@ namespace DocMgr.ViewModels.YearlyArchive
         }
 
         public event Action<ArchiveDetailOpenRequest>? ViewRegisterDetailRequested;
+
+        /// <summary>资料管理员可改正当前所选存量直办申请单的资料类型和所属子类。</summary>
+        public bool IsArchiveAdmin => _isArchiveAdmin;
+
+        /// <summary>当前所选申请单是存量直办时，才能维护分类。</summary>
+        public bool CanMaintainSelectedClassification =>
+            !IsBusy
+            && IsArchiveAdmin
+            && SelectedRow != null
+            && !string.IsNullOrWhiteSpace(SelectedRow.FormNo)
+            && string.Equals(
+                SelectedRow.HandlingForm,
+                FilingLedgerHandlingForm.StockDirect,
+                StringComparison.Ordinal);
+
+        public ICommand MaintainClassificationCommand { get; }
 
         public bool IsBusy
         {
@@ -353,6 +375,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 }
 
                 OnPropertyChanged(nameof(HasSelectedRow));
+                CommandManager.InvalidateRequerySuggested();
                 if (!_suppressSelectionLoad)
                 {
                     _pageDb.RunInBackground(LoadSelectedDetailAsync);
@@ -1421,6 +1444,44 @@ namespace DocMgr.ViewModels.YearlyArchive
             finally
             {
                 _dialogService.SetBusyState(false);
+            }
+        }
+
+        private async Task MaintainClassificationAsync()
+        {
+            FilingLedgerRow? selected = SelectedRow;
+            if (!CanMaintainSelectedClassification || selected == null)
+            {
+                _dialogService.ShowMessage("请选择一张存量直办申请单。申请审批的申请单不能维护分类。");
+                return;
+            }
+
+            string formNo = selected.FormNo.Trim();
+            int preferredId = selected.FilingFactId;
+            FilingLedgerSearchCriteria criteria = new()
+            {
+                FormNo = formNo,
+                HandlingForm = FilingLedgerHandlingForm.StockDirect,
+                PageNumber = 1,
+                PageSize = 0
+            };
+            FilingLedgerSearchPage page = await QueryOnBackgroundAsync(service => service.SearchPageAsync(criteria));
+            List<FilingLedgerRow> rows = page.Rows
+                .Where(row => string.Equals(row.FormNo, formNo, StringComparison.Ordinal)
+                    && string.Equals(row.HandlingForm, FilingLedgerHandlingForm.StockDirect, StringComparison.Ordinal)
+                    && row.FilingFactId > 0
+                    && row.MediaItemId > 0)
+                .ToList();
+            if (rows.Count == 0)
+            {
+                _dialogService.ShowMessage($"申请单 {formNo} 没有可维护的存量直办子项。");
+                return;
+            }
+
+            bool saved = _dialogService.ShowStockDirectClassificationMaintenanceDialog(rows, preferredId);
+            if (saved)
+            {
+                await SearchAsync(preferredId > 0 ? preferredId : null);
             }
         }
 

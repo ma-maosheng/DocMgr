@@ -111,11 +111,11 @@ namespace DocMgr.Models.YearlyArchive
                 return StockHardDiskDirectoryScanResult.Fail("未扫描到任何资料子项。请确认第四级为子项资料文件夹。");
             }
 
-            StockHardDiskMaterialDraft first = materials[0];
-            var projectLabels = materials
-                .Select(item => $"{item.Year} {item.ProjectName}")
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
+            if (!TryDescribeDirectoryCardProject(materials, out string cardYear, out string cardProject, out IReadOnlyList<string> projectLabels))
+            {
+                return StockHardDiskDirectoryScanResult.Fail("未扫描到任何资料子项。请确认第四级为子项资料文件夹。");
+            }
+
             if (projectLabels.Count > 1)
             {
                 warnings.Add($"本盘包含多个年度/项目，将一次写入同一只电子袋：{string.Join("、", projectLabels)}。");
@@ -125,11 +125,51 @@ namespace DocMgr.Models.YearlyArchive
             {
                 Succeeded = true,
                 RootPath = root,
-                Year = first.Year,
-                ProjectName = projectLabels.Count == 1 ? first.ProjectName : string.Join("、", projectLabels),
+                Year = cardYear,
+                ProjectName = cardProject,
                 Materials = materials,
                 Warnings = warnings
             };
+        }
+
+        /// <summary>
+        /// 由扫描明细还原「目录扫描」卡片上的年度、项目。
+        /// 只有一个年度/项目时，项目名是项目文件夹名；多个时为「年度 项目」顿号拼接，年度取第一条。
+        /// </summary>
+        public static bool TryDescribeDirectoryCardProject(
+            IReadOnlyList<StockHardDiskMaterialDraft>? materials,
+            out string year,
+            out string projectName,
+            out IReadOnlyList<string> projectLabels)
+        {
+            year = string.Empty;
+            projectName = string.Empty;
+            projectLabels = Array.Empty<string>();
+            if (materials == null || materials.Count == 0)
+            {
+                return false;
+            }
+
+            var labels = new List<string>();
+            foreach (StockHardDiskMaterialDraft material in materials)
+            {
+                string itemYear = material.Year?.Trim() ?? string.Empty;
+                string itemProject = material.ProjectName?.Trim() ?? string.Empty;
+                string label = $"{itemYear} {itemProject}";
+                if (labels.Any(item => string.Equals(item, label, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                labels.Add(label);
+            }
+
+            year = materials[0].Year?.Trim() ?? string.Empty;
+            projectName = labels.Count == 1
+                ? materials[0].ProjectName?.Trim() ?? string.Empty
+                : string.Join("、", labels);
+            projectLabels = labels;
+            return true;
         }
 
         private static StockHardDiskItemDraft CreateItemDraft(

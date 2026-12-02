@@ -164,6 +164,11 @@ namespace DocMgr.Services.Interfaces
         /// </summary>
         StockTextArchiveExcelBoxDraft? ShowStockTextArchiveExcelImportDialog(IReadOnlyList<StockTextArchiveExcelBoxDraft> boxes);
 
+        /// <summary>
+        /// 维护本页存量直办记录的资料类型和所属子类。保存成功返回 true。
+        /// </summary>
+        bool ShowStockDirectClassificationMaintenanceDialog(IReadOnlyList<FilingLedgerRow> rows, int preferredFilingFactId);
+
         bool ShowServerPathSettingEditDialog(ServerPathSetting? settingToEdit);
         bool ShowHardDiskMediaApprovalEditDialog(HardDiskMediaApplication application, User? currentUser, out HardDiskMediaApprovalInput? approvalInput);
 

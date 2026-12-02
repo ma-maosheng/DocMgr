@@ -69,6 +69,7 @@ namespace DocMgr.Infrastructure.DebugUi
             Add<ArchiveFilingSearchPage>("YA-FIL-SCH", "立档检索");
             Add<ArchiveFilingSearchPoolPage>("YA-FIL-POOL", "检索池");
             Add<ArchiveFilingLedgerPage>("YA-FIL-LDG", "立档台账");
+            Add<StockDirectClassificationMaintenanceDialog>("YA-FIL-LDG-CLS", "维护存量直办分类");
             Add<StockContainerOverviewPage>("YA-STK-OVW", "库管资料总览");
             Add<ArchiveDetailPage>("YA-DTL", "资料查看");
             Add<ArchiveSearchPage>("YA-SCH", "资料检索(综合模式)");

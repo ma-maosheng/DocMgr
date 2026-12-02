@@ -62,6 +62,7 @@ public static partial class ServiceCollectionExtensions
         services.AddScoped<IFilingFactWriter, FilingFactWriter>();
         services.AddScoped<IArchiveFilingSearchService, ArchiveFilingSearchService>();
         services.AddScoped<IArchiveFilingLedgerService, ArchiveFilingLedgerService>();
+        services.AddScoped<IStockDirectClassificationMaintenanceService, StockDirectClassificationMaintenanceService>();
         services.AddScoped<IStockContainerOverviewService, StockContainerOverviewService>();
         services.AddScoped<IArchiveRelocationLedgerService, ArchiveRelocationLedgerService>();
         services.AddScoped<IArchiveCirculationLedgerService, ArchiveCirculationLedgerService>();
