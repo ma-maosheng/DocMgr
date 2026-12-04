@@ -304,7 +304,7 @@ namespace DocMgr.ViewModels.SystemSettings
                     $"审核审批配置初始化失败：{detail}"
                     + Environment.NewLine
                     + Environment.NewLine
-                    + "若提示缺少表 ApprovalWorkflowRules，请关闭程序后重新启动以应用数据库迁移；开发期也可删库重建。");
+                    + "若提示缺少表 ApprovalWorkflowRules，请关闭程序后重新启动，以应用尚未执行的数据库迁移。请勿删除或重建已有业务库。");
             }
         }
 

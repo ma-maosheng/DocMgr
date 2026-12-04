@@ -115,8 +115,8 @@ namespace DocMgr
         }
 
         /// <summary>
-        /// 应用 EF Core 迁移以建立数据库结构（含视图），随后在后台执行种子与数据同步。
-        /// 开发期数据库结构改造一律删库重建，此处不处理存量数据的升级兼容。
+        /// 应用尚未执行的 EF Core 迁移（含视图），保留已有业务数据；随后在后台执行种子与数据同步。
+        /// 结构变更必须另写增量迁移，由这里的 Migrate() 应用到现库，禁止在启动流程里删库或重建。
         /// </summary>
         private static void InitializeDatabaseAsync(AppInitializationState initializationState)
         {
