@@ -66,6 +66,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             ApproveCommand = new RelayCommand(async _ => await _pageDb.RunAsync(OpenAsync), _ => CanApprove());
             DestructiveCommand = new RelayCommand(async _ => await _pageDb.RunAsync(ExecuteDestructiveAsync), _ => CanExecuteDestructive());
             RefreshCommand = new RelayCommand(async _ => await _pageDb.RunAsync(LoadRecordsAsync));
+            SearchCommand = new RelayCommand(_ => ApplyRecordFilters());
         }
 
         public ObservableCollection<int> YearOptions { get; } = new();
@@ -81,7 +82,8 @@ namespace DocMgr.ViewModels.YearlyArchive
             get => _selectedStatusFilter;
             set
             {
-                if (SetProperty(ref _selectedStatusFilter, value) && _isInitialized)
+                RegisterStatusFilterOption? next = value ?? StatusFilterOptions.FirstOrDefault();
+                if (SetProperty(ref _selectedStatusFilter, next) && _isInitialized)
                 {
                     ApplyRecordFilters();
                 }
@@ -146,20 +148,29 @@ namespace DocMgr.ViewModels.YearlyArchive
         }
 
         public string PageTitle => _workspaceMode == ArchiveRegisterWorkspaceMode.Approval
-            ? "申请审批"
+            ? "建档办理"
             : "建档申请";
 
         public string PageSubtitle => _workspaceMode == ArchiveRegisterWorkspaceMode.Approval
-            ? "Archive Register Approval Ledger"
-            : "Archive Register Application Ledger";
+            ? "审批通过后确认交接、上传签批并办结。"
+            : "提交建档申请。审批、交接与办结由资料管理员办理。";
 
         public string AddActionText => "新增申请";
 
-        public string OpenActionText => _workspaceMode == ArchiveRegisterWorkspaceMode.Approval ? "打开审批" : "打开申请";
+        public string OpenActionText => _workspaceMode == ArchiveRegisterWorkspaceMode.Approval ? "打开办理" : "打开申请";
 
         public string DestructiveActionText => _workspaceMode == ArchiveRegisterWorkspaceMode.Approval ? "强制作废" : "撤回申请";
 
         public bool ShowAddAction => _workspaceMode != ArchiveRegisterWorkspaceMode.Approval;
+
+        /// <summary>办理页，或资料管理员打开的申请页，提供申请人多选。</summary>
+        public bool ShowApplicantFilter =>
+            _workspaceMode == ArchiveRegisterWorkspaceMode.Approval
+            || _archiveRegisterService.IsArchiveAdminUser(_userContextService.CurrentUser);
+
+        /// <summary>申请页打开申请；办理页查看申请。</summary>
+        public RelayCommand ListOpenCommand =>
+            _workspaceMode == ArchiveRegisterWorkspaceMode.Approval ? ViewCommand : OpenCommand;
 
         public RelayCommand AddCommand { get; }
 
@@ -172,6 +183,17 @@ namespace DocMgr.ViewModels.YearlyArchive
         public RelayCommand DestructiveCommand { get; }
 
         public RelayCommand RefreshCommand { get; }
+
+        public RelayCommand SearchCommand { get; }
+
+        private string _searchKeyword = string.Empty;
+
+        /// <summary>在已加载的本页列表中筛选单号、资料名称、项目、申请人。</summary>
+        public string SearchKeyword
+        {
+            get => _searchKeyword;
+            set => SetProperty(ref _searchKeyword, value);
+        }
 
         public async Task InitializeAsync()
         {
@@ -263,9 +285,11 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             int? statusFilter = SelectedStatusFilter?.Value;
 
+            string keyword = SearchKeyword.Trim();
             var filteredItems = _allRecords
                 .Where(item => selectedApplicants.Count == 0 || selectedApplicants.Contains(item.ApplicantName?.Trim() ?? string.Empty))
                 .Where(item => !statusFilter.HasValue || item.Status == statusFilter.Value)
+                .Where(item => RegisterRecordMatchesKeyword(item, keyword))
                 .OrderByDescending(item => item.FormNo)
                 .ToList();
 
@@ -283,6 +307,26 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 _pendingSelectionRecordId = null;
             }
+        }
+
+        private static bool RegisterRecordMatchesKeyword(YearlyArchiveRegisterRecord item, string keyword)
+        {
+            if (string.IsNullOrEmpty(keyword))
+            {
+                return true;
+            }
+
+            return Contains(item.FormNo)
+                || Contains(item.MaterialName)
+                || Contains(item.ProjectName)
+                || Contains(item.ApplicantName)
+                || Contains(item.ApplicantDept)
+                || Contains(item.ArchiveBoxNos)
+                || Contains(item.ArchiveBoxLocations);
+
+            bool Contains(string? value) =>
+                !string.IsNullOrEmpty(value)
+                && value.Contains(keyword, StringComparison.OrdinalIgnoreCase);
         }
 
         private void UpdateApplicantOptions()
@@ -535,6 +579,8 @@ namespace DocMgr.ViewModels.YearlyArchive
         public string Label { get; }
 
         public int? Value { get; }
+
+        public override string ToString() => Label;
     }
 
     public sealed class ArchiveRegisterFilterOptionViewModel : ViewModelBase

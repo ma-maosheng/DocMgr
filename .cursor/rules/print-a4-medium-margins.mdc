@@ -19,8 +19,8 @@ globs: **/*Print*.cs,**/*Printing*.cs,**/*WordExport*.cs
 
 1. **标题距页顶**：可打印区顶插 `ApprovalFormTitleTopInsetDip`（当前 0）+ 上页边距，各单一致；禁止再加空段落或标题前换行。
 2. **表格首行**：固定为「申请人 | 申请部门」（左右双列）。
-3. **编号/日期与主表间距**：`ApprovalFormHeaderToTableGapDip` = `ApprovalFormLineHeightDip × 0.3`。
-4. **主表标签列宽**：两侧标签列 Star 权重 `1.6`（约占可打印宽的 8 汉字份额，覆盖「分管生产院长签字」），内容列 `3.4`。统一调用 `PrintPageLayoutSupport.ApplyApprovalFormMainTableColumns`。**禁止** Absolute 列宽（会被整页拉伸），**禁止** Star 权重用 DIP 原值等大数（总和过大时 FlowDocument 会错乱成左列占满整页）。Word 导出用 `WordExportTableLayoutSupport.ApprovalFormMainColumnWidthsTwips`。
+3. **编号/日期与主表间距**：主表紧贴编号行。`ApprovalFormHeaderToTableGapDip` 为 0；编号表 `CellSpacing` 为 0。
+4. **主表标签列宽**：两侧标签列 Star 权重 `1.6`（约占可打印宽的 8 汉字份额，覆盖「分管生产院长」等节点名），内容列 `3.4`。统一调用 `PrintPageLayoutSupport.ApplyApprovalFormMainTableColumns`。**禁止** Absolute 列宽（会被整页拉伸），**禁止** Star 权重用 DIP 原值等大数（总和过大时 FlowDocument 会错乱成左列占满整页）。Word 导出用 `WordExportTableLayoutSupport.ApprovalFormMainColumnWidthsTwips`。
 
 ## 表格行高（按正文占用行数）
 

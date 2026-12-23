@@ -1,7 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
-                    xmlns:viewShared="clr-namespace:DocMgr.Views.Shared">
+                    xmlns:viewShared="clr-namespace:DocMgr.Views.Shared"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                    po:Freeze="False">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="ThemeResources.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
 
     <!-- 业务状态列：按文案着色（待办琥珀 / 办结翠绿 / 作废石棕） -->
     <viewShared:WorkflowStatusForegroundConverter x:Key="WorkflowStatusForegroundConverter"/>
@@ -40,7 +45,7 @@
 
     <!-- 对话框字段上方标签（标签在上；文案须带中文「：」） -->
     <Style x:Key="FormFieldCaptionStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="#666666"/>
+        <Setter Property="Foreground" Value="{DynamicResource ThemeMutedBrush}"/>
         <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
 
@@ -50,25 +55,32 @@
         <Setter Property="Padding" Value="6,0"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource ThemeInputFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource ThemePrimaryBrush}"/>
+        <Setter Property="Template" Value="{StaticResource ThemeTextBoxTemplate}"/>
     </Style>
 
     <Style x:Key="FormComboBoxStyle" TargetType="ComboBox">
         <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="ItemContainerStyle">
-            <Setter.Value>
-                <Style TargetType="ComboBoxItem">
-                    <Setter Property="VerticalContentAlignment" Value="Center"/>
-                </Style>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Background" Value="{DynamicResource ThemeInputFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Template" Value="{StaticResource ThemeComboBoxTemplate}"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource ThemeComboBoxItemStyle}"/>
     </Style>
 
     <Style x:Key="FormDatePickerStyle" TargetType="DatePicker">
         <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Background" Value="{DynamicResource ThemeInputFillBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Template" Value="{StaticResource ThemeDatePickerTemplate}"/>
     </Style>
 
     <!-- 与 ComboBox/DatePicker 同高的行内单选按钮 -->
@@ -109,7 +121,7 @@
     <Style x:Key="ToolbarFilterLabelStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextAlignment" Value="Right"/>
-        <Setter Property="Foreground" Value="#4B5563"/>
+        <Setter Property="Foreground" Value="{DynamicResource ThemeMutedBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Margin" Value="0"/>
     </Style>
@@ -118,7 +130,7 @@
         <Setter Property="Height" Value="{StaticResource ToolbarControlHeight}"/>
         <Setter Property="Padding" Value="6,0"/>
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
     </Style>
 
     <Style x:Key="ToolbarFilterComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FormComboBoxStyle}">
@@ -153,7 +165,7 @@
     <Style x:Key="SearchTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource FormTextBoxStyle}">
         <Setter Property="Padding" Value="6,0"/>
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
     </Style>
 
 </ResourceDictionary>

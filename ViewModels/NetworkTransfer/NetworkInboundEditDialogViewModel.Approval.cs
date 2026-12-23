@@ -67,7 +67,7 @@ public sealed partial class NetworkInboundEditDialogViewModel
     public string RegisterWorkspaceBannerText => _mode switch
     {
         NetworkTransferWorkspaceMode.Application =>
-            "请填写入网资料与明细，可使用「保存草稿」「提交申请」。提交后由资料室在「入网审批」办理。",
+            "请填写入网资料与明细，可使用「保存草稿」「提交申请」。提交后由资料室在「入网办理」办理。",
         NetworkTransferWorkspaceMode.Approval =>
             "请先根据线下审批结果核实并登记各明细密级，再填写审批流程，按“审批通过→确认实物交接→上传签批交接单→确认办结→打印交接单”办理。",
         _ => BannerText
@@ -209,7 +209,6 @@ public sealed partial class NetworkInboundEditDialogViewModel
     public RelayCommand CaptureSignedHandoverAttachmentCommand { get; private set; } = null!;
     public RelayCommand CaptureProofMaterialAttachmentCommand { get; private set; } = null!;
     public RelayCommand CaptureOtherAttachmentCommand { get; private set; } = null!;
-    public RelayCommand FillDefaultApprovalInfoCommand { get; private set; } = null!;
 
     public void SetDialogMode(bool isDialogMode)
     {
@@ -253,31 +252,6 @@ public sealed partial class NetworkInboundEditDialogViewModel
         CaptureOtherAttachmentCommand = new RelayCommand(
             async _ => await CaptureAttachmentByCategoryAsync(NetworkTransferDomainValues.AttachmentCategoryOther),
             _ => CanUploadOtherAttachment);
-        FillDefaultApprovalInfoCommand = new RelayCommand(
-            async _ => await FillDefaultApprovalInfoAsync(),
-            _ => CanApproveProd && _record.Id > 0);
-    }
-
-    private async Task FillDefaultApprovalInfoAsync()
-    {
-        var user = _userContextService.CurrentUser;
-        if (user == null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _archiveRegisterService.ApplyDefaultInboundApprovalInfoAsync(_record, user);
-            SyncApprovalFieldsFromRecord();
-            OnPropertyChanged(nameof(CurrentRecord));
-            await ApplyApprovalChainEnableFlagsAsync();
-            _dialogService.ShowMessage("已回填默认审批信息。");
-        }
-        catch (Exception ex)
-        {
-            _dialogService.ShowError("回填默认审批信息失败：" + ex.Message);
-        }
     }
 
     /// <summary>按签批链规则刷新签字卡 Enable*/Show*。</summary>
@@ -426,19 +400,21 @@ public sealed partial class NetworkInboundEditDialogViewModel
             OtherAttachments);
     }
 
-    private Task RefreshAttachmentRequirementsAsync()
+    private async Task RefreshAttachmentRequirementsAsync()
     {
         if (!ShowApprovalWorkflowPanel || _record.Status < NetworkInboundRecord.StatusSignedUploaded)
         {
             AttachmentsMeetMandatoryRequirements = true;
             AttachmentRequirementHint = string.Empty;
             UpdateApprovalUiState();
-            return Task.CompletedTask;
+            return;
         }
 
+        ApprovalChainResolution? chain = await TryResolveInboundApprovalChainAsync();
         IReadOnlyList<string> errors = NetworkInboundApplicationValidationSupport.ValidateForComplete(
             _record,
-            Attachments.ToList());
+            Attachments.ToList(),
+            chain);
         AttachmentsMeetMandatoryRequirements = errors.Count == 0;
         AttachmentRequirementHint = errors.Count == 0
             ? (RequiresProofMaterialScanUpload
@@ -447,7 +423,18 @@ public sealed partial class NetworkInboundEditDialogViewModel
             : "必备附件未齐全：\n" + string.Join(Environment.NewLine, errors);
 
         UpdateApprovalUiState();
-        return Task.CompletedTask;
+    }
+
+    private async Task<ApprovalChainResolution?> TryResolveInboundApprovalChainAsync()
+    {
+        try
+        {
+            return await _archiveRegisterService.ResolveInboundApprovalChainAsync(_record);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private async Task UploadAttachmentByCategoryAsync(string fileCategory)

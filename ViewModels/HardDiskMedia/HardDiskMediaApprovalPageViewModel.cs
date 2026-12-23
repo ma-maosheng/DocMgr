@@ -49,6 +49,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
             _businessLogicSettingsService = businessLogicSettingsService;
 
             RefreshCommand = new RelayCommand(async _ => await RefreshAsync());
+            SearchCommand = new RelayCommand(_ => ApplyApplicationFilters());
             ViewApplicationCommand = new RelayCommand(_ => ViewApplication(), _ => CanViewApplication());
             ApproveCommand = new RelayCommand(async _ => await ApproveAsync(), _ => CanApprove());
             ForceWithdrawCommand = new RelayCommand(async _ => await ForceWithdrawAsync(), _ => CanForceWithdraw());
@@ -133,6 +134,17 @@ namespace DocMgr.ViewModels.HardDiskMedia
         }
 
         public RelayCommand RefreshCommand { get; }
+
+        public RelayCommand SearchCommand { get; }
+
+        private string _searchKeyword = string.Empty;
+
+        /// <summary>在已加载的本页列表中筛选单号、硬盘编号、申请人、去向。</summary>
+        public string SearchKeyword
+        {
+            get => _searchKeyword;
+            set => SetProperty(ref _searchKeyword, value);
+        }
 
         public RelayCommand ViewApplicationCommand { get; }
 
@@ -514,6 +526,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
                                 || string.Equals(item.StatusStr, SelectedStatus, StringComparison.Ordinal)) &&
                                (selectedApplicants.Count == 0 || selectedApplicants.Contains(item.ApplicantName?.Trim() ?? string.Empty)) &&
                                (_matchAllYears || item.ApplyTime.Year == _applicationYear) &&
+                               ApprovalRecordMatchesKeyword(item, SearchKeyword.Trim()) &&
                                (!_signedAttachmentUploadedFilter.HasValue
                                 || item.ApplicationStatus != HardDiskMediaApplication.StatusSignedUploaded
                                 || item.SignedAttachmentUploaded == _signedAttachmentUploadedFilter.Value))
@@ -533,6 +546,29 @@ namespace DocMgr.ViewModels.HardDiskMedia
             {
                 _pendingSelectionApplicationId = null;
             }
+        }
+
+        private static bool ApprovalRecordMatchesKeyword(HardDiskMediaApplication item, string keyword)
+        {
+            if (string.IsNullOrEmpty(keyword))
+            {
+                return true;
+            }
+
+            return Contains(item.ApplicationNo)
+                || Contains(item.Medium?.DiskCode)
+                || Contains(item.Medium?.AssetNumber)
+                || Contains(item.Medium?.SerialNumber)
+                || Contains(item.ApplicantName)
+                || Contains(item.ApplicantDept)
+                || Contains(item.ApplicationType)
+                || Contains(item.TargetPersonOrUnit)
+                || Contains(item.TargetLocation)
+                || Contains(item.StatusStr);
+
+            bool Contains(string? value) =>
+                !string.IsNullOrEmpty(value)
+                && value.Contains(keyword, StringComparison.OrdinalIgnoreCase);
         }
 
     }

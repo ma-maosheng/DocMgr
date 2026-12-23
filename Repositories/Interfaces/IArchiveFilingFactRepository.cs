@@ -32,7 +32,11 @@ namespace DocMgr.Repositories.Interfaces
 
         Task<List<int>> GetDistinctLedgerArchiveYearsAsync();
 
-        Task<List<FilingLedgerProjectFilterItem>> GetLedgerProjectsByArchiveYearAsync(string? archiveYear);
+        /// <summary>库内已有立档资料所对应项目的实施年度。</summary>
+        Task<List<string>> GetDistinctLedgerImplementYearsAsync();
+
+        /// <summary>已立档项目。可按档案年度或实施年度收窄。</summary>
+        Task<List<FilingLedgerProjectFilterItem>> GetLedgerProjectsAsync(string? archiveYear, string? implementYear);
 
         Task<List<YearlyArchiveRegisterMediaItem>> GetRegisterMediaItemsWithSupplementsAsync(
             IReadOnlyCollection<int> mediaItemIds);

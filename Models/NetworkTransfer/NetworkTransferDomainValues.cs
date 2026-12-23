@@ -127,6 +127,29 @@ namespace DocMgr.Models.NetworkTransfer
             AssetKindDocument
         ];
 
+        /// <summary>
+        /// 文档类、软件类资料：对应在网类别「文档资料」「作业软件」「安全软件」。
+        /// </summary>
+        public static bool IsDocumentOrSoftwareAssetKind(string? assetKind)
+        {
+            string trimmed = assetKind?.Trim() ?? string.Empty;
+            return string.Equals(trimmed, AssetKindDocument, StringComparison.Ordinal)
+                   || string.Equals(trimmed, AssetKindJobSoftware, StringComparison.Ordinal)
+                   || string.Equals(trimmed, AssetKindSecuritySoftware, StringComparison.Ordinal);
+        }
+
+        /// <summary>明细非空且全部为文档类或软件类时，出入网可仅走部门审核。</summary>
+        public static bool AreAllDocumentOrSoftwareAssetKinds(IEnumerable<string?> assetKinds)
+        {
+            ArgumentNullException.ThrowIfNull(assetKinds);
+
+            var kinds = assetKinds
+                .Select(kind => kind?.Trim() ?? string.Empty)
+                .Where(kind => kind.Length > 0)
+                .ToList();
+            return kinds.Count > 0 && kinds.All(IsDocumentOrSoftwareAssetKind);
+        }
+
         public static IReadOnlyList<string> SourceKindOptions { get; } =
         [
             SourceKindArchivedElectronicSearch,

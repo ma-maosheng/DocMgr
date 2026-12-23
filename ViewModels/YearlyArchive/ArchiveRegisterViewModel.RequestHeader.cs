@@ -50,7 +50,7 @@ public partial class ArchiveRegisterViewModel
     private void SyncRequestHeaderChrome()
     {
         RequestHeader.CanEdit = CanEditForm;
-        RequestHeader.CanEditApplicationDate = CanEditForm;
+        RequestHeader.CanEditApplicationDate = false;
         RequestHeader.ShowSubmitActions = ShowApplicationSubmitActions;
         RequestHeader.ShowEmbeddedActionButtons = ShowEmbeddedActionButtons;
     }

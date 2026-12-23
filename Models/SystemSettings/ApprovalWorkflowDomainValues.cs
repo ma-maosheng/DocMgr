@@ -23,11 +23,11 @@ namespace DocMgr.Models.SystemSettings
         /// <summary>申请审批单统一提示词：资料室负责人。</summary>
         public const string DisplayArchiveRoomHead = "资料室负责人";
 
-        /// <summary>申请审批单统一提示词：分管资料院长签字。</summary>
-        public const string DisplayArchiveDeputyPresident = "分管资料院长签字";
+        /// <summary>申请审批单统一提示词：分管资料院长。</summary>
+        public const string DisplayArchiveDeputyPresident = "分管资料院长";
 
-        /// <summary>申请审批单统一提示词：分管生产院长签字。</summary>
-        public const string DisplayProductionVicePresident = "分管生产院长签字";
+        /// <summary>申请审批单统一提示词：分管生产院长。</summary>
+        public const string DisplayProductionVicePresident = "分管生产院长";
 
         public const string FieldArchivePurpose = "ArchivePurpose";
         public const string FieldDestinationKind = "DestinationKind";
@@ -41,6 +41,10 @@ namespace DocMgr.Models.SystemSettings
         public const string FieldMediumKind = "MediumKind";
         public const string FieldRegisterKind = "RegisterKind";
         public const string FieldAssetKind = "AssetKind";
+        /// <summary>明细是否全部为文档类或软件类（文档资料 / 作业软件 / 安全软件）。</summary>
+        public const string FieldAllDocumentOrSoftware = "AllDocumentOrSoftware";
+        /// <summary>出网目的地是否不是资料室存档。</summary>
+        public const string FieldNotArchiveFilingDestination = "NotArchiveFilingDestination";
         public const string FieldBeforeMediaStatus = "BeforeMediaStatus";
         public const string FieldHasProofMaterial = "HasProofMaterial";
         public const string FieldHasElectronicMedia = "HasElectronicMedia";

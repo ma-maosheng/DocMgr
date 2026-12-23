@@ -20,11 +20,14 @@ namespace DocMgr.Services.SystemSettings
 
         public async Task<UserPreference> GetOrCreateAsync(int userId)
         {
-            return await _userPreferenceRepository.GetOrCreateAsync(userId, CreateDefaultTemplate);
+            var preference = await _userPreferenceRepository.GetOrCreateAsync(userId, CreateDefaultTemplate);
+            preference.UiThemeKey = UiThemeCatalog.Normalize(preference.UiThemeKey);
+            return preference;
         }
 
         public async Task SaveAsync(UserPreference preference)
         {
+            preference.UiThemeKey = UiThemeCatalog.Normalize(preference.UiThemeKey);
             await _userPreferenceRepository.SaveAsync(preference);
         }
 
@@ -36,7 +39,8 @@ namespace DocMgr.Services.SystemSettings
                 EnableToDoBadge = true,
                 ToDoRefreshSeconds = 15,
                 ToDoTopN = 20,
-                MarkAllAsReadOnAcknowledge = true
+                MarkAllAsReadOnAcknowledge = true,
+                UiThemeKey = UiThemeKeys.Default
             };
         }
 
@@ -53,6 +57,8 @@ namespace DocMgr.Services.SystemSettings
                 errorMessage = $"待办条数请设置在 {MinTopN}~{MaxTopN} 之间。";
                 return false;
             }
+
+            preference.UiThemeKey = UiThemeCatalog.Normalize(preference.UiThemeKey);
 
             errorMessage = string.Empty;
             return true;

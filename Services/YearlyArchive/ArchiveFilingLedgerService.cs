@@ -27,9 +27,18 @@ namespace DocMgr.Services.YearlyArchive
             return await _filingFactRepository.GetDistinctLedgerArchiveYearsAsync();
         }
 
-        public async Task<IReadOnlyList<FilingLedgerProjectFilterItem>> GetProjectOptionsForYearAsync(string? archiveYear)
+        /// <summary>库内已有立档资料所对应项目的实施年度。</summary>
+        public async Task<IReadOnlyList<string>> GetExistingLedgerImplementYearsAsync()
         {
-            return await _filingFactRepository.GetLedgerProjectsByArchiveYearAsync(archiveYear);
+            return await _filingFactRepository.GetDistinctLedgerImplementYearsAsync();
+        }
+
+        /// <summary>已立档项目。可按档案年度或实施年度收窄。</summary>
+        public async Task<IReadOnlyList<FilingLedgerProjectFilterItem>> GetFiledProjectOptionsAsync(
+            string? archiveYear,
+            string? implementYear)
+        {
+            return await _filingFactRepository.GetLedgerProjectsAsync(archiveYear, implementYear);
         }
 
         public async Task<FilingLedgerSearchPage> SearchPageAsync(FilingLedgerSearchCriteria criteria)

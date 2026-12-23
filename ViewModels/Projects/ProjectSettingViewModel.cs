@@ -11,6 +11,9 @@ namespace DocMgr.ViewModels.Projects
         private readonly IProjectService _projectService;
         private readonly IDialogService _dialogService;
         private readonly IUserContextService _userContextService;
+        private readonly List<ProjectSettingRow> _filteredProjects = new();
+        private int _pageSize = 100;
+        private int _currentPage = 1;
 
         // === Properties ===
 
@@ -34,7 +37,14 @@ namespace DocMgr.ViewModels.Projects
             }
         }
 
+        private const string AllYearsOption = "全部年度";
+
         private string _searchYear = string.Empty;
+
+        /// <summary>库内已登记项目的实施年度，供年度下拉使用。</summary>
+        public ObservableCollection<string> SearchYears { get; } = new();
+
+        /// <summary>当前筛选的实施年度。</summary>
         public string SearchYear
         {
             get => _searchYear;
@@ -52,9 +62,52 @@ namespace DocMgr.ViewModels.Projects
         public bool CanMaintainProjects =>
             ProjectSettingPermissionSupport.CanMaintain(_userContextService.CurrentUser);
 
+        public IReadOnlyList<int> PageSizeOptions { get; } = new[] { 50, 100, 200, 500 };
+
+        /// <summary>每页显示条数。</summary>
+        public int PageSize
+        {
+            get => _pageSize;
+            set
+            {
+                if (value <= 0 || _pageSize == value)
+                {
+                    return;
+                }
+
+                _pageSize = value;
+                OnPropertyChanged();
+                _currentPage = 1;
+                ShowCurrentPage();
+            }
+        }
+
+        /// <summary>当前页码，从 1 开始。</summary>
+        public int CurrentPage => _currentPage;
+
+        /// <summary>当前筛选结果的总条数。</summary>
+        public int TotalCount => _filteredProjects.Count;
+
+        public int TotalPages => TotalCount == 0 ? 1 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+
+        /// <summary>分页说明。只读展示，界面须 OneWay 绑定。</summary>
+        public string PageInfo => TotalCount == 0
+            ? "暂无记录"
+            : $"第 {CurrentPage} / {TotalPages} 页，本页 {Projects.Count} 条，共 {TotalCount} 条";
+
+        public bool CanGoPrevious => CurrentPage > 1;
+
+        public bool CanGoNext => CurrentPage < TotalPages;
+
+        public bool ShowPaginationBar => TotalCount > 0;
+
         // === Commands ===
         public RelayCommand SearchCommand { get; }
         public RelayCommand RefreshCommand { get; }
+        public RelayCommand FirstPageCommand { get; }
+        public RelayCommand PreviousPageCommand { get; }
+        public RelayCommand NextPageCommand { get; }
+        public RelayCommand LastPageCommand { get; }
         public RelayCommand AddCommand { get; }
         public RelayCommand EditCommand { get; }
         public RelayCommand DeleteCommand { get; }
@@ -73,8 +126,12 @@ namespace DocMgr.ViewModels.Projects
 
             Projects = new ObservableCollection<ProjectSettingRow>();
 
-            SearchCommand = new RelayCommand(_ => LoadData());
+            SearchCommand = new RelayCommand(_ => LoadData(resetPage: true));
             RefreshCommand = new RelayCommand(_ => Refresh());
+            FirstPageCommand = new RelayCommand(_ => GoToPage(1), _ => CanGoPrevious);
+            PreviousPageCommand = new RelayCommand(_ => GoToPage(CurrentPage - 1), _ => CanGoPrevious);
+            NextPageCommand = new RelayCommand(_ => GoToPage(CurrentPage + 1), _ => CanGoNext);
+            LastPageCommand = new RelayCommand(_ => GoToPage(TotalPages), _ => CanGoNext);
             AddCommand = new RelayCommand(_ => AddProject(), _ => CanMaintainProjects);
             EditCommand = new RelayCommand(_ => EditProject(), _ => CanMaintainProjects && SelectedProject != null);
             DeleteCommand = new RelayCommand(_ => DeleteProject(), _ => CanMaintainProjects && SelectedProject != null);
@@ -82,22 +139,117 @@ namespace DocMgr.ViewModels.Projects
             ExportCommand = new RelayCommand(async _ => await ExportProjectsAsync());
             ImportCommand = new RelayCommand(async _ => await ImportProjectsAsync(), _ => CanMaintainProjects);
 
-            LoadData();
+            ReloadSearchYears(selectDefault: true);
+            LoadData(resetPage: true);
         }
 
-        private void LoadData()
+        private void LoadData(bool resetPage = false)
         {
-            List<ProjectInfo> list = _projectService.SearchProjects(SearchYear, SearchKeyword);
+            string? yearFilter = string.Equals(SearchYear, AllYearsOption, StringComparison.Ordinal)
+                ? null
+                : SearchYear;
+            List<ProjectInfo> list = _projectService.SearchProjects(yearFilter, SearchKeyword);
             IReadOnlySet<int> referencedIds = _projectService.FindReferencedProjectIds(list);
-            Projects = new ObservableCollection<ProjectSettingRow>(
+            _filteredProjects.Clear();
+            _filteredProjects.AddRange(
                 list.Select(project => new ProjectSettingRow(project, referencedIds.Contains(project.Id))));
+
+            if (resetPage)
+            {
+                _currentPage = 1;
+            }
+
+            ShowCurrentPage();
         }
 
         private void Refresh()
         {
-            SearchYear = "";
             SearchKeyword = "";
-            LoadData();
+            ReloadSearchYears(selectDefault: true);
+            LoadData(resetPage: true);
+        }
+
+        /// <summary>按当前页码截取筛选结果，并刷新分页状态。</summary>
+        private void ShowCurrentPage()
+        {
+            int clampedPage = Math.Clamp(_currentPage, 1, TotalPages);
+            _currentPage = clampedPage;
+
+            IEnumerable<ProjectSettingRow> pageRows = _filteredProjects;
+            if (_filteredProjects.Count > 0)
+            {
+                pageRows = _filteredProjects
+                    .Skip((_currentPage - 1) * PageSize)
+                    .Take(PageSize);
+            }
+
+            Projects = new ObservableCollection<ProjectSettingRow>(pageRows);
+            SelectedProject = null;
+            OnPropertyChanged(nameof(CurrentPage));
+            OnPropertyChanged(nameof(TotalCount));
+            OnPropertyChanged(nameof(TotalPages));
+            OnPropertyChanged(nameof(PageInfo));
+            OnPropertyChanged(nameof(CanGoPrevious));
+            OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(ShowPaginationBar));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void GoToPage(int page)
+        {
+            _currentPage = Math.Clamp(page, 1, TotalPages);
+            ShowCurrentPage();
+        }
+
+        /// <summary>重新读取已登记项目的实施年度。需要默认值时，选中离当前年度最近的年度。</summary>
+        private void ReloadSearchYears(bool selectDefault)
+        {
+            List<string> years = _projectService.SearchProjects(null, keyword: null)
+                .Select(project => project.ImplementYear?.Trim() ?? string.Empty)
+                .Where(year => year.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .OrderByDescending(year => year, StringComparer.Ordinal)
+                .ToList();
+
+            SearchYears.Clear();
+            SearchYears.Add(AllYearsOption);
+            foreach (string year in years)
+            {
+                SearchYears.Add(year);
+            }
+
+            if (selectDefault || string.IsNullOrWhiteSpace(SearchYear) || !SearchYears.Contains(SearchYear))
+            {
+                string closestYear = ResolveClosestYear(years);
+                SearchYear = string.IsNullOrEmpty(closestYear) ? AllYearsOption : closestYear;
+            }
+        }
+
+        /// <summary>年度列表中与今年相差最小的年度；一样近时取较新的年度。</summary>
+        private static string ResolveClosestYear(IEnumerable<string> years)
+        {
+            int currentYear = DateTime.Now.Year;
+            string closestYear = string.Empty;
+            int bestDistance = int.MaxValue;
+            int bestYear = int.MinValue;
+
+            foreach (string yearText in years)
+            {
+                if (!int.TryParse(yearText, out int year))
+                {
+                    continue;
+                }
+
+                int distance = Math.Abs(year - currentYear);
+                if (distance < bestDistance || (distance == bestDistance && year > bestYear))
+                {
+                    bestDistance = distance;
+                    bestYear = year;
+                    closestYear = yearText;
+                }
+            }
+
+            return closestYear;
         }
 
         private void AddProject()
@@ -109,7 +261,8 @@ namespace DocMgr.ViewModels.Projects
 
             if (_dialogService.ShowProjectEditDialog(null))
             {
-                LoadData();
+                ReloadSearchYears(selectDefault: false);
+                LoadData(resetPage: true);
             }
         }
 
@@ -148,6 +301,7 @@ namespace DocMgr.ViewModels.Projects
                 try
                 {
                     _projectService.DeleteProject(SelectedProject.Id);
+                    ReloadSearchYears(selectDefault: false);
                     LoadData();
                     _dialogService.ShowMessage("删除成功。");
                 }
@@ -160,7 +314,7 @@ namespace DocMgr.ViewModels.Projects
 
         private async Task ExportProjectsAsync()
         {
-            List<ProjectInfo> projects = Projects
+            List<ProjectInfo> projects = _filteredProjects
                 .Select(row => new ProjectInfo
                 {
                     ProjectName = row.ProjectName,
@@ -172,7 +326,7 @@ namespace DocMgr.ViewModels.Projects
                 .ToList();
             if (projects.Count == 0)
             {
-                _dialogService.ShowMessage("当前列表没有可导出的项目。");
+                _dialogService.ShowMessage("当前筛选结果没有可导出的项目。");
                 return;
             }
 
@@ -189,7 +343,7 @@ namespace DocMgr.ViewModels.Projects
             try
             {
                 await Task.Run(() => _projectService.ExportProjects(filePath, projects));
-                _dialogService.ShowMessage($"已导出当前列表 {projects.Count} 条：\n{filePath}", "完成");
+                _dialogService.ShowMessage($"已导出当前筛选结果 {projects.Count} 条：\n{filePath}", "完成");
             }
             catch (Exception ex)
             {
@@ -243,7 +397,8 @@ namespace DocMgr.ViewModels.Projects
                 try
                 {
                     message = await Task.Run(() => _projectService.ImportProjects(filePath, sheetName));
-                    LoadData();
+                    ReloadSearchYears(selectDefault: false);
+                    LoadData(resetPage: true);
                 }
                 finally
                 {

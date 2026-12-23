@@ -143,7 +143,7 @@
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,6"
                                         Visibility="{Binding HasArchiveDeputyPresident, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="分管资料院长签字：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="分管资料院长：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
                                 <TextBlock Text="{Binding ArchiveDeputyPresident, Mode=OneWay}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,6"
@@ -160,9 +160,7 @@
                                 <TextBlock Text="{Binding ExecutedTimeDisplay}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                             </StackPanel>
                             <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2">
-                                <TextBlock Text="审批意见：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
-                                <TextBlock Text="{Binding ApprovalOpinion}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
-                                <TextBlock Text="打印信息：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}" Margin="0,8,0,0"/>
+                                <TextBlock Text="打印信息：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
                                 <TextBlock Text="{Binding PrintInfoDisplay}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                                 <TextBlock Text="备注：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}" Margin="0,8,0,0"/>
                                 <TextBlock Text="{Binding Remark}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>

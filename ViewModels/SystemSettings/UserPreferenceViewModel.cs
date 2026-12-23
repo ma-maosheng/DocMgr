@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using DocMgr.Infrastructure.UiTheme;
+using DocMgr.Models.Shared;
 using DocMgr.ViewModels.Base;
 
 namespace DocMgr.ViewModels.SystemSettings
@@ -14,12 +17,15 @@ namespace DocMgr.ViewModels.SystemSettings
 
         private UserPreference? _preference;
         private bool _isInitialized;
+        private bool _suppressThemePreview;
+        private string _savedThemeKey = UiThemeKeys.Default;
 
         private bool _enableToDoPopup;
         private bool _enableToDoBadge;
         private int _toDoRefreshSeconds;
         private int _toDoTopN;
         private bool _markAllAsReadOnAcknowledge;
+        private string _uiThemeKey = UiThemeKeys.Default;
 
         public UserPreferenceViewModel(
             IUserPreferenceService preferenceService,
@@ -39,6 +45,8 @@ namespace DocMgr.ViewModels.SystemSettings
             ResetDefaultCommand = new RelayCommand(_ => ResetDefault());
             ChangePasswordCommand = new RelayCommand(_ => ChangePassword());
         }
+
+        public IReadOnlyList<UiThemeOption> ThemeOptions { get; } = UiThemeCatalog.Options;
 
         public bool EnableToDoPopup
         {
@@ -70,6 +78,24 @@ namespace DocMgr.ViewModels.SystemSettings
             set => SetProperty(ref _markAllAsReadOnAcknowledge, value);
         }
 
+        public string UiThemeKey
+        {
+            get => _uiThemeKey;
+            set
+            {
+                string normalized = UiThemeCatalog.Normalize(value);
+                if (!SetProperty(ref _uiThemeKey, normalized))
+                {
+                    return;
+                }
+
+                if (!_suppressThemePreview)
+                {
+                    UiThemeApplySupport.Apply(normalized);
+                }
+            }
+        }
+
         public ICommand SaveCommand { get; }
         public ICommand ResetDefaultCommand { get; }
         public ICommand ChangePasswordCommand { get; }
@@ -90,12 +116,21 @@ namespace DocMgr.ViewModels.SystemSettings
             }
         }
 
+        /// <summary>
+        /// 离开个人设置页时，若尚未保存则恢复已保存的色系。
+        /// </summary>
+        public void RevertUnsavedTheme()
+        {
+            UiThemeApplySupport.Apply(_savedThemeKey);
+        }
+
         private async Task LoadAsync()
         {
             var preference = await EnsurePreferenceAsync();
             if (preference == null) return;
 
             ApplyToView(preference);
+            _savedThemeKey = UiThemeCatalog.Normalize(preference.UiThemeKey);
         }
 
         private async Task<UserPreference?> EnsurePreferenceAsync()
@@ -113,6 +148,7 @@ namespace DocMgr.ViewModels.SystemSettings
         {
             var defaults = _preferenceService.CreateDefaultTemplate();
             ApplyToView(defaults);
+            UiThemeApplySupport.Apply(defaults.UiThemeKey);
         }
 
         private void ChangePassword()
@@ -145,17 +181,22 @@ namespace DocMgr.ViewModels.SystemSettings
 
             await _preferenceService.SaveAsync(preference);
             await _toDoCenterService.ApplyPreferenceAsync(preference);
+            _savedThemeKey = preference.UiThemeKey;
+            UiThemeApplySupport.Apply(preference.UiThemeKey);
 
             _dialogService.ShowMessage("个人偏好已保存。");
         }
 
         private void ApplyToView(UserPreference source)
         {
+            _suppressThemePreview = true;
             EnableToDoPopup = source.EnableToDoPopup;
             EnableToDoBadge = source.EnableToDoBadge;
             ToDoRefreshSeconds = source.ToDoRefreshSeconds;
             ToDoTopN = source.ToDoTopN;
             MarkAllAsReadOnAcknowledge = source.MarkAllAsReadOnAcknowledge;
+            UiThemeKey = source.UiThemeKey;
+            _suppressThemePreview = false;
         }
 
         private void ApplyToEntity(UserPreference target)
@@ -165,6 +206,7 @@ namespace DocMgr.ViewModels.SystemSettings
             target.ToDoRefreshSeconds = ToDoRefreshSeconds;
             target.ToDoTopN = ToDoTopN;
             target.MarkAllAsReadOnAcknowledge = MarkAllAsReadOnAcknowledge;
+            target.UiThemeKey = UiThemeCatalog.Normalize(UiThemeKey);
         }
     }
 }

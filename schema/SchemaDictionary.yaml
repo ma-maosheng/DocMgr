@@ -2905,6 +2905,12 @@ tables:
         clrType: Boolean
         needsReview: false
         aliases: []
+      UiThemeKey:
+        chineseName: 界面色系
+        description: 个人设置中选择的界面色系键，默认 FogGray。
+        clrType: String
+        needsReview: false
+        aliases: []
       UpdatedAt:
         chineseName: 更新时间
         description: ''

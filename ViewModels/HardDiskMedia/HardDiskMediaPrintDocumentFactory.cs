@@ -81,8 +81,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
             rowGroup.Rows.Add(CreateSingleRow("预计归还日期", EmptyAsPlaceholder(data.ExpectedReturnDateText), OutboundOneLineRowHeight));
             rowGroup.Rows.Add(CreateSingleRow("申请原因", reasonText, reasonRowHeight));
             rowGroup.Rows.Add(CreateSingleRow("备注", remarkText, remarkRowHeight));
-            AppendApprovalSignatureRows(rowGroup, data, OutboundOneLineRowHeight);
-            rowGroup.Rows.Add(CreateSingleRow("交接签字", BuildHandoverSection(data), OutboundHandoverRowHeight));
+            PrintApprovalFormSignatureLayoutSupport.AppendFlowDocumentRows(
+                rowGroup,
+                CreateOutboundSignatureLayoutRequest(data));
 
             document.Blocks.Add(CreateMainTable(rowGroup));
             document.Blocks.Add(CreateFooterParagraph(data, outboundFooterLine1, outboundFooterLine2));
@@ -105,15 +106,16 @@ namespace DocMgr.ViewModels.HardDiskMedia
             string footerLine1,
             string footerLine2)
         {
-            int approvalRowCount = CountEnabledApprovalRows(data);
+            PrintApprovalFormSignatureLayoutSupport.Metrics signatureMetrics =
+                PrintApprovalFormSignatureLayoutSupport.Measure(CreateOutboundSignatureLayoutRequest(data));
             // 固定行（不含关联介质撑满行）：
-            // 申请人双列、申请类型、当前位置、目标去向、预计归还(5) + 原因 + 备注 + 签批(N) + 交接 = 8+N。
+            // 申请人双列、申请类型、当前位置、目标去向、预计归还(5) + 原因 + 备注 + 签批/交接。
             double fixedContentHeight =
-                OutboundOneLineRowHeight * (5 + approvalRowCount)
+                OutboundOneLineRowHeight * (5 + signatureMetrics.OneLineRowCount)
                 + reasonRowHeight
                 + remarkRowHeight
-                + OutboundHandoverRowHeight;
-            int fixedRowCount = 8 + approvalRowCount;
+                + OutboundHandoverRowHeight * signatureMetrics.TwoLineRowCount;
+            int fixedRowCount = 7 + signatureMetrics.RowCount;
             double fixedTableHeight = fixedContentHeight
                 + PrintPageLayoutSupport.GetTableRowOuterHeightDip(0, HardDiskRowChromeDip) * fixedRowCount
                 + PrintPageLayoutSupport.EstimateTableBottomBorderHeightDip(fixedRowCount);
@@ -263,7 +265,11 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private static Table CreateHeaderTable(string leftText, string rightText)
         {
-            var headerTable = new Table { Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin };
+            var headerTable = new Table
+            {
+                CellSpacing = 0,
+                Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin
+            };
             headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
             headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -275,14 +281,20 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 FontSize = 12
             })
             { Margin = new Thickness(0) })
-            { TextAlignment = TextAlignment.Left });
+            {
+                TextAlignment = TextAlignment.Left,
+                Padding = new Thickness(0)
+            });
             headerRow.Cells.Add(new TableCell(new Paragraph(new Run(rightText)
             {
                 FontFamily = BodyFont,
                 FontSize = 12
             })
             { Margin = new Thickness(0) })
-            { TextAlignment = TextAlignment.Right });
+            {
+                TextAlignment = TextAlignment.Right,
+                Padding = new Thickness(0)
+            });
             headerGroup.Rows.Add(headerRow);
             headerTable.RowGroups.Add(headerGroup);
 
@@ -476,6 +488,39 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private static string GetRegistrationInspectionText()
             => BuildCheckOption("已格式化", "已格式化");
 
+        private static PrintApprovalFormSignatureLayoutSupport.Request CreateOutboundSignatureLayoutRequest(
+            HardDiskMediaPrintData data)
+        {
+            string handoverDate = data.IsCompleted ? data.HandoverDateText : string.Empty;
+            string handoverApplicant = data.IsCompleted ? data.HandoverApplicant : string.Empty;
+            string handoverAdmin = data.IsCompleted ? data.HandoverAdmin : string.Empty;
+            return new PrintApprovalFormSignatureLayoutSupport.Request
+            {
+                EnableDeptHead = data.EnableDeptHead,
+                DeptHeadBlock = PrintApprovalSignatureSupport.FormatInline(data.DeptHead, data.DeptHeadDateText),
+                EnableProductionHead = data.EnableProductionHead,
+                ProductionHeadBlock = PrintApprovalSignatureSupport.FormatInline(
+                    data.ProductionHead,
+                    data.ProductionHeadDateText),
+                EnableArchiveRoomHead = data.EnableArchiveRoomHead,
+                ArchiveRoomHeadBlock = PrintApprovalSignatureSupport.FormatInline(
+                    data.ArchiveRoomHead,
+                    data.ArchiveRoomHeadDateText),
+                EnableArchiveDeputyPresident = data.EnableArchiveDeputyPresident,
+                ArchiveDeputyPresidentBlock = PrintApprovalSignatureSupport.FormatInline(
+                    data.ArchiveDeputyPresident,
+                    data.ArchiveDeputyPresidentDateText),
+                EnableProductionVicePresident = data.EnableProductionVicePresident,
+                ProductionVicePresidentBlock = PrintApprovalSignatureSupport.FormatInline(
+                    data.ProductionVicePresident,
+                    data.ProductionVicePresidentDateText),
+                HandoverLeftLabel = "申请人",
+                HandoverLeftBlock = PrintApprovalSignatureSupport.FormatInline(handoverApplicant, handoverDate),
+                HandoverRightLabel = "资料管理员",
+                HandoverRightBlock = PrintApprovalSignatureSupport.FormatInline(handoverAdmin, handoverDate)
+            };
+        }
+
         private static void AppendApprovalSignatureRows(
             TableRowGroup rowGroup,
             HardDiskMediaPrintData data,
@@ -560,20 +605,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private const string BlankHandoverAdminSignatureLine =
             "资料管理员签字：                                 日期:______年___月___日";
 
-        private static string BuildHandoverSection(HardDiskMediaPrintData data)
-        {
-            if (data.IsCompleted)
-            {
-                return BuildFilledTwoPartyHandoverBlock(
-                    "申请人签字：",
-                    data.HandoverApplicant,
-                    data.HandoverAdmin,
-                    data.HandoverDateText);
-            }
-
-            return BuildBlankTwoPartyHandoverBlock("申请人签字：");
-        }
-
         private static string BuildRegistrationHandoverSection(HardDiskMediaPrintData data)
         {
             if (data.IsCompleted)
@@ -586,11 +617,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
             }
 
             return $"交接人签字：                                            日期:______年___月___日\n{BlankHandoverAdminSignatureLine}";
-        }
-
-        private static string BuildBlankTwoPartyHandoverBlock(string firstPartyLabel)
-        {
-            return $"\n{firstPartyLabel}                                            日期:______年___月___日\n{BlankHandoverAdminSignatureLine}";
         }
 
         private static string BuildFilledTwoPartyHandoverBlock(

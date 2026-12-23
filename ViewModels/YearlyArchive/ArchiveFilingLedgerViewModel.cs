@@ -4,7 +4,6 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
-using DocMgr.Models.Projects;
 using DocMgr.Models.Shared;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
@@ -20,6 +19,12 @@ namespace DocMgr.ViewModels.YearlyArchive
     public sealed class ArchiveFilingLedgerViewModel : ViewModelBase
     {
         private const string AllYearsOption = "全部年度";
+
+        /// <summary>年度下拉表示立档编号中的档案年度。</summary>
+        public const string YearKindArchive = "Archive";
+
+        /// <summary>年度下拉表示项目实施年度，并据此收窄项目列表。</summary>
+        public const string YearKindImplement = "Implement";
 
         /// <summary>按当前容器编号折叠。</summary>
         public const string FoldFieldContainer = "Container";
@@ -45,7 +50,9 @@ namespace DocMgr.ViewModels.YearlyArchive
         private bool _isBusy;
         private string _busyStatus = string.Empty;
         private string _selectedYear = DateTime.Now.Year.ToString();
-        private string _selectedImplementYear = ProjectFilterOptionFactory.AllImplementYearsOption;
+        private string _selectedYearKind = YearKindArchive;
+        private readonly List<string> _archiveYearOptions = new();
+        private readonly List<string> _implementYearOptions = new();
         private readonly List<FilingLedgerRow> _sourceRows = new();
         private int _pageSize = 100;
         private int _currentPage = 1;
@@ -64,8 +71,6 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _keyword = string.Empty;
         private string _contentEntryKeyword = string.Empty;
         private string _appliedContentEntryKeyword = string.Empty;
-        private DateTime? _filedFrom;
-        private DateTime? _filedTo;
         private FilingLedgerRow? _selectedRow;
         private string _summaryText = "共 0 条";
         private string _detailSummary = string.Empty;
@@ -179,17 +184,16 @@ namespace DocMgr.ViewModels.YearlyArchive
                 {
                     return;
                 }
+
+                SelectedProjectId = null;
+                _pageDb.RunInBackground(LoadProjectOptionsAsync);
             }
         }
 
-        public ObservableCollection<string> ImplementYears { get; } = new()
+        /// <summary>当前年度下拉的含义：<see cref="YearKindArchive"/> 或 <see cref="YearKindImplement"/>。</summary>
+        public string SelectedYearKind
         {
-            ProjectFilterOptionFactory.AllImplementYearsOption
-        };
-
-        public string SelectedImplementYear
-        {
-            get => _selectedImplementYear;
+            get => _selectedYearKind;
             set
             {
                 if (string.IsNullOrWhiteSpace(value))
@@ -197,20 +201,30 @@ namespace DocMgr.ViewModels.YearlyArchive
                     return;
                 }
 
-                if (!SetProperty(ref _selectedImplementYear, value))
+                if (!SetProperty(ref _selectedYearKind, value))
                 {
                     return;
                 }
 
+                OnPropertyChanged(nameof(YearFilterToolTip));
                 if (_suppressYearSideEffects)
                 {
                     return;
                 }
 
+                RebuildYearOptions();
                 SelectedProjectId = null;
                 _pageDb.RunInBackground(LoadProjectOptionsAsync);
             }
         }
+
+        /// <summary>年度下拉的说明，随档案年度 / 实施年度切换。</summary>
+        public string YearFilterToolTip => IsImplementYearKind
+            ? "按项目实施年度收窄项目列表。选「全部年度」时，同名项目会带上实施年度。"
+            : "按立档编号中的档案年度筛选已立档资料。";
+
+        private bool IsImplementYearKind =>
+            string.Equals(_selectedYearKind, YearKindImplement, StringComparison.Ordinal);
 
         public ObservableCollection<ProjectFilterOption> ProjectOptions { get; } = new();
 
@@ -342,18 +356,6 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             get => _contentEntryKeyword;
             set => SetProperty(ref _contentEntryKeyword, value);
-        }
-
-        public DateTime? FiledFrom
-        {
-            get => _filedFrom;
-            set => SetProperty(ref _filedFrom, value);
-        }
-
-        public DateTime? FiledTo
-        {
-            get => _filedTo;
-            set => SetProperty(ref _filedTo, value);
         }
 
         public ObservableCollection<FilingLedgerRow> LedgerRows { get; } = new();
@@ -668,6 +670,17 @@ namespace DocMgr.ViewModels.YearlyArchive
                 var target = rows[0];
                 string targetYear = FilingFactNoSupport.TryParseArchiveYear(target.FilingFactNo)?.ToString()
                     ?? target.FiledAt.Year.ToString();
+                _suppressYearSideEffects = true;
+                try
+                {
+                    SelectedYearKind = YearKindArchive;
+                }
+                finally
+                {
+                    _suppressYearSideEffects = false;
+                }
+
+                RebuildYearOptions();
                 if (Years.Contains(targetYear))
                 {
                     SelectedYear = targetYear;
@@ -694,32 +707,13 @@ namespace DocMgr.ViewModels.YearlyArchive
             try
             {
                 var yearsList = await QueryOnBackgroundAsync(service => service.GetExistingLedgerYearsAsync());
-                _suppressYearSideEffects = true;
-                try
+                _archiveYearOptions.Clear();
+                foreach (int year in yearsList)
                 {
-                    Years.Clear();
-                    Years.Add(AllYearsOption);
-                    foreach (int year in yearsList)
-                    {
-                        Years.Add(year.ToString());
-                    }
-
-                    string currentYearText = DateTime.Now.Year.ToString();
-                    if (Years.Contains(currentYearText))
-                    {
-                        _selectedYear = currentYearText;
-                    }
-                    else if (!Years.Contains(_selectedYear))
-                    {
-                        _selectedYear = AllYearsOption;
-                    }
-
-                    OnPropertyChanged(nameof(SelectedYear));
+                    _archiveYearOptions.Add(year.ToString());
                 }
-                finally
-                {
-                    _suppressYearSideEffects = false;
-                }
+
+                RebuildYearOptions();
             }
             catch (Exception ex)
             {
@@ -736,33 +730,10 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             try
             {
-                List<string> years = await Task.Run(() =>
-                {
-                    using IServiceScope scope = _scopeFactory.CreateScope();
-                    IProjectService projectService = scope.ServiceProvider.GetRequiredService<IProjectService>();
-                    return ProjectFilterOptionFactory.ListImplementYears(projectService);
-                });
-
-                _suppressYearSideEffects = true;
-                try
-                {
-                    ImplementYears.Clear();
-                    ImplementYears.Add(ProjectFilterOptionFactory.AllImplementYearsOption);
-                    foreach (string year in years)
-                    {
-                        ImplementYears.Add(year);
-                    }
-
-                    if (!ImplementYears.Contains(_selectedImplementYear))
-                    {
-                        _selectedImplementYear = ProjectFilterOptionFactory.AllImplementYearsOption;
-                        OnPropertyChanged(nameof(SelectedImplementYear));
-                    }
-                }
-                finally
-                {
-                    _suppressYearSideEffects = false;
-                }
+                IReadOnlyList<string> years = await QueryOnBackgroundAsync(service => service.GetExistingLedgerImplementYearsAsync());
+                _implementYearOptions.Clear();
+                _implementYearOptions.AddRange(years);
+                RebuildYearOptions();
             }
             catch (Exception ex)
             {
@@ -774,15 +745,42 @@ namespace DocMgr.ViewModels.YearlyArchive
         {
             try
             {
-                string? implementYear = ProjectFilterOptionFactory.NormalizeImplementYear(SelectedImplementYear);
-                List<ProjectInfo> projects = await Task.Run(() =>
-                {
-                    using IServiceScope scope = _scopeFactory.CreateScope();
-                    IProjectService projectService = scope.ServiceProvider.GetRequiredService<IProjectService>();
-                    return projectService.SearchProjects(implementYear, keyword: null);
-                });
+                string? archiveYear = IsImplementYearKind ? null : ResolveSelectedArchiveYear();
+                string? implementYear = IsImplementYearKind
+                    ? ProjectFilterOptionFactory.NormalizeImplementYear(SelectedYear)
+                    : null;
+                IReadOnlyList<FilingLedgerProjectFilterItem> projects = await QueryOnBackgroundAsync(
+                    service => service.GetFiledProjectOptionsAsync(archiveYear, implementYear));
 
-                ProjectFilterOptionFactory.Fill(ProjectOptions, projects, showImplementYear: implementYear == null);
+                bool showImplementYear = implementYear == null;
+                ProjectOptions.Clear();
+                ProjectOptions.Add(new ProjectFilterOption { Id = null, Name = "全部项目" });
+                foreach (FilingLedgerProjectFilterItem project in projects)
+                {
+                    if (project.ProjectId is not > 0 || string.IsNullOrWhiteSpace(project.ProjectName))
+                    {
+                        continue;
+                    }
+
+                    string name = project.ProjectName.Trim();
+                    string year = project.ImplementYear?.Trim() ?? string.Empty;
+                    if (showImplementYear && year.Length > 0)
+                    {
+                        name = $"{name}（{year}）";
+                    }
+
+                    ProjectOptions.Add(new ProjectFilterOption
+                    {
+                        Id = project.ProjectId,
+                        Name = name
+                    });
+                }
+
+                if (SelectedProjectId is int selectedProjectId
+                    && ProjectOptions.All(option => option.Id != selectedProjectId))
+                {
+                    SelectedProjectId = null;
+                }
             }
             catch (Exception ex)
             {
@@ -1112,9 +1110,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 LifecycleStatus = string.IsNullOrWhiteSpace(SelectedLifecycleStatus)
                     ? null
                     : SelectedLifecycleStatus,
-                ArchiveCopyRole = SelectedArchiveCopyRole?.Trim() ?? string.Empty,
-                FiledFrom = FiledFrom,
-                FiledTo = FiledTo
+                ArchiveCopyRole = SelectedArchiveCopyRole?.Trim() ?? string.Empty
             };
         }
 
@@ -1351,9 +1347,21 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private void ResetCriteria()
         {
-            SelectedYear = DateTime.Now.Year.ToString();
-            SelectedImplementYear = ProjectFilterOptionFactory.AllImplementYearsOption;
+            _suppressYearSideEffects = true;
+            try
+            {
+                SelectedYearKind = YearKindArchive;
+            }
+            finally
+            {
+                _suppressYearSideEffects = false;
+            }
+
+            RebuildYearOptions();
+            SelectedYear = ResolveDefaultYear();
+
             SelectedProjectId = null;
+            _pageDb.RunInBackground(LoadProjectOptionsAsync);
             SelectedMediaKind = string.Empty;
             SelectedFilingMethod = string.Empty;
             SelectedHandlingForm = string.Empty;
@@ -1362,8 +1370,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             Keyword = string.Empty;
             ContentEntryKeyword = string.Empty;
             SetAppliedContentEntryKeyword(string.Empty);
-            FiledFrom = null;
-            FiledTo = null;
             _expandedFoldGroupKeys.Clear();
             _sourceRows.Clear();
             LedgerRows.Clear();
@@ -1406,9 +1412,11 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private async Task ExportAsync()
         {
+            string yearKindLabel = IsImplementYearKind ? "实施年度" : "档案年度";
             string yearLabel = string.Equals(SelectedYear, AllYearsOption, StringComparison.Ordinal)
                 ? AllYearsOption
                 : SelectedYear;
+            yearLabel = $"{yearKindLabel}_{yearLabel}";
             string defaultFileName = $"立档台账_{yearLabel}_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
             string? filePath = _dialogService.SaveFileDialog("Excel Files|*.xlsx", "导出立档台账", defaultFileName);
             if (string.IsNullOrWhiteSpace(filePath))
@@ -1501,10 +1509,73 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private string? ResolveSelectedArchiveYear()
         {
+            if (IsImplementYearKind)
+            {
+                return null;
+            }
+
             return string.Equals(SelectedYear, AllYearsOption, StringComparison.Ordinal)
                 || string.IsNullOrWhiteSpace(SelectedYear)
                 ? null
                 : SelectedYear.Trim();
+        }
+
+        /// <summary>当前年度列表中与今年相差最小的年度；一样近时取较新的年度。</summary>
+        private string ResolveDefaultYear()
+        {
+            int currentYear = DateTime.Now.Year;
+            string? bestYearText = null;
+            int bestDistance = int.MaxValue;
+            int bestYear = int.MinValue;
+
+            foreach (string yearText in Years)
+            {
+                if (string.Equals(yearText, AllYearsOption, StringComparison.Ordinal)
+                    || !int.TryParse(yearText, out int year))
+                {
+                    continue;
+                }
+
+                int distance = Math.Abs(year - currentYear);
+                if (distance < bestDistance || (distance == bestDistance && year > bestYear))
+                {
+                    bestDistance = distance;
+                    bestYear = year;
+                    bestYearText = yearText;
+                }
+            }
+
+            return bestYearText ?? AllYearsOption;
+        }
+
+        /// <summary>按当前单选，只列出库内立档资料对应的档案年度或实施年度。</summary>
+        private void RebuildYearOptions()
+        {
+            _suppressYearSideEffects = true;
+            try
+            {
+                IEnumerable<string> source = IsImplementYearKind ? _implementYearOptions : _archiveYearOptions;
+                Years.Clear();
+                Years.Add(AllYearsOption);
+                foreach (string year in source
+                    .Where(year => !string.IsNullOrWhiteSpace(year))
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderByDescending(year => year, StringComparer.Ordinal))
+                {
+                    Years.Add(year);
+                }
+
+                if (!Years.Contains(_selectedYear))
+                {
+                    _selectedYear = ResolveDefaultYear();
+                }
+
+                OnPropertyChanged(nameof(SelectedYear));
+            }
+            finally
+            {
+                _suppressYearSideEffects = false;
+            }
         }
 
         public sealed class FilterOption

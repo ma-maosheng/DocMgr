@@ -6,7 +6,7 @@
       xmlns:shared="clr-namespace:DocMgr.Views.Shared"
       mc:Ignorable="d"
       d:DesignHeight="900" d:DesignWidth="1300"
-      Title="ArchiveFilingSearchPoolPage" Background="#F0F2F5">
+      Title="ArchiveFilingSearchPoolPage" Background="{DynamicResource ThemeCanvasBrush}">
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>

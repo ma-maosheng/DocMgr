@@ -6,7 +6,7 @@
         MinWidth="960"
         MinHeight="640"
         WindowStartupLocation="CenterOwner"
-        Background="#F0F2F5">
+        Background="{DynamicResource ThemeCanvasBrush}">
     <Frame x:Name="ContentFrame"
            NavigationUIVisibility="Hidden"
            JournalOwnership="OwnsJournal"/>

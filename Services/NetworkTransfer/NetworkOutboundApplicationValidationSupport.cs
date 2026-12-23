@@ -187,7 +187,7 @@ public static class NetworkOutboundApplicationValidationSupport
     }
 
     /// <summary>
-    /// Display* 常量中生产科/资料室/副院长已含「签字」，部门审核等不含；统一成可拼接「缺失/日期缺失」的标签。
+    /// Display* 常量不含「签字」；统一成可拼接「缺失/日期缺失」的标签。
     /// </summary>
     private static string NormalizeSignerLabel(string roleLabel)
     {

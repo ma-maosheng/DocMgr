@@ -27,6 +27,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- 顶部工具栏 -->
@@ -53,14 +54,16 @@
                         <Button Content="拷贝项目名称" Command="{Binding CopyProjectNameCommand}" Width="120" Style="{StaticResource ToolbarActionButtonStyle}"
                                 ToolTip="把当前选中项目的名称复制到剪贴板"/>
                         <Button Content="导出Excel" Command="{Binding ExportCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Margin="0,0,0,0"
-                                ToolTip="把当前列表中的项目导出为 Excel。"/>
+                                ToolTip="把当前年度和关键词筛选出的全部项目导出为 Excel，不受分页限制。"/>
                     </StackPanel>
 
                     <!-- 右侧搜索 -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                         <TextBlock Text="年度：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                        <TextBox Text="{Binding SearchYear, UpdateSourceTrigger=PropertyChanged}" Width="80" VerticalContentAlignment="Center" Margin="0,0,10,0"
-                                 ToolTip="按项目实施年度筛选；可与关键词组合"/>
+                        <ComboBox ItemsSource="{Binding SearchYears}"
+                                  SelectedItem="{Binding SearchYear, Mode=TwoWay}"
+                                  Width="100" VerticalContentAlignment="Center" Margin="0,0,10,0"
+                                  ToolTip="按库内已登记项目的实施年度筛选；选「全部年度」时不限年度。可与关键词组合"/>
 
                         <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="0,0,0,0"/>
                         <!-- 绑定 Enter 键触发搜索 -->
@@ -103,5 +106,49 @@
                 <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
+
+        <Border Grid.Row="2"
+                Background="#FAFAFA"
+                BorderBrush="#E0E0E0"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="12,8"
+                Margin="0,10,0,0"
+                Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
+                    <ComboBox Width="80"
+                              Height="28"
+                              Margin="8,0,16,0"
+                              ItemsSource="{Binding PageSizeOptions}"
+                              SelectedItem="{Binding PageSize, Mode=TwoWay}"/>
+                    <TextBlock VerticalAlignment="Center"
+                               Foreground="#546E7A"
+                               Text="{Binding PageInfo, Mode=OneWay}"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="首页"
+                            Margin="0,0,6,0"
+                            Padding="8,2"
+                            Style="{StaticResource ToolbarActionButtonStyle}"
+                            Command="{Binding FirstPageCommand}"/>
+                    <Button Content="上一页"
+                            Margin="0,0,6,0"
+                            Padding="8,2"
+                            Style="{StaticResource ToolbarActionButtonStyle}"
+                            Command="{Binding PreviousPageCommand}"/>
+                    <Button Content="下一页"
+                            Margin="0,0,6,0"
+                            Padding="8,2"
+                            Style="{StaticResource ToolbarActionButtonStyle}"
+                            Command="{Binding NextPageCommand}"/>
+                    <Button Content="末页"
+                            Padding="8,2"
+                            Style="{StaticResource ToolbarActionButtonStyle}"
+                            Command="{Binding LastPageCommand}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
     </Grid>
 </Page>

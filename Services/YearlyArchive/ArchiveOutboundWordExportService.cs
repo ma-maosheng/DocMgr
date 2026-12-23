@@ -1,6 +1,5 @@
 using System.IO;
 using DocMgr.Models.Shared;
-using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
 using DocMgr.Services.Shared;
@@ -52,8 +51,7 @@ namespace DocMgr.Services.YearlyArchive
             var table = document.CreateTable(1, 4);
             ConfigureTableGrid(table);
 
-            int itemDetailRowHeightTwips = CalculateItemDetailRowHeightTwips(
-                !string.IsNullOrWhiteSpace(data.LongTermSimulatedStockDepletionNoticeText));
+            int itemDetailRowHeightTwips = CalculateItemDetailRowHeightTwips(data);
             int rowIndex = 0;
             AddDoubleRow(table, ref rowIndex, "申请人", data.ApplicantName, "申请部门", data.ApplicantDept, WordTableRowStyle.SingleLine);
             AddSingleRow(table, ref rowIndex, "原由", data.Reason, WordTableRowStyle.ReasonLine);
@@ -75,48 +73,7 @@ namespace DocMgr.Services.YearlyArchive
 
             string itemText = data.ItemLines.Count > 0 ? string.Join("\n", data.ItemLines) : "(无)";
             AddSingleRow(table, ref rowIndex, "具体资料明细", itemText, WordTableRowStyle.ItemDetail, itemDetailRowHeightTwips);
-            if (data.EnableDeptHead)
-            {
-                AddSingleRow(table, ref rowIndex, ApprovalWorkflowDomainValues.DisplayDeptHead, data.DeptHeadBlock, WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableArchiveRoomHead)
-            {
-                AddSingleRow(table, ref rowIndex, ApprovalWorkflowDomainValues.DisplayArchiveRoomHead, data.ArchiveRoomHeadBlock, WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableProductionHead)
-            {
-                AddSingleRow(table, ref rowIndex, ApprovalWorkflowDomainValues.DisplayProductionHead, data.ProductionHeadBlock, WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableArchiveDeputyPresident)
-            {
-                AddSingleRow(
-                    table,
-                    ref rowIndex,
-                    ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident,
-                    data.ArchiveDeputyPresidentBlock,
-                    WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableProductionVicePresident)
-            {
-                AddSingleRow(
-                    table,
-                    ref rowIndex,
-                    ApprovalWorkflowDomainValues.DisplayProductionVicePresident,
-                    data.ProductionVicePresidentBlock,
-                    WordTableRowStyle.SingleLine);
-            }
-
-            AddSingleRow(
-                table,
-                ref rowIndex,
-                "交接签字",
-                data.HandoverSignatureBlock,
-                WordTableRowStyle.Signature,
-                SignatureRowHeightTwips);
+            AppendSignatureRows(table, ref rowIndex, CreateSignatureLayoutRequest(data));
 
             ApplyTableOuterBorder(table);
             AddFooterNotes(document, data.PrintCount + 1);
@@ -124,13 +81,20 @@ namespace DocMgr.Services.YearlyArchive
             return document;
         }
 
-        private static int CalculateItemDetailRowHeightTwips(bool hasLongTermDepletionNotice)
+        private static int CalculateItemDetailRowHeightTwips(ArchiveOutboundPrintData data)
         {
+            PrintApprovalFormSignatureLayoutSupport.Metrics signatureMetrics =
+                PrintApprovalFormSignatureLayoutSupport.Measure(CreateSignatureLayoutRequest(data));
+            bool hasLongTermDepletionNotice =
+                !string.IsNullOrWhiteSpace(data.LongTermSimulatedStockDepletionNoticeText);
             // 与 FlowDocument 一致：固定行外高含单元格边距；表后 3 行说明必须同页。
+            // 单行：申请人、去向、预计归还、涉密、证明、摘要 + 单人签批。
+            int oneLineRows = 6 + signatureMetrics.OneLineRowCount;
             int fixedTableHeight =
-                PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SingleRowHeightTwips, CellMarginDxa) * 10
+                PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SingleRowHeightTwips, CellMarginDxa) * oneLineRows
                 + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(ReasonRowHeightTwips, CellMarginDxa)
-                + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SignatureRowHeightTwips, CellMarginDxa);
+                + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SignatureRowHeightTwips, CellMarginDxa)
+                    * signatureMetrics.TwoLineRowCount;
             if (hasLongTermDepletionNotice)
             {
                 fixedTableHeight += PrintPageLayoutSupport.GetTableRowOuterHeightTwips(ReasonRowHeightTwips, CellMarginDxa);
@@ -244,6 +208,55 @@ namespace DocMgr.Services.YearlyArchive
             WordExportTableLayoutSupport.ApplyRowCellWidths(row, ColumnWidthsDxa);
             rowIndex++;
         }
+
+        private static void AppendSignatureRows(
+            XWPFTable table,
+            ref int rowIndex,
+            PrintApprovalFormSignatureLayoutSupport.Request request)
+        {
+            foreach (PrintApprovalFormSignatureLayoutSupport.RowPlan plan in
+                     PrintApprovalFormSignatureLayoutSupport.BuildPlans(request))
+            {
+                if (!plan.IsDual)
+                {
+                    AddSingleRow(table, ref rowIndex, plan.LeftLabel, plan.LeftContent, WordTableRowStyle.SingleLine);
+                    continue;
+                }
+
+                AddDoubleRow(
+                    table,
+                    ref rowIndex,
+                    plan.LeftLabel,
+                    plan.LeftContent,
+                    plan.RightLabel,
+                    plan.RightContent,
+                    WordTableRowStyle.Signature);
+            }
+        }
+
+        private static PrintApprovalFormSignatureLayoutSupport.Request CreateSignatureLayoutRequest(
+            ArchiveOutboundPrintData data) =>
+            new()
+            {
+                EnableDeptHead = data.EnableDeptHead,
+                DeptHeadBlock = data.DeptHeadBlock,
+                EnableProductionHead = data.EnableProductionHead,
+                ProductionHeadBlock = data.ProductionHeadBlock,
+                EnableArchiveRoomHead = data.EnableArchiveRoomHead,
+                ArchiveRoomHeadBlock = data.ArchiveRoomHeadBlock,
+                EnableArchiveDeputyPresident = data.EnableArchiveDeputyPresident,
+                ArchiveDeputyPresidentBlock = data.ArchiveDeputyPresidentBlock,
+                EnableProductionVicePresident = data.EnableProductionVicePresident,
+                ProductionVicePresidentBlock = data.ProductionVicePresidentBlock,
+                HandoverLeftLabel = "领用人",
+                HandoverLeftBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                    data.HandoverSignatureBlock,
+                    0),
+                HandoverRightLabel = "资料室资料员",
+                HandoverRightBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                    data.HandoverSignatureBlock,
+                    1)
+            };
 
         private static void ApplyRowStyle(XWPFTableRow row, WordTableRowStyle rowStyle, int? explicitHeightTwips)
         {

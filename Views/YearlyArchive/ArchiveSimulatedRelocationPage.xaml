@@ -7,7 +7,7 @@
       xmlns:ya="clr-namespace:DocMgr.Views.YearlyArchive"
       mc:Ignorable="d"
       d:DesignHeight="900" d:DesignWidth="1300"
-      Title="ArchiveSimulatedRelocationPage" Background="#F0F2F5">
+      Title="ArchiveSimulatedRelocationPage" Background="{DynamicResource ThemeCanvasBrush}">
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>

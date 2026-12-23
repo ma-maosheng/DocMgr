@@ -7,7 +7,7 @@
         Height="820"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="#F0F2F5">
+        Background="{DynamicResource ThemeCanvasBrush}">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -17,132 +17,140 @@
         </ResourceDictionary>
     </Window.Resources>
     <viewShared:ApprovalHandoverWorkspaceShell Margin="16"
-                                               ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}">
+                                               ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
+                                               FirstWorkflowCardNumber="3">
         <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
             <StackPanel>
-                <Border Background="#F9FAFB" BorderBrush="#E0E0E0" BorderThickness="1" Padding="12" Margin="0,0,0,10">
+                <Border Margin="0,0,0,8" Padding="8,6" Background="#EEF3F8" BorderBrush="#C5D3E0" BorderThickness="1">
                     <StackPanel>
-                        <TextBlock Text="申请单编号：" Foreground="#78909C" FontSize="12"/>
-                        <TextBlock Text="{Binding ApplicationNo}" FontWeight="SemiBold" Foreground="#263238" Margin="0,4,0,0"/>
-                        <TextBlock Text="业务状态：" Foreground="#78909C" FontSize="12" Margin="0,8,0,0"/>
-                        <TextBlock Text="{Binding ApplicationStatusDisplay}" FontWeight="SemiBold" Foreground="#37474F" Margin="0,4,0,0"/>
-                        <TextBlock Text="{Binding SignedAttachmentStatusText}" Margin="0,6,0,0" Foreground="#64748B" TextWrapping="Wrap" FontSize="12"/>
-                        <TextBlock Margin="0,4,0,0" Foreground="#64748B" FontSize="12">
-                            <Run Text="证明材料："/>
-                            <Run Text="{Binding ProofMaterialDisplay, Mode=OneWay}"/>
-                        </TextBlock>
+                        <TextBlock Text="以下为申请人提交信息（只读）。其余申请内容不可修改。"
+                                   Foreground="#475569" FontSize="12" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SignedAttachmentStatusText, Mode=OneWay}"
+                                   Margin="0,4,0,0" Foreground="#64748B" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}">
+                    <StackPanel>
+                        <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                <TextBlock Text="申请人信息：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}">
+                                    <Run Text="{Binding ApplicantName, Mode=OneWay}"/>
+                                    <Run Text="  ·  "/>
+                                    <Run Text="{Binding ApplicantDept, Mode=OneWay}"/>
+                                    <Run Text="  ·  "/>
+                                    <Run Text="{Binding ApplyDateDisplay, Mode=OneWay}"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                <TextBlock Text="申请单编号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="{Binding ApplicationNo, Mode=OneWay}"
+                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                <TextBlock Text="业务状态：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="{Binding ApplicationStatusDisplay, Mode=OneWay}"
+                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                <TextBlock Text="申请类型：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="{Binding ApplicationType, Mode=OneWay}"
+                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                <TextBlock Text="预计归还日期：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="{Binding ExpectedReturnDateDisplay, Mode=OneWay}"
+                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Margin="{StaticResource YaRegFormRowMargin}">
+                                <TextBlock Text="证明材料：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                <TextBlock Text="{Binding ProofMaterialDisplay, Mode=OneWay}"
+                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Left" Text="申请说明：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                            <TextBlock Text="{Binding Reason, Mode=OneWay}"
+                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                       TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </StackPanel>
+                </GroupBox>
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
-                        <TextBlock Text="申请人" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ApplicantName, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
-                        <TextBlock Text="申请部门" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ApplicantDept, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
-                        <TextBlock Text="申请类型" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ApplicationType, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
-                        <TextBlock Text="介质编号" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding DiskCode, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB" FontWeight="SemiBold"/>
-                        <TextBlock Text="资产编号" Foreground="#666666" Margin="0,8,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding AssetNumber, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
-                        <TextBlock Text="申请日期" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ApplyDateDisplay, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
-                        <TextBlock Text="预计归还日期" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ExpectedReturnDateDisplay, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,0">
-                        <TextBlock Text="当前位置" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding CurrentLocation, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,0">
-                        <TextBlock Text="目标位置" Foreground="#666666" Margin="0,0,0,4"/>
-                        <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding TargetLocation, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                    </StackPanel>
-                </Grid>
-
-                <StackPanel>
-                    <TextBlock Text="申请原因" Foreground="#666666" Margin="0,0,0,4"/>
-                    <TextBox Height="72"
-                             AcceptsReturn="True"
-                             TextWrapping="Wrap"
-                             VerticalContentAlignment="Top"
-                             Text="{Binding Reason, Mode=OneWay}"
-                             IsReadOnly="True"
-                             Background="#F9FAFB"/>
-                </StackPanel>
+                <GroupBox Header="2. 关联介质" Style="{StaticResource Level1GroupBoxStyle}">
+                    <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                            <TextBlock Text="介质编号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                            <TextBlock Text="{Binding DiskCode, Mode=OneWay}"
+                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                       FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                            <TextBlock Text="资产编号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                            <TextBlock Text="{Binding AssetNumber, Mode=OneWay}"
+                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                            <TextBlock Text="当前位置：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                            <TextBlock Text="{Binding CurrentLocation, Mode=OneWay}"
+                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                    Margin="{StaticResource YaRegFormRowMargin}">
+                            <TextBlock Text="目标位置：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                            <TextBlock Text="{Binding TargetLocation, Mode=OneWay}"
+                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </GroupBox>
             </StackPanel>
         </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-            <viewShared:ApprovalSignatureCardsControl ShowApprovalOpinion="True"/>
+            <viewShared:ApprovalSignatureCardsControl/>
         </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
-            <StackPanel>
-                <Grid Margin="0,0,0,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
-                            IsEnabled="{Binding CanConfirmPhysicalHandover}">
-                        <DockPanel LastChildFill="True">
-                            <TextBlock DockPanel.Dock="Left" Text="交接人(申请人)：" Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
-                            <TextBox Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                     MinWidth="100"
+            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+                    IsEnabled="{Binding CanConfirmPhysicalHandover}">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Left" Text="资料交接" Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <TextBlock Text="交接人(申请人)：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                            <TextBox Width="90"
+                                     Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
                                      IsEnabled="{Binding CanConfirmPhysicalHandover}"
                                      Text="{Binding HandoverApplicant, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
-                            IsEnabled="{Binding CanConfirmPhysicalHandover}">
-                        <DockPanel LastChildFill="True">
-                            <TextBlock DockPanel.Dock="Left" Text="交接人(资料员)：" Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
-                            <TextBox Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                     MinWidth="100"
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <TextBlock Text="交接人(资料员)：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                            <TextBox Width="90"
+                                     Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
                                      IsEnabled="{Binding CanConfirmPhysicalHandover}"
                                      Text="{Binding HandoverAdmin, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-                <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
-                        IsEnabled="{Binding CanConfirmPhysicalHandover}">
-                    <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Left" Text="办理交接日期：" Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
-                        <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
-                                    HorizontalAlignment="Left"
-                                    IsEnabled="{Binding CanConfirmPhysicalHandover}"
-                                    SelectedDate="{Binding HandoverDate}"/>
-                    </DockPanel>
-                </Border>
-            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="日期：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                            <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
+                                        IsEnabled="{Binding CanConfirmPhysicalHandover}"
+                                        SelectedDate="{Binding HandoverDate}"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </DockPanel>
+            </Border>
         </viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
     </viewShared:ApprovalHandoverWorkspaceShell>
 </Window>

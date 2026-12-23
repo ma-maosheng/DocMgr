@@ -7,6 +7,10 @@ namespace DocMgr.Models.Shared
     public static class ApprovalWorkflowShellCopySupport
     {
         public const string SectionTitleApprovalHandover = "审批与交接信息";
+        public const string SectionTitleApproval = "审批信息";
+        public const string SectionTitleHandover = "交接信息";
+        /// <summary>处置流中间步骤卡片标题；不得改名为「交接信息」。</summary>
+        public const string SectionTitleConfirmUpload = "确认可上传";
         public const string SectionTitleAttachments = "附件材料";
         public const string ApproveButtonText = "审批通过";
         public const string CompleteButtonText = "确认办结";
@@ -50,6 +54,16 @@ namespace DocMgr.Models.Shared
             kind == ApprovalWorkflowShellKind.DisposalUnlockUpload
                 ? ConfirmUploadButtonText
                 : ConfirmPhysicalHandoverButtonText;
+
+        /// <summary>中间步骤卡片标题：申请流为交接信息，处置流为确认可上传。</summary>
+        public static string GetMidStepCardTitle(ApprovalWorkflowShellKind kind) =>
+            kind == ApprovalWorkflowShellKind.DisposalUnlockUpload
+                ? SectionTitleConfirmUpload
+                : SectionTitleHandover;
+
+        /// <summary>办理卡片标题；number 大于 0 时写成「3. 审批信息」。</summary>
+        public static string FormatCardTitle(int number, string title) =>
+            number > 0 ? $"{number}. {title}" : title;
 
         /// <summary>底栏打印按钮文案。</summary>
         public static string GetPrintButtonText(ApprovalWorkflowShellKind kind) =>

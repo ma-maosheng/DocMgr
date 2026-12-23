@@ -44,7 +44,7 @@ namespace DocMgr.Models.Shared
 
         /// <summary>
         /// 申请审批单标签列可容纳汉字数。
-        /// 须覆盖最长节点名「分管生产院长签字」（8 字）。
+        /// 现节点名最长 6 字（如「分管生产院长」）；列宽仍按 8 字份额保留。
         /// </summary>
         public const int ApprovalFormLabelColumnCharCount = 8;
 
@@ -122,8 +122,8 @@ namespace DocMgr.Models.Shared
         /// <summary>申请审批单用于比例间距的基准行高（DIP）。</summary>
         public const double ApprovalFormLineHeightDip = 20;
 
-        /// <summary>申请单编号/日期行与主表间距（0.3 行高，DIP）。</summary>
-        public static double ApprovalFormHeaderToTableGapDip => ApprovalFormLineHeightDip * 0.3;
+        /// <summary>申请单编号/日期行与主表间距（DIP）。当前为 0，主表紧贴编号行。</summary>
+        public const double ApprovalFormHeaderToTableGapDip = 0;
 
         /// <summary>
         /// 申请审批单标题块预估占用高度（DIP）：顶插 + 一行标题行高 + 底边距。
@@ -143,9 +143,8 @@ namespace DocMgr.Models.Shared
         /// <summary>申请审批单基准行高（twips，对应 <see cref="ApprovalFormLineHeightDip"/>）。</summary>
         public const int ApprovalFormLineHeightTwips = 300;
 
-        /// <summary>申请单编号/日期行与主表间距（0.3 行高，twips）。</summary>
-        public static int ApprovalFormHeaderToTableGapTwips =>
-            (int)(ApprovalFormLineHeightTwips * 0.3);
+        /// <summary>申请单编号/日期行与主表间距（twips）。当前为 0，主表紧贴编号行。</summary>
+        public const int ApprovalFormHeaderToTableGapTwips = 0;
 
         /// <summary>申请审批单标题块预估占用高度（twips）。</summary>
         public const int ApprovalFormTitleBlockHeightTwips =
@@ -160,7 +159,7 @@ namespace DocMgr.Models.Shared
             0,
             ApprovalFormTitleBottomMarginDip);
 
-        /// <summary>申请单编号/日期行表格边距（FlowDocument，底边 = 0.3 行高）。</summary>
+        /// <summary>申请单编号/日期行表格边距（FlowDocument，底边为 0，主表紧贴编号行）。</summary>
         public static Thickness ApprovalFormHeaderTableMargin { get; } = new(
             0,
             0,

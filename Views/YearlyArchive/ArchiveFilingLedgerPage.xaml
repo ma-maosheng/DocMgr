@@ -8,7 +8,7 @@
       d:DesignHeight="900"
       d:DesignWidth="1400"
       Title="ArchiveFilingLedgerPage"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
@@ -346,13 +346,12 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="FilingLedgerFilterLabel"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="96"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="96"/>
+                            <ColumnDefinition Width="64"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="176"/>
+                            <ColumnDefinition Width="117"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="96"/>
@@ -368,12 +367,6 @@
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="72"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="112"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="112"/>
                             <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
@@ -381,68 +374,70 @@
                         <TextBlock Grid.Column="0" Text="筛选条件" Style="{StaticResource FilterRowLabelStyle}"
                                    FontWeight="SemiBold" Foreground="#37474F"/>
 
-                        <TextBlock Grid.Column="2" Text="档案年度：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="3" Style="{StaticResource FilterInputStyle}"
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton Content="档案年度"
+                                         GroupName="FilingLedgerYearKind"
+                                         Style="{StaticResource FormRadioButtonStyle}"
+                                         Margin="0,0,8,0"
+                                         ToolTip="按立档编号中的档案年度筛选"
+                                         IsChecked="{Binding SelectedYearKind, Converter={StaticResource StringMatchRadioConverter}, ConverterParameter=Archive, Mode=TwoWay}"/>
+                            <RadioButton Content="实施年度"
+                                         GroupName="FilingLedgerYearKind"
+                                         Style="{StaticResource FormRadioButtonStyle}"
+                                         Margin="0"
+                                         ToolTip="按项目实施年度收窄项目列表。选「全部年度」时，同名项目会带上实施年度。"
+                                         IsChecked="{Binding SelectedYearKind, Converter={StaticResource StringMatchRadioConverter}, ConverterParameter=Implement, Mode=TwoWay}"/>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="4" Text="年度：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="5" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding Years}"
-                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  ToolTip="{Binding YearFilterToolTip, Mode=OneWay}"/>
 
-                        <TextBlock Grid.Column="5" Text="实施年度：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="6" Style="{StaticResource FilterInputStyle}"
-                                  ItemsSource="{Binding ImplementYears}"
-                                  SelectedItem="{Binding SelectedImplementYear, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                  ToolTip="按项目实施年度收窄项目列表。选「全部」时，同名项目会带上实施年度。"/>
-
-                        <TextBlock Grid.Column="8" Text="项目：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="9" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="7" Text="项目：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="8" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding ProjectOptions}"
                                   DisplayMemberPath="Name"
                                   SelectedValuePath="Id"
                                   SelectedValue="{Binding SelectedProjectId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="11" Text="介质：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="12" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="10" Text="介质：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="11" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding MediaKindOptions}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding SelectedMediaKind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="14" Text="立档方式：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="15" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="13" Text="立档方式：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="14" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding FilingMethodOptions}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding SelectedFilingMethod, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="17" Text="办理形式：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="18" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="16" Text="办理形式：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="17" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding HandlingFormOptions}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding SelectedHandlingForm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="20" Text="状态：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="21" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="19" Text="状态：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="20" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding LifecycleStatusOptions}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding SelectedLifecycleStatus, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="23" Text="副本：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <ComboBox Grid.Column="24" Style="{StaticResource FilterInputStyle}"
+                        <TextBlock Grid.Column="22" Text="副本：" Style="{StaticResource LedgerFilterLabelStyle}"/>
+                        <ComboBox Grid.Column="23" Style="{StaticResource FilterInputStyle}"
                                   ItemsSource="{Binding ArchiveCopyRoleOptions}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding SelectedArchiveCopyRole, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <TextBlock Grid.Column="26" Text="立档自：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <DatePicker Grid.Column="27" Style="{StaticResource FilterDatePickerStyle}"
-                                    SelectedDate="{Binding FiledFrom, Mode=TwoWay}"/>
-
-                        <TextBlock Grid.Column="29" Text="立档至：" Style="{StaticResource LedgerFilterLabelStyle}"/>
-                        <DatePicker Grid.Column="30" Style="{StaticResource FilterDatePickerStyle}"
-                                    SelectedDate="{Binding FiledTo, Mode=TwoWay}"/>
-
-                        <StackPanel Grid.Column="32" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="25" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="查询" Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding SearchCommand}"/>
                             <Button Content="重置" Margin="4,0,0,0" Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding ResetCommand}"/>
                             <Button Content="导出" Margin="6,0,0,0" Style="{StaticResource CompactToolbarButtonStyle}" Command="{Binding ExportCommand}" ToolTip="导出台账"/>
@@ -505,32 +500,9 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Border Style="{StaticResource SectionHeaderBarStyle}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="立档记录列表" Style="{StaticResource SectionTitleStyle}"/>
-                            <TextBlock Text="{Binding ListSectionHint, Mode=OneWay}"
-                                       Style="{StaticResource SectionHintStyle}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Content="维护分类" Padding="12,5" Margin="0,0,8,0"
-                                    Style="{StaticResource ButtonNormalStyle}"
-                                    Command="{Binding MaintainClassificationCommand}"
-                                    Visibility="{Binding IsArchiveAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    ToolTip="改正当前所选存量直办申请单的资料类型和所属子类。所选申请单不是存量直办时不可用。"/>
-                            <Button Content="查看建档详情" Padding="12,5"
-                                    Style="{StaticResource ButtonNormalStyle}"
-                                    Command="{Binding ViewRegisterDetailCommand}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,6,0,0">
+                <Border Style="{StaticResource SectionHeaderBarStyle}" Padding="14,6">
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="折叠字段：" VerticalAlignment="Center" Foreground="#4B5563" FontSize="12"/>
                             <RadioButton Content="容器编号"
                                          GroupName="FilingLedgerFoldField"
@@ -543,10 +515,25 @@
                             <RadioButton Content="立档编号"
                                          GroupName="FilingLedgerFoldField"
                                          Style="{StaticResource FormRadioButtonStyle}"
-                                         Margin="0"
+                                         Margin="0,0,12,0"
                                          IsChecked="{Binding SelectedFoldField, Converter={StaticResource StringMatchRadioConverter}, ConverterParameter=FilingFactNo, Mode=TwoWay}"/>
+                            <Button Content="维护分类" Padding="12,5" Margin="0,0,8,0"
+                                    Style="{StaticResource ButtonNormalStyle}"
+                                    Command="{Binding MaintainClassificationCommand}"
+                                    Visibility="{Binding IsArchiveAdmin, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    ToolTip="改正当前所选存量直办申请单的资料类型和所属子类。所选申请单不是存量直办时不可用。"/>
+                            <Button Content="查看建档详情" Padding="12,5"
+                                    Style="{StaticResource ButtonNormalStyle}"
+                                    Command="{Binding ViewRegisterDetailCommand}"/>
                         </StackPanel>
-                    </Grid>
+                        <DockPanel LastChildFill="True" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock DockPanel.Dock="Left" Text="立档记录列表" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding ListSectionHint, Mode=OneWay}"
+                                       Style="{StaticResource SectionHintStyle}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding ListSectionHint, Mode=OneWay}"/>
+                        </DockPanel>
+                    </DockPanel>
                 </Border>
 
                 <DataGrid Grid.Row="1"
@@ -563,6 +550,10 @@
                           ItemsSource="{Binding LedgerRows}"
                           SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                           EnableRowVirtualization="True"
+                          EnableColumnVirtualization="False"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.CanContentScroll="True"
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling">
                     <DataGrid.Columns>
@@ -693,7 +684,7 @@
                         <DataGridTextColumn Header="状态" Binding="{Binding LifecycleStatusDisplay, Mode=OneWay}" Width="68"/>
                         <DataGridTextColumn Header="副本" Binding="{Binding ArchiveCopyRoleDisplay, Mode=OneWay}" Width="56"/>
                         <DataGridTextColumn Header="提供单位" Binding="{Binding ProvideUnit, Mode=OneWay}" Width="100"/>
-                        <DataGridTextColumn Header="借出提示" Binding="{Binding BorrowHintDisplay, Mode=OneWay}" Width="*"/>
+                        <DataGridTextColumn Header="借出提示" Binding="{Binding BorrowHintDisplay, Mode=OneWay}" Width="160" MinWidth="120"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <Border Grid.Row="2"

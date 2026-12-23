@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ya="clr-namespace:DocMgr.Models.YearlyArchive"
       Title="存量硬盘资料直办立档"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <Style x:Key="LabelStyle" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center"/>

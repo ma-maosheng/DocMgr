@@ -32,12 +32,12 @@
     <sys:Double x:Key="YaRegSimulatedOrganizationFormWidth">72</sys:Double>
     <sys:Double x:Key="YaRegActionButtonWidth">108</sys:Double>
     <sys:Double x:Key="YaRegItemLabelWidth">80</sys:Double>
-    <!-- 子项名称限宽，避免宽屏被 * 列拉飞导致右侧字段漂浮 -->
-    <sys:Double x:Key="YaRegContentDescMaxWidth">280</sys:Double>
+    <!-- 子项名称、资料类型同宽。160 给卡片右上角按钮留出登记窗可视宽度 -->
+    <sys:Double x:Key="YaRegContentDescMaxWidth">160</sys:Double>
     <GridLength x:Key="YaRegLabelColumn">110</GridLength>
     <GridLength x:Key="YaRegFieldGutterColumn">12</GridLength>
     <GridLength x:Key="YaRegItemLabelColumn">80</GridLength>
-    <GridLength x:Key="YaRegContentDescColumn">280</GridLength>
+    <GridLength x:Key="YaRegContentDescColumn">160</GridLength>
     <GridLength x:Key="YaRegCountColumn">48</GridLength>
     <GridLength x:Key="YaRegConfidentialColumn">72</GridLength>
     <GridLength x:Key="YaRegMediaKindColumn">56</GridLength>
@@ -98,16 +98,18 @@
 
     <Style TargetType="GroupBox" BasedOn="{StaticResource Level2GroupBoxStyle}"/>
 
-    <!-- 删除整组介质：带边框与悬停反馈，区别于纯符号 -->
+    <!-- 删除整组介质或删除该资料：红色斜十字 -->
     <Style x:Key="ArchiveRegisterRemoveMediaEntryButtonStyle" TargetType="Button">
-        <Setter Property="Padding" Value="10,4"/>
-        <Setter Property="MinHeight" Value="26"/>
-        <Setter Property="MinWidth" Value="52"/>
+        <Setter Property="Content" Value="×"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Padding" Value="0"/>
         <Setter Property="Background" Value="#FFF5F5"/>
-        <Setter Property="BorderBrush" Value="#E57373"/>
+        <Setter Property="BorderBrush" Value="#F87171"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Foreground" Value="#B71C1C"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#DC2626"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template">
@@ -303,6 +305,146 @@
         <Setter Property="HorizontalAlignment" Value="Right"/>
     </Style>
 
+    <!-- 资料介质卡片右上角：仅显示 + -->
+    <Style x:Key="ArchiveRegisterAddMediaEntryButtonStyle" TargetType="Button">
+        <Setter Property="Content" Value="+"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0,1,10,0"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Background" Value="#F0FDFA"/>
+        <Setter Property="BorderBrush" Value="#5EEAD4"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="#0F766E"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#CCFBF1"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#2DD4BF"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#99F6E4"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 资料明细卡片右上角：仅显示 +，底色与添加资料介质区分 -->
+    <Style x:Key="ArchiveRegisterAddMaterialNameButtonStyle" TargetType="Button">
+        <Setter Property="Content" Value="+"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0,1,10,0"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Background" Value="#EFF6FF"/>
+        <Setter Property="BorderBrush" Value="#93C5FD"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="#1D4ED8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#DBEAFE"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#60A5FA"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#BFDBFE"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 资料子项所属卡片右上角：仅显示 +，底色与添加资料名称区分 -->
+    <Style x:Key="ArchiveRegisterAddSubItemCornerButtonStyle" TargetType="Button">
+        <Setter Property="Content" Value="+"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Background" Value="#FFFBEB"/>
+        <Setter Property="BorderBrush" Value="#FCD34D"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="#B45309"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#FEF3C7"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#FBBF24"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#FDE68A"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="ArchiveRegisterMediaItemBorderStyle" TargetType="Border">
         <Setter Property="BorderBrush" Value="#F0F0F0"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -314,7 +456,7 @@
 <DataTemplate x:Key="MediaItemEditTemplate_Electronic">
         <Border Style="{StaticResource ArchiveRegisterMediaItemBorderStyle}">
             <StackPanel>
-                <!-- 子项名称（限宽）/ 资料来源 / 提供单位 / 密级 / 份数；尾列 * 吸收宽屏余量 -->
+                <!-- 子项名称 / 资料来源 / 提供单位 / 密级 / 份数。备注与删除另起一行，避免超出登记窗宽度 -->
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
@@ -331,11 +473,7 @@
                         <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegCountColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegDeleteButtonColumn}"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="子项名称：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
                     <TextBox Grid.Column="1"
@@ -396,18 +534,9 @@
                              Text="{Binding ContentCount, Mode=OneWay}"
                              Style="{StaticResource ArchiveRegisterReadOnlyTextBoxStyle}"
                              ToolTip="电子资料子项份数通常为 1，与下方扫描的目录/文件个数无关"/>
-                    <TextBlock Grid.Column="15" Text="备注：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
-                    <TextBox Grid.Column="16"
-                             Text="{Binding Note}" Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}" ToolTip="备注"/>
-                    <Button Grid.Column="18"
-                            Style="{StaticResource ArchiveRegisterRemoveMediaItemButtonStyle}"
-                            Content="×"
-                            ToolTip="删除本子项"
-                            Command="{Binding DataContext.RemoveMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"/>
                 </Grid>
 
-                <!-- 与上一行同列：存储目录←子项名称，资料类型←资料来源，所属子类←提供单位，数据量←密级 -->
+                <!-- 与上一行同列：资料类型←子项名称，所属子类←资料来源，存储目录←提供单位，数据量←密级 -->
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
@@ -422,19 +551,27 @@
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegConfidentialColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegCountColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegDeleteButtonColumn}"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
+                    <TextBlock Grid.Column="0" Text="资料类型：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
+                    <ComboBox Grid.Column="1"
+                              HorizontalAlignment="Stretch"
+                              Style="{StaticResource ArchiveRegisterCompactComboBoxStyle}"
+                              ItemsSource="{Binding DataContext.ElectronicMaterialCategoryOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              SelectedItem="{Binding MaterialCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="3" Text="所属子类：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
+                    <ComboBox Grid.Column="4"
+                              HorizontalAlignment="Stretch"
+                              Style="{StaticResource ArchiveRegisterCompactComboBoxStyle}"
+                              ItemsSource="{Binding AvailableSubCategories}"
+                              SelectedItem="{Binding SubCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Column="6"
                                Text="{Binding StoragePathLabel, Mode=OneWay}"
                                Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"
                                TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding StoragePathLabel, Mode=OneWay}"/>
-                    <TextBox Grid.Column="1"
-                             MaxWidth="{StaticResource YaRegContentDescMaxWidth}"
+                    <TextBox Grid.Column="7"
+                             MaxWidth="{StaticResource YaRegProvideUnitWidth}"
                              HorizontalAlignment="Stretch"
                              Text="{Binding StoragePath, UpdateSourceTrigger=PropertyChanged}">
                         <TextBox.Style>
@@ -462,18 +599,6 @@
                             </ToolTip>
                         </TextBox.ToolTip>
                     </TextBox>
-                    <TextBlock Grid.Column="3" Text="资料类型：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
-                    <ComboBox Grid.Column="4"
-                              HorizontalAlignment="Stretch"
-                              Style="{StaticResource ArchiveRegisterCompactComboBoxStyle}"
-                              ItemsSource="{Binding DataContext.ElectronicMaterialCategoryOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                              SelectedItem="{Binding MaterialCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBlock Grid.Column="6" Text="所属子类：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
-                    <ComboBox Grid.Column="7"
-                              HorizontalAlignment="Stretch"
-                              Style="{StaticResource ArchiveRegisterCompactComboBoxStyle}"
-                              ItemsSource="{Binding AvailableSubCategories}"
-                              SelectedItem="{Binding SubCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Grid.Column="9" Text="数据量：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
                     <Grid Grid.Column="10">
                         <TextBox Text="{Binding DataSizeMb}" ToolTip="由扫描自动计算，可按需微调">
@@ -502,31 +627,45 @@
                             </TextBox.Style>
                         </TextBox>
                     </Grid>
-                    <StackPanel Grid.Column="12" Grid.ColumnSpan="5" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="12" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#666" Text="MB"/>
-                        <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#666" Text="{Binding ScannedEntryCountDisplay}"/>
-                        <Button Content="选择子项资料所属目录" MinWidth="168" Margin="0,0,4,0" Padding="8,2"
-                                VerticalAlignment="Center"
-                                ToolTip="选择子项所在文件夹（支持盘符），扫描其下文件与一级子目录"
-                                Command="{Binding DataContext.PickFolderAndScanElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
-                        <Button Content="重新扫描" Width="68" Margin="0,0,4,0" Padding="4,2"
-                                VerticalAlignment="Center"
-                                Command="{Binding DataContext.RescanElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
-                        <Button Content="清空明细" Width="68" Margin="0,0,4,0" Padding="4,2"
-                                VerticalAlignment="Center"
-                                Command="{Binding DataContext.ClearElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
-                        <Button Content="查看明细…" Width="84" Margin="0,0,8,0" Padding="4,2"
-                                VerticalAlignment="Center"
-                                Command="{Binding DataContext.ViewElectronicContentEntriesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
-                        <TextBlock VerticalAlignment="Center"
-                                   Foreground="#00695C" FontSize="12" TextWrapping="Wrap"
-                                   Text="{Binding ContentScanSummaryText}"/>
+                        <TextBlock VerticalAlignment="Center" Foreground="#666" Text="{Binding ScannedEntryCountDisplay}"/>
                     </StackPanel>
                 </Grid>
+
+                <DockPanel Margin="0,0,0,2" LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Left" Text="备注：" VerticalAlignment="Center" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource ArchiveRegisterRemoveMediaItemButtonStyle}"
+                            Content="×"
+                            Margin="8,0,0,0"
+                            ToolTip="删除本子项"
+                            Command="{Binding DataContext.RemoveMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                    <TextBox Text="{Binding Note}" Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}" ToolTip="备注"/>
+                </DockPanel>
+
+                <WrapPanel Margin="0,0,0,2" Orientation="Horizontal">
+                    <Button Content="选择子项资料所属目录" MinWidth="168" Margin="0,0,4,2" Padding="8,2"
+                            VerticalAlignment="Center"
+                            ToolTip="选择子项所在文件夹（支持盘符），扫描其下文件与一级子目录"
+                            Command="{Binding DataContext.PickFolderAndScanElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                    <Button Content="重新扫描" Width="68" Margin="0,0,4,2" Padding="4,2"
+                            VerticalAlignment="Center"
+                            Command="{Binding DataContext.RescanElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                    <Button Content="清空明细" Width="68" Margin="0,0,4,2" Padding="4,2"
+                            VerticalAlignment="Center"
+                            Command="{Binding DataContext.ClearElectronicContentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                    <Button Content="查看明细…" Width="84" Margin="0,0,8,2" Padding="4,2"
+                            VerticalAlignment="Center"
+                            Command="{Binding DataContext.ViewElectronicContentEntriesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                </WrapPanel>
+                <TextBlock Margin="0,0,0,2" Foreground="#00695C" FontSize="12" TextWrapping="Wrap"
+                           Text="{Binding ContentScanSummaryText, Mode=OneWay}"/>
 
                 <TextBlock Margin="{StaticResource YaRegHintIndentMargin}" FontSize="11" Foreground="#888" TextWrapping="Wrap">
                     <TextBlock.Style>
@@ -562,7 +701,7 @@
 <DataTemplate x:Key="MediaItemEditTemplate_Simulated">
         <Border Style="{StaticResource ArchiveRegisterMediaItemBorderStyle}">
             <StackPanel>
-                <!-- 子项名称（限宽）/ 资料来源 / 提供单位 / 密级 / 份数；尾列 * 吸收宽屏余量 -->
+                <!-- 子项名称 / 资料来源 / 提供单位 / 密级 / 份数。备注与删除另起一行，避免超出登记窗宽度 -->
                 <Grid Margin="0,0,0,2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
@@ -579,11 +718,7 @@
                         <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegCountColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegDeleteButtonColumn}"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="子项名称：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
                     <TextBox Grid.Column="1"
@@ -642,15 +777,6 @@
                              Text="{Binding ContentCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}"
                              ToolTip="资料子项份数，默认为 1"/>
-                    <TextBlock Grid.Column="15" Text="备注：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
-                    <TextBox Grid.Column="16"
-                             Text="{Binding Note}" Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}" ToolTip="备注"/>
-                    <Button Grid.Column="18"
-                            Style="{StaticResource ArchiveRegisterRemoveMediaItemButtonStyle}"
-                            Content="×"
-                            ToolTip="删除本子项"
-                            Command="{Binding DataContext.RemoveMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"/>
                 </Grid>
                 <!-- 与上一行同列：资料类型←子项名称，所属子类←资料来源，组织形式←提供单位 -->
                 <Grid Margin="0,0,0,2">
@@ -663,14 +789,6 @@
                         <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
                         <ColumnDefinition Width="{StaticResource YaRegProvideUnitColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegConfidentialColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegItemLabelColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegCountColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegTightGutterColumn}"/>
-                        <ColumnDefinition Width="{StaticResource YaRegDeleteButtonColumn}"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="资料类型：" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
@@ -692,47 +810,56 @@
                               ItemsSource="{Binding DataContext.SimulatedOrganizationFormOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                               SelectedItem="{Binding OrganizationForm, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                 </Grid>
+                <DockPanel Margin="0,0,0,2" LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Left" Text="备注：" VerticalAlignment="Center" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource ArchiveRegisterRemoveMediaItemButtonStyle}"
+                            Content="×"
+                            Margin="8,0,0,0"
+                            ToolTip="删除本子项"
+                            Command="{Binding DataContext.RemoveMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"/>
+                    <TextBox Text="{Binding Note}" Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}" ToolTip="备注"/>
+                </DockPanel>
             </StackPanel>
         </Border>
     </DataTemplate>
 
     <!-- 电子资料明细模板：一组电子介质的资料明细卡片（介质级字段 + 电子资料子项卡片）。 -->
     <DataTemplate x:Key="MediaEntryTemplate_DataElectronic">
+        <Grid>
         <GroupBox Style="{StaticResource ArchiveRegisterMediaEntryGroupBoxStyle}">
             <GroupBox.Header>
-                <DockPanel LastChildFill="True">
-                    <Button DockPanel.Dock="Right"
-                            Style="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}"
-                            Content="删除"
-                            ToolTip="删除本组介质"
-                            Command="{Binding DataContext.RemoveMediaEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"
-                            Margin="8,0,0,0"/>
-                    <TextBlock Text="资料明细"
-                               VerticalAlignment="Center"
-                               HorizontalAlignment="Left"
-                               FontWeight="SemiBold"
-                               Foreground="#555"
-                               TextTrimming="CharacterEllipsis"/>
-                </DockPanel>
+                <TextBlock Text="资料明细"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Left"
+                           FontWeight="SemiBold"
+                           Foreground="#555"
+                           TextTrimming="CharacterEllipsis"/>
             </GroupBox.Header>
+            <Grid>
             <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Margin" Value="0,0,36,0"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                                <Setter Property="Margin" Value="0"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
                 <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
-                        <Button Style="{StaticResource ArchiveRegisterAddSubItemButtonStyle}"
-                                Content="+ 添加资料子项"
-                                Command="{Binding DataContext.AddMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}"/>
-                    </StackPanel>
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BorrowedHardDiskRegistrationRowVisibility}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
@@ -1091,21 +1218,10 @@
                     <ItemsControl ItemsSource="{Binding Materials}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="2" Padding="6,4" Margin="0,4,0,0">
+                                <Grid Margin="0,4,0,0">
+                                <Border Margin="0,13,0,0" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="2" Padding="6,14,6,4">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,4" LastChildFill="True">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button Content="删除该资料"
-                                                        Margin="8,0,0,0"
-                                                        Padding="8,2"
-                                                        Command="{Binding DataContext.RemoveRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"/>
-                                                <Button Content="添加资料子项"
-                                                        Margin="8,0,0,0"
-                                                        Padding="8,2"
-                                                        Command="{Binding DataContext.AddRegisterMaterialItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"/>
-                                            </StackPanel>
+                                        <DockPanel Margin="0,0,32,4" LastChildFill="True">
                                             <TextBlock DockPanel.Dock="Left" Text="资料名称：" VerticalAlignment="Center" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
                                             <TextBox Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"
                                                      Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}"
@@ -1116,57 +1232,92 @@
                                         <viewShared:ItemDetailsPanelPaginationBar DataContext="{Binding ItemDetailsPanel}"/>
                                     </StackPanel>
                                 </Border>
+                                <Button Style="{StaticResource ArchiveRegisterAddSubItemCornerButtonStyle}"
+                                        Margin="0,0,10,0"
+                                        ToolTip="添加资料子项"
+                                        Command="{Binding DataContext.AddRegisterMaterialItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Panel.ZIndex="1"/>
+                                <Button Style="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,28,6,0"
+                                        ToolTip="删除该资料"
+                                        Command="{Binding DataContext.RemoveRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Panel.ZIndex="1"/>
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="+ 添加资料名称"
-                            HorizontalAlignment="Left"
-                            Margin="0,6,0,0"
-                            Padding="8,2"
-                            Command="{Binding DataContext.AddRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"/>
                 </StackPanel>
             </StackPanel>
+            <Button HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    ToolTip="删除本组介质"
+                    Command="{Binding DataContext.RemoveMediaEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}"
+                    Panel.ZIndex="1">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            </Grid>
         </GroupBox>
+        <Button Style="{StaticResource ArchiveRegisterAddMaterialNameButtonStyle}"
+                Command="{Binding DataContext.AddRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                ToolTip="添加资料名称"
+                Panel.ZIndex="1"/>
+        <Button ToolTip="添加资料子项"
+                Command="{Binding DataContext.AddMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                Panel.ZIndex="1">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource ArchiveRegisterAddSubItemCornerButtonStyle}">
+                    <Setter Property="Margin" Value="0,1,10,0"/>
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+        </Grid>
     </DataTemplate>
 
     <DataTemplate x:Key="MediaEntryTemplate_DataSimulated">
+        <Grid>
         <GroupBox Style="{StaticResource ArchiveRegisterMediaEntryGroupBoxStyle}">
             <GroupBox.Header>
-                <DockPanel LastChildFill="True">
-                    <Button DockPanel.Dock="Right"
-                            Style="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}"
-                            Content="删除"
-                            ToolTip="删除本组介质"
-                            Command="{Binding DataContext.RemoveMediaEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"
-                            Margin="8,0,0,0"/>
-                    <TextBlock Text="资料明细"
-                               VerticalAlignment="Center"
-                               HorizontalAlignment="Left"
-                               FontWeight="SemiBold"
-                               Foreground="#555"
-                               TextTrimming="CharacterEllipsis"/>
-                </DockPanel>
+                <TextBlock Text="资料明细"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Left"
+                           FontWeight="SemiBold"
+                           Foreground="#555"
+                           TextTrimming="CharacterEllipsis"/>
             </GroupBox.Header>
+            <Grid>
             <StackPanel>
-                <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True">
-                    <DockPanel.Style>
-                        <Style TargetType="DockPanel">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DockPanel.Style>
-                    <Button DockPanel.Dock="Right"
-                            Style="{StaticResource ArchiveRegisterAddSubItemButtonStyle}"
-                            Content="+ 添加资料子项"
-                            Command="{Binding DataContext.AddMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"/>
-                </DockPanel>
-
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Margin" Value="0,0,36,0"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                                <Setter Property="Margin" Value="0"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
                 <StackPanel>
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
@@ -1195,21 +1346,10 @@
                     <ItemsControl ItemsSource="{Binding Materials}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="2" Padding="6,4" Margin="0,4,0,0">
+                                <Grid Margin="0,4,0,0">
+                                <Border Margin="0,13,0,0" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="2" Padding="6,14,6,4">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,4" LastChildFill="True">
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button Content="删除该资料"
-                                                        Margin="8,0,0,0"
-                                                        Padding="8,2"
-                                                        Command="{Binding DataContext.RemoveRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"/>
-                                                <Button Content="添加资料子项"
-                                                        Margin="8,0,0,0"
-                                                        Padding="8,2"
-                                                        Command="{Binding DataContext.AddRegisterMaterialItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"/>
-                                            </StackPanel>
+                                        <DockPanel Margin="0,0,32,4" LastChildFill="True">
                                             <TextBlock DockPanel.Dock="Left" Text="资料名称：" VerticalAlignment="Center" Style="{StaticResource ArchiveRegisterMediaCardLabelStyle}"/>
                                             <TextBox Text="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}"
                                                      Style="{StaticResource ArchiveRegisterCompactTextBoxStyle}"
@@ -1220,18 +1360,67 @@
                                         <viewShared:ItemDetailsPanelPaginationBar DataContext="{Binding ItemDetailsPanel}"/>
                                     </StackPanel>
                                 </Border>
+                                <Button Style="{StaticResource ArchiveRegisterAddSubItemCornerButtonStyle}"
+                                        Margin="0,0,10,0"
+                                        ToolTip="添加资料子项"
+                                        Command="{Binding DataContext.AddRegisterMaterialItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Panel.ZIndex="1"/>
+                                <Button Style="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,28,6,0"
+                                        ToolTip="删除该资料"
+                                        Command="{Binding DataContext.RemoveRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Panel.ZIndex="1"/>
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="+ 添加资料名称"
-                            HorizontalAlignment="Left"
-                            Margin="0,6,0,0"
-                            Padding="8,2"
-                            Command="{Binding DataContext.AddRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}"/>
                 </StackPanel>
             </StackPanel>
+            <Button HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    ToolTip="删除本组介质"
+                    Command="{Binding DataContext.RemoveMediaEntryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                    CommandParameter="{Binding}"
+                    Panel.ZIndex="1">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource ArchiveRegisterRemoveMediaEntryButtonStyle}">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            </Grid>
         </GroupBox>
+        <Button Style="{StaticResource ArchiveRegisterAddMaterialNameButtonStyle}"
+                Command="{Binding DataContext.AddRegisterMaterialCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                ToolTip="添加资料名称"
+                Panel.ZIndex="1"/>
+        <Button ToolTip="添加资料子项"
+                Command="{Binding DataContext.AddMediaItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                CommandParameter="{Binding}"
+                Panel.ZIndex="1">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource ArchiveRegisterAddSubItemCornerButtonStyle}">
+                    <Setter Property="Margin" Value="0,1,10,0"/>
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding UsesRegisterMaterialGroups}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+        </Grid>
     </DataTemplate>
 
 
@@ -1299,7 +1488,7 @@
         <Setter Property="Foreground" Value="#00796B"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <!-- 须容纳「分管资料院长签字」等 8 字节点名；右对齐使标题文案贴近后随「签字：」 -->
+        <!-- 须容纳「分管资料院长」等节点名；右对齐使标题文案贴近后随「签字：」 -->
         <Setter Property="Width" Value="120"/>
         <Setter Property="HorizontalAlignment" Value="Right"/>
         <Setter Property="TextAlignment" Value="Right"/>
@@ -1586,9 +1775,13 @@
                         <TextBlock Text="类型：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
                         <TextBlock Text="{Binding MediaType, TargetNullValue=—}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{StaticResource YaRegFormRowMargin}">
+                    <StackPanel Style="{StaticResource ArchiveRegisterApprovalFieldPanelStyle}">
                         <TextBlock Text="数量：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
                         <TextBlock Text="{Binding MediaCount}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                    </StackPanel>
+                    <StackPanel Style="{StaticResource ArchiveRegisterApprovalFieldPanelStyle}">
+                        <TextBlock Text="处置：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                        <TextBlock Text="{Binding Disposition, TargetNullValue=—}" Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                     </StackPanel>
                 </WrapPanel>
                 <Border>

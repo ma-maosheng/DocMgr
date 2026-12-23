@@ -298,17 +298,6 @@ public sealed class ArchiveFilingFactRepository : IArchiveFilingFactRepository
             query = query.Where(fact => fact.ArchiveCopyRole == criteria.ArchiveCopyRole);
         }
 
-        if (criteria.FiledFrom.HasValue)
-        {
-            query = query.Where(fact => fact.FiledAt >= criteria.FiledFrom.Value);
-        }
-
-        if (criteria.FiledTo.HasValue)
-        {
-            DateTime end = criteria.FiledTo.Value.Date.AddDays(1);
-            query = query.Where(fact => fact.FiledAt < end);
-        }
-
         if (!string.IsNullOrWhiteSpace(criteria.Keyword))
         {
             string keyword = criteria.Keyword.Trim();
@@ -371,22 +360,43 @@ public sealed class ArchiveFilingFactRepository : IArchiveFilingFactRepository
                 WHERE y BETWEEN 1900 AND 2100
                 """)
             .ToListAsync();
-        years = years
+        return years
             .Distinct()
             .OrderByDescending(year => year)
             .ToList();
-
-        int currentYear = DateTime.Now.Year;
-        if (!years.Contains(currentYear))
-        {
-            years.Insert(0, currentYear);
-            years = years.OrderByDescending(year => year).ToList();
-        }
-
-        return years;
     }
 
-    public async Task<List<FilingLedgerProjectFilterItem>> GetLedgerProjectsByArchiveYearAsync(string? archiveYear)
+    /// <summary>库内已有立档资料所对应项目的实施年度。</summary>
+    public async Task<List<string>> GetDistinctLedgerImplementYearsAsync()
+    {
+        List<int> projectIds = await _dbContext.YearlyArchiveFilingFacts
+            .AsNoTracking()
+            .Where(fact => fact.ProjectId != null && fact.ProjectId > 0)
+            .Select(fact => fact.ProjectId!.Value)
+            .Distinct()
+            .ToListAsync();
+
+        if (projectIds.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        List<string> years = await _dbContext.ProjectInfos
+            .AsNoTracking()
+            .Where(project => projectIds.Contains(project.Id))
+            .Select(project => project.ImplementYear)
+            .ToListAsync();
+
+        return years
+            .Select(year => year?.Trim() ?? string.Empty)
+            .Where(year => year.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(year => year, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>已立档项目。可按档案年度或实施年度收窄；只返回带项目编号的项目。</summary>
+    public async Task<List<FilingLedgerProjectFilterItem>> GetLedgerProjectsAsync(string? archiveYear, string? implementYear)
     {
         IQueryable<YearlyArchiveFilingFact> query = _dbContext.YearlyArchiveFilingFacts.AsNoTracking();
 
@@ -401,27 +411,38 @@ public sealed class ArchiveFilingFactRepository : IArchiveFilingFactRepository
                     SearchWildcardPatternSupport.EscapeCharacterString));
         }
 
-        var rows = await query
-            .Where(fact => fact.ProjectId > 0 || !string.IsNullOrWhiteSpace(fact.ProjectName))
-            .Select(fact => new { fact.ProjectId, fact.ProjectName })
+        List<int> projectIds = await query
+            .Where(fact => fact.ProjectId != null && fact.ProjectId > 0)
+            .Select(fact => fact.ProjectId!.Value)
+            .Distinct()
             .ToListAsync();
 
-        return rows
-            .Select(row => new
+        if (projectIds.Count == 0)
+        {
+            return new List<FilingLedgerProjectFilterItem>();
+        }
+
+        var projects = await _dbContext.ProjectInfos
+            .AsNoTracking()
+            .Where(project => projectIds.Contains(project.Id))
+            .Select(project => new { project.Id, project.ProjectName, project.ImplementYear })
+            .ToListAsync();
+
+        string? normalizedImplementYear = string.IsNullOrWhiteSpace(implementYear) ? null : implementYear.Trim();
+
+        return projects
+            .Select(project => new FilingLedgerProjectFilterItem
             {
-                ProjectId = row.ProjectId > 0 ? row.ProjectId : (int?)null,
-                ProjectName = row.ProjectName?.Trim() ?? string.Empty
+                ProjectId = project.Id,
+                ProjectName = project.ProjectName?.Trim() ?? string.Empty,
+                ImplementYear = project.ImplementYear?.Trim() ?? string.Empty
             })
-            .Where(row => row.ProjectId.HasValue || !string.IsNullOrWhiteSpace(row.ProjectName))
-            .GroupBy(row => row.ProjectId.HasValue ? $"id:{row.ProjectId.Value}" : $"name:{row.ProjectName}")
-            .Select(group => group.First())
-            .OrderBy(row => row.ProjectName, StringComparer.Ordinal)
-            .ThenBy(row => row.ProjectId)
-            .Select(row => new FilingLedgerProjectFilterItem
-            {
-                ProjectId = row.ProjectId,
-                ProjectName = row.ProjectName
-            })
+            .Where(project => project.ProjectId > 0 && !string.IsNullOrWhiteSpace(project.ProjectName))
+            .Where(project => normalizedImplementYear == null
+                || string.Equals(project.ImplementYear, normalizedImplementYear, StringComparison.Ordinal))
+            .OrderBy(project => project.ProjectName, StringComparer.Ordinal)
+            .ThenByDescending(project => project.ImplementYear, StringComparer.Ordinal)
+            .ThenBy(project => project.ProjectId)
             .ToList();
     }
 

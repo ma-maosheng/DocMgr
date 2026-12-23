@@ -458,6 +458,7 @@ public static partial class FieldDomainSeedService
         ["UserPreference.ToDoRefreshSeconds"] = "待办刷新秒数",
         ["UserPreference.ToDoTopN"] = "待办显示条数",
         ["UserPreference.MarkAllAsReadOnAcknowledge"] = "确认后全部标记已读",
+        ["UserPreference.UiThemeKey"] = "界面色系",
         ["UserPreference.UpdatedAt"] = "更新时间",
 
         ["YearlyArchiveBox.Id"] = "ID",

@@ -1,8 +1,10 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DocMgr.Infrastructure.UiTheme;
 using DocMgr.Services.Interfaces;
 using DocMgr.ViewModels;
 using DocMgr.Views.Shared;
@@ -85,8 +87,19 @@ namespace DocMgr.Views
             }
         }
 
-        private void OnLoginSucceeded(User user)
+        private async void OnLoginSucceeded(User user)
         {
+            try
+            {
+                var preferenceService = _viewScope.ServiceProvider.GetRequiredService<IUserPreferenceService>();
+                var preference = await preferenceService.GetOrCreateAsync(user.Id);
+                UiThemeApplySupport.Apply(preference.UiThemeKey);
+            }
+            catch (Exception)
+            {
+                UiThemeApplySupport.ApplyDefault();
+            }
+
             var mainWindow = new MainWindow(user);
             Application.Current.MainWindow = mainWindow;
             mainWindow.Show();

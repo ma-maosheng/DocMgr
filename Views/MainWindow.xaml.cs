@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Navigation;
 using System.Windows.Threading;
 using DocMgr.Infrastructure;
+using DocMgr.Infrastructure.UiTheme;
 using DocMgr.Models.HardDiskMedia;
 using DocMgr.Models.NetworkTransfer;
 using DocMgr.Models.OpticalDiscMedia;
@@ -123,6 +124,7 @@ namespace DocMgr.Views
                 using var scope = _scopeFactory.CreateScope();
                 var prefService = scope.ServiceProvider.GetRequiredService<IUserPreferenceService>();
                 var preference = await prefService.GetOrCreateAsync(CurrentUser.Id).ConfigureAwait(true);
+                UiThemeApplySupport.Apply(preference.UiThemeKey);
                 await _toDoCenter.ApplyPreferenceAsync(preference).ConfigureAwait(true);
 
                 UpdateToDoBadge();
@@ -296,6 +298,7 @@ namespace DocMgr.Views
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
 
+            UiThemeApplySupport.ApplyDefault();
             var loginWindow = new LoginWindow();
             Application.Current.MainWindow = loginWindow;
             loginWindow.Show();
@@ -421,13 +424,7 @@ namespace DocMgr.Views
 
         public void NavigateToArchiveRegisterPage(int? recordId = null, ArchiveRegisterWorkspaceMode mode = ArchiveRegisterWorkspaceMode.Application)
         {
-            Page page = mode switch
-            {
-                ArchiveRegisterWorkspaceMode.Approval => new ArchiveRegisterApprovalPage(recordId),
-                _ => new ArchiveRegisterApplicationPage(recordId)
-            };
-
-            MainContentFrame.Navigate(page);
+            MainContentFrame.Navigate(new ArchiveRegisterWorkbenchPage(mode, recordId));
         }
 
         public void NavigateToArchiveDetailPage(
@@ -587,8 +584,7 @@ namespace DocMgr.Views
             {
                 null => null,
                 ProjectSettingPage => BtnProjectInfo,
-                ArchiveRegisterApplicationPage => BtnArchiveRegisterApply,
-                ArchiveRegisterApprovalPage => BtnArchiveRegisterApprove,
+                ArchiveRegisterWorkbenchPage page => ResolveArchiveRegisterNavButton(page),
                 ArchiveFilingPage => BtnArchiveFiling,
                 StockOpticalDiscDirectFilingPage => BtnStockOpticalDiscDirectFiling,
                 StockHardDiskDirectFilingPage => BtnStockHardDiskDirectFiling,
@@ -601,8 +597,7 @@ namespace DocMgr.Views
                 ArchiveSearchPage => BtnArchiveSearch,
                 ArchiveFilingSearchPage page => ResolveArchiveFilingSearchNavButton(page),
                 ArchiveFilingSearchPoolPage => BtnArchiveFilingSearchPool,
-                ArchiveOutboundApplyPage => BtnArchiveOutboundApply,
-                ArchiveOutboundApprovalPage => BtnArchiveOutboundApproval,
+                ArchiveOutboundWorkbenchPage page => ResolveArchiveOutboundNavButton(page),
                 ArchiveReturnWorkbenchPage page => ResolveArchiveReturnNavButton(page),
                 ArchiveCirculationLedgerPage => BtnArchiveCirculationLedger,
                 ArchiveCrossDomainTransferLedgerPage => BtnArchiveCrossDomainTransferLedger,
@@ -624,8 +619,7 @@ namespace DocMgr.Views
                 CabinetSearchPage => BtnCabSearch,
                 HardDiskMediaPage => BtnDiskSearch,
                 HardDiskMediumLedgerPage => BtnDiskRegister,
-                HardDiskMediaOutboundApplicationPage => BtnDiskBorrow,
-                HardDiskMediaApprovalPage => BtnDiskApproval,
+                HardDiskMediaOutboundWorkbenchPage page => ResolveHardDiskOutboundNavButton(page),
                 HardDiskMediaReturnRegistrationPage page => ResolveHardDiskReturnNavButton(page),
                 HardDiskInventoryRegisterPage => BtnDiskInventoryRegister,
                 HardDiskDisposalPage => BtnDiskOffWarehouse,
@@ -664,10 +658,25 @@ namespace DocMgr.Views
             return BtnArchiveSearch;
         }
 
+        private Button ResolveArchiveRegisterNavButton(ArchiveRegisterWorkbenchPage page) =>
+            page.WorkspaceMode == ArchiveRegisterWorkspaceMode.Application
+                ? BtnArchiveRegisterApply
+                : BtnArchiveRegisterApprove;
+
+        private Button ResolveArchiveOutboundNavButton(ArchiveOutboundWorkbenchPage page) =>
+            page.WorkspaceMode == ArchiveOutboundWorkspaceMode.Application
+                ? BtnArchiveOutboundApply
+                : BtnArchiveOutboundApproval;
+
         private Button ResolveArchiveReturnNavButton(ArchiveReturnWorkbenchPage page) =>
             page.WorkspaceMode == ArchiveReturnWorkspaceMode.Application
                 ? BtnArchiveReturnApply
                 : BtnArchiveReturnApproval;
+
+        private Button ResolveHardDiskOutboundNavButton(HardDiskMediaOutboundWorkbenchPage page) =>
+            page.WorkspaceMode == HardDiskOutboundWorkspaceMode.Application
+                ? BtnDiskBorrow
+                : BtnDiskApproval;
 
         private Button ResolveHardDiskReturnNavButton(HardDiskMediaReturnRegistrationPage page) =>
             page.WorkspaceMode == HardDiskReturnWorkspaceMode.Approval
@@ -728,8 +737,9 @@ namespace DocMgr.Views
             return content switch
             {
                 null => "首页",
-                ArchiveRegisterApplicationPage => "年度资料（建档与立档·建档申请）",
-                ArchiveRegisterApprovalPage => "年度资料（建档与立档·建档审批）",
+                ArchiveRegisterWorkbenchPage page => page.WorkspaceMode == ArchiveRegisterWorkspaceMode.Application
+                    ? "年度资料（建档与立档·建档申请）"
+                    : "年度资料（建档与立档·建档办理）",
                 ArchiveDetailPage => "年度资料（资料查看）",
                 ArchiveFilingPage => "年度资料（建档与立档·资料立档）",
                 StockOpticalDiscDirectFilingPage => "年度资料（建档与立档·存量光盘直办）",
@@ -754,17 +764,18 @@ namespace DocMgr.Views
                     : "年度资料（盘库与离库·模拟资料离库处置）",
                 ArchiveSimulatedRelocationPage => "年度资料（迁档·模拟介质资料迁档）",
                 ArchiveElectronicRelocationPage => "年度资料（迁档·电子介质资料迁档）",
-                ArchiveOutboundApplyPage => "年度资料（实物流转·借出申请）",
-                ArchiveOutboundApprovalPage => "年度资料（实物流转·借出审批）",
+                ArchiveOutboundWorkbenchPage page => page.WorkspaceMode == ArchiveOutboundWorkspaceMode.Application
+                    ? "年度资料（实物流转·借出申请）"
+                    : "年度资料（实物流转·借出办理）",
                 NetworkInboundApplicationPage => "年度资料（出入网·入网申请）",
-                NetworkInboundApprovalPage => "年度资料（出入网·入网审批）",
+                NetworkInboundApprovalPage => "年度资料（出入网·入网办理）",
                 NetworkOutboundApplicationPage => "年度资料（出入网·出网申请）",
-                NetworkOutboundApprovalPage => "年度资料（出入网·出网审批）",
+                NetworkOutboundApprovalPage => "年度资料（出入网·出网办理）",
                 NetworkOnNetAssetLedgerPage => "年度资料（出入网·在网数据台账）",
                 NetworkOnNetDisposalPage => "年度资料（出入网·在网数据处置）",
                 ArchiveReturnWorkbenchPage page => page.WorkspaceMode == ArchiveReturnWorkspaceMode.Application
                     ? "年度资料（实物流转·归还申请）"
-                    : "年度资料（实物流转·归还审批）",
+                    : "年度资料（实物流转·归还办理）",
                 ArchiveSearchPage => "年度资料（检索·资料检索(综合模式)）",
                 ProjectSettingPage => "年度资料（项目信息）",
                 CabinetLayoutPage => "库房与介质（档案柜·档案柜登记）",
@@ -778,12 +789,13 @@ namespace DocMgr.Views
                 HardDiskMediumLedgerPage => "库房与介质（硬盘·初始登记）",
                 OpticalDiscMediaPage => "库房与介质（光盘·概览）",
                 OpticalDiscMediumLedgerPage => "库房与介质（光盘·光盘台账）",
-                HardDiskMediaOutboundApplicationPage => "库房与介质（硬盘·出库申请）",
+                HardDiskMediaOutboundWorkbenchPage page => page.WorkspaceMode == HardDiskOutboundWorkspaceMode.Application
+                    ? "库房与介质（硬盘·出库申请）"
+                    : "库房与介质（硬盘·出库办理）",
                 HardDiskMediaReturnRegistrationPage page => page.WorkspaceMode == HardDiskReturnWorkspaceMode.Approval
                     ? "库房与介质（硬盘·归还办理）"
                     : "库房与介质（硬盘·归还申请）",
                 HardDiskMediaTransactionPage => "库房与介质（硬盘·硬盘台账）",
-                HardDiskMediaApprovalPage => "库房与介质（硬盘·出库办理）",
                 HardDiskInventoryRegisterPage => "库房与介质（硬盘·盘库登记）",
                 HardDiskDisposalPage => "库房与介质（硬盘·离库处置）",
                 HardDiskMediaPage => "库房与介质（硬盘·概览）",
@@ -831,7 +843,7 @@ namespace DocMgr.Views
                 if (isApplicantDraft)
                 {
                     TxtPageTitle.Text = "库房与介质（硬盘·出库申请）";
-                    MainContentFrame.Navigate(new HardDiskMediaOutboundApplicationPage());
+                    MainContentFrame.Navigate(new HardDiskMediaOutboundWorkbenchPage());
                     return Task.CompletedTask;
                 }
 
@@ -910,8 +922,8 @@ namespace DocMgr.Views
                     return Task.CompletedTask;
                 }
 
-                TxtPageTitle.Text = "年度资料（实物流转·借出审批）";
-                MainContentFrame.Navigate(new ArchiveOutboundApprovalPage(item.BizId));
+                TxtPageTitle.Text = "年度资料（实物流转·借出办理）";
+                MainContentFrame.Navigate(new ArchiveOutboundWorkbenchPage(ArchiveOutboundWorkspaceMode.Approval, item.BizId));
                 return Task.CompletedTask;
             }
 
@@ -923,7 +935,7 @@ namespace DocMgr.Views
                     return Task.CompletedTask;
                 }
 
-                TxtPageTitle.Text = "年度资料（出入网·入网审批）";
+                TxtPageTitle.Text = "年度资料（出入网·入网办理）";
                 MainContentFrame.Navigate(new NetworkInboundApprovalPage(item.BizId));
                 return Task.CompletedTask;
             }
@@ -937,7 +949,7 @@ namespace DocMgr.Views
                     return Task.CompletedTask;
                 }
 
-                TxtPageTitle.Text = "年度资料（出入网·出网审批）";
+                TxtPageTitle.Text = "年度资料（出入网·出网办理）";
                 MainContentFrame.Navigate(new NetworkOutboundApprovalPage(item.BizId));
                 return Task.CompletedTask;
             }
@@ -1142,6 +1154,7 @@ namespace DocMgr.Views
                 _toDoCenter?.StopAutoRefresh();
                 ReleaseCurrentSession();
 
+                UiThemeApplySupport.ApplyDefault();
                 var loginWindow = new LoginWindow();
                 Application.Current.MainWindow = loginWindow;
                 loginWindow.Show();
@@ -1411,7 +1424,9 @@ namespace DocMgr.Views
         public void NavigateToArchiveOutboundApplyPage(int? recordId = null)
         {
             TxtPageTitle.Text = "年度资料（实物流转·借出申请）";
-            MainContentFrame.Navigate(new ArchiveOutboundApplyPage(recordId.GetValueOrDefault()));
+            MainContentFrame.Navigate(new ArchiveOutboundWorkbenchPage(
+                ArchiveOutboundWorkspaceMode.Application,
+                recordId.GetValueOrDefault()));
         }
 
         private void BtnArchiveOutboundApply_Click(object sender, RoutedEventArgs e)
@@ -1421,8 +1436,8 @@ namespace DocMgr.Views
 
         private void BtnArchiveOutboundApproval_Click(object sender, RoutedEventArgs e)
         {
-            TxtPageTitle.Text = "年度资料（实物流转·借出审批）";
-            MainContentFrame.Navigate(new ArchiveOutboundApprovalPage());
+            TxtPageTitle.Text = "年度资料（实物流转·借出办理）";
+            MainContentFrame.Navigate(new ArchiveOutboundWorkbenchPage(ArchiveOutboundWorkspaceMode.Approval));
         }
 
         private void BtnArchiveReturnApply_Click(object sender, RoutedEventArgs e)
@@ -1437,7 +1452,7 @@ namespace DocMgr.Views
 
         private void NavigateToArchiveReturnPage(ArchiveReturnWorkspaceMode mode)
         {
-            // 旧 Handover 入口统一并入归还审批。
+            // 旧 Handover 入口统一并入归还办理。
             if (mode == ArchiveReturnWorkspaceMode.Handover)
             {
                 mode = ArchiveReturnWorkspaceMode.Approval;
@@ -1445,7 +1460,7 @@ namespace DocMgr.Views
 
             TxtPageTitle.Text = mode == ArchiveReturnWorkspaceMode.Application
                 ? "年度资料（实物流转·归还申请）"
-                : "年度资料（实物流转·归还审批）";
+                : "年度资料（实物流转·归还办理）";
             MainContentFrame.Navigate(new ArchiveReturnWorkbenchPage(mode));
         }
 
@@ -1506,7 +1521,7 @@ namespace DocMgr.Views
 
         private void BtnNetInboundApprove_Click(object sender, RoutedEventArgs e)
         {
-            TxtPageTitle.Text = "年度资料（出入网·入网审批）";
+            TxtPageTitle.Text = "年度资料（出入网·入网办理）";
             MainContentFrame.Navigate(new NetworkInboundApprovalPage());
         }
 
@@ -1518,7 +1533,7 @@ namespace DocMgr.Views
 
         private void BtnNetOutboundApprove_Click(object sender, RoutedEventArgs e)
         {
-            TxtPageTitle.Text = "年度资料（出入网·出网审批）";
+            TxtPageTitle.Text = "年度资料（出入网·出网办理）";
             MainContentFrame.Navigate(new NetworkOutboundApprovalPage());
         }
 
@@ -1611,13 +1626,13 @@ namespace DocMgr.Views
         private void BtnDiskApplication_Click(object sender, RoutedEventArgs e)
         {
             TxtPageTitle.Text = "库房与介质（硬盘·出库申请）";
-            MainContentFrame.Navigate(new HardDiskMediaOutboundApplicationPage());
+            MainContentFrame.Navigate(new HardDiskMediaOutboundWorkbenchPage());
         }
 
         private void BtnDiskOutboundApplication_Click(object sender, RoutedEventArgs e)
         {
             TxtPageTitle.Text = "库房与介质（硬盘·出库申请）";
-            MainContentFrame.Navigate(new HardDiskMediaOutboundApplicationPage());
+            MainContentFrame.Navigate(new HardDiskMediaOutboundWorkbenchPage());
         }
 
         private void BtnDiskApproval_Click(object sender, RoutedEventArgs e)
@@ -1734,7 +1749,8 @@ namespace DocMgr.Views
             bool matchAllYears)
         {
             TxtPageTitle.Text = "库房与介质（硬盘·出库办理）";
-            MainContentFrame.Navigate(new HardDiskMediaApprovalPage(
+            MainContentFrame.Navigate(new HardDiskMediaOutboundWorkbenchPage(
+                HardDiskOutboundWorkspaceMode.Approval,
                 applicationId,
                 initialStatusLabel,
                 signedAttachmentUploadedFilter,

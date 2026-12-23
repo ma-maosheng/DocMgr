@@ -78,6 +78,12 @@ namespace DocMgr.Models.SystemSettings
         private static readonly ApprovalConditionFieldDefinition HasTargetRegisterField =
             YesNoField(ApprovalWorkflowDomainValues.FieldHasTargetRegister, "是否关联建档申请");
 
+        private static readonly ApprovalConditionFieldDefinition AllDocumentOrSoftwareField =
+            YesNoField(ApprovalWorkflowDomainValues.FieldAllDocumentOrSoftware, "资料均为文档类或软件类");
+
+        private static readonly ApprovalConditionFieldDefinition NotArchiveFilingDestinationField =
+            YesNoField(ApprovalWorkflowDomainValues.FieldNotArchiveFilingDestination, "目的地不是资料室存档");
+
         private static readonly ApprovalConditionFieldDefinition HasSourceOutboundField =
             YesNoField(ApprovalWorkflowDomainValues.FieldHasSourceOutbound, "是否关联资料出库单");
 
@@ -423,6 +429,7 @@ namespace DocMgr.Models.SystemSettings
                     HasProofMaterialField,
                     ReturnBorrowedHardDiskField,
                     AssetKindField,
+                    AllDocumentOrSoftwareField,
                     ConfidentialLevelField
                 ]
             },
@@ -437,6 +444,8 @@ namespace DocMgr.Models.SystemSettings
                     HasProofMaterialField,
                     HasTargetRegisterField,
                     AssetKindField,
+                    AllDocumentOrSoftwareField,
+                    NotArchiveFilingDestinationField,
                     ConfidentialLevelField
                 ]
             },

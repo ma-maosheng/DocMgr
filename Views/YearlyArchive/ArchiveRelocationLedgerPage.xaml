@@ -7,7 +7,7 @@
       d:DesignHeight="800"
       d:DesignWidth="1400"
       Title="ArchiveRelocationLedgerPage"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
 
     <Page.Resources>
         <Style x:Key="PageTitleStyle" TargetType="TextBlock">

@@ -8,13 +8,11 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <GroupBox Header="{Binding SectionHeader}" Style="{StaticResource Level2GroupBoxStyle}">
+    <Grid Margin="0,6,0,0">
+    <GroupBox Header="{Binding SectionHeader}" Style="{StaticResource Level2GroupBoxStyle}" Margin="0">
         <StackPanel>
             <Grid Margin="0,0,0,4">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
-                    <ColumnDefinition Width="{StaticResource YaRegMediaKindColumn}" SharedSizeGroup="YaRegMediaTbKind"/>
-                    <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                     <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
                     <ColumnDefinition Width="{StaticResource YaRegMediaTypeColumn}" SharedSizeGroup="YaRegMediaTbType"/>
                     <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
@@ -25,11 +23,8 @@
                     <ColumnDefinition Width="{StaticResource YaRegDispositionColumn}" SharedSizeGroup="YaRegMediaTbDisp"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="介质：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                <TextBox Grid.Column="1" Text="电子" IsReadOnly="True" Background="#F5F5F5"
-                         Style="{StaticResource ArchiveRegisterFormTextBoxStyle}"/>
-                <TextBlock Grid.Column="3" Text="类型：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                <ComboBox Grid.Column="4"
+                <TextBlock Grid.Column="0" Text="类型：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
+                <ComboBox Grid.Column="1"
                           ItemsSource="{Binding DataElectronicMediaTypeOptions}"
                           SelectedItem="{Binding SelectedElectronicMediaType}">
                     <ComboBox.Style>
@@ -43,7 +38,7 @@
                         </Style>
                     </ComboBox.Style>
                 </ComboBox>
-                <TextBox Grid.Column="4"
+                <TextBox Grid.Column="1"
                          Text="{Binding SelectedElectronicMediaType, Mode=OneWay}" IsReadOnly="True" Background="#F5F5F5">
                     <TextBox.Style>
                         <Style TargetType="TextBox" BasedOn="{StaticResource ArchiveRegisterFormTextBoxStyle}">
@@ -56,10 +51,12 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
-                <TextBlock Grid.Column="6" Text="数量：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                <TextBox Grid.Column="7" Text="{Binding DataElectronicMediaCount, Mode=OneWay}" IsReadOnly="True" Background="#F5F5F5"
-                         Style="{StaticResource ArchiveRegisterFormTextBoxStyle}"/>
-                <TextBlock Grid.Column="9" Text="处置：">
+                <TextBlock Grid.Column="3" Text="数量：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
+                <TextBlock Grid.Column="4"
+                           VerticalAlignment="Center"
+                           Text="{Binding DataElectronicMediaCount, Mode=OneWay}"
+                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                <TextBlock Grid.Column="6" Text="处置：">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}">
                             <Setter Property="Visibility" Value="Visible"/>
@@ -71,7 +68,7 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <ComboBox Grid.Column="10"
+                <ComboBox Grid.Column="7"
                           ItemsSource="{Binding DataElectronicDispositionOptions}"
                           SelectedItem="{Binding SelectedElectronicDisposition}">
                     <ComboBox.Style>
@@ -88,7 +85,7 @@
                         </Style>
                     </ComboBox.Style>
                 </ComboBox>
-                <TextBox Grid.Column="10"
+                <TextBox Grid.Column="7"
                          Text="{Binding SelectedElectronicDisposition, Mode=OneWay}" IsReadOnly="True" Background="#F5F5F5">
                     <TextBox.Style>
                         <Style TargetType="TextBox" BasedOn="{StaticResource ArchiveRegisterFormTextBoxStyle}">
@@ -105,13 +102,6 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
-                <Button Grid.Column="11"
-                        Content="+ 添加资料介质（电子）"
-                        Command="{Binding AddDataElectronicMediaEntryCommand}"
-                        Padding="8,2"
-                        Margin="{StaticResource YaRegFieldLeadingMargin}"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"/>
             </Grid>
             <TextBlock Margin="2,0,0,4" Foreground="#00695C" TextWrapping="Wrap"
                        Text="{Binding NetworkOutboundTransferHint, Mode=OneWay}">
@@ -129,4 +119,9 @@
             <ItemsControl ItemsSource="{Binding DataElectronicMediaView}" ItemTemplate="{StaticResource MediaEntryTemplate_DataElectronic}"/>
         </StackPanel>
     </GroupBox>
+    <Button Style="{StaticResource ArchiveRegisterAddMediaEntryButtonStyle}"
+            Command="{Binding AddDataElectronicMediaEntryCommand}"
+            ToolTip="添加资料介质（电子）"
+            Panel.ZIndex="1"/>
+    </Grid>
 </UserControl>

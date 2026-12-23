@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:local="clr-namespace:DocMgr.Views.YearlyArchive"
       Title="????"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
     </Page.Resources>
@@ -24,8 +24,8 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="1" Margin="0,12,0,12" Padding="12" Background="#FFFDF7" BorderBrush="#E2C98F" BorderThickness="1">
-            <TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="Bold" Foreground="#6F4A00" HorizontalAlignment="Center"/>
+        <Border Grid.Row="1" Margin="0,12,0,12" Padding="12" Background="White" BorderBrush="{DynamicResource ThemeLineBrush}" BorderThickness="1">
+            <TextBlock Text="{Binding PageTitle}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource ThemeInkBrush}" HorizontalAlignment="Center"/>
         </Border>
 
         <Border Grid.Row="2" Background="White" Padding="10">

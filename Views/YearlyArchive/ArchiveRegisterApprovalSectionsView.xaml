@@ -18,15 +18,15 @@
         ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
         ShowTitleChrome="False"
         ShowBodyChrome="True"
-        ShowFooterChrome="True">
+        ShowFooterChrome="True"
+        FirstWorkflowCardNumber="3">
         <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
             <local:ArchiveRegisterApprovalApplicationSectionsView/>
         </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
             <viewShared:ApprovalSignatureCardsControl
-                ShowApprovalOpinion="False"
-                SignatureHintText="各节点仅需签字人与日期，无需签署具体意见。"/>
+                SignatureHintText="各节点仅需签字人与日期，签字即表示同意。"/>
         </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>

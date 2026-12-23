@@ -16,12 +16,14 @@
             <DataTemplate x:Key="ApplicantSectionsTemplate">
                 <UserControl>
                 <StackPanel Orientation="Vertical">
-                    <shared:ApplicationRequestHeaderSectionView DataContext="{Binding RequestHeader}">
+                    <shared:ApplicationRequestHeaderSectionView DataContext="{Binding RequestHeader}"
+                                                               ShowApplicantFieldsAsLabels="True"
+                                                               ShowProofMaterialRow="False">
                         <shared:ApplicationRequestHeaderSectionView.IdentityContent>
                             <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                                 <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,2">
-                                        <TextBlock Style="{StaticResource ArchiveRegisterCardLabelStyle}" Text="资料名称 *："/>
+                                        <TextBlock Style="{StaticResource ArchiveRegisterCardLabelStyle}" Text="所属项目 *："/>
                                         <ComboBox Width="{StaticResource YaRegYearWidth}"
                                                   Style="{StaticResource ArchiveRegisterFormComboBoxStyle}"
                                                   ItemsSource="{Binding ProjectYears}"
@@ -71,6 +73,40 @@
                                                      ToolTip="库管模式为「其他」时的补充说明"/>
                                         </StackPanel>
                                     </StackPanel>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,2"
+                                                DataContext="{Binding RequestHeader}">
+                                        <TextBlock Style="{StaticResource ArchiveRegisterInlineLabelStyle}" Text="附有证明材料："/>
+                                        <StackPanel Orientation="Horizontal"
+                                                    Style="{StaticResource FormInlineRadioGroupStyle}"
+                                                    Margin="{StaticResource YaRegFieldTrailingMargin}"
+                                                    IsEnabled="{Binding CanEdit}">
+                                            <RadioButton Content="是"
+                                                         GroupName="ArchiveRegisterProofMaterial"
+                                                         Style="{StaticResource ArchiveRegisterFormRadioButtonStyle}"
+                                                         IsChecked="{Binding HasProofMaterial, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <RadioButton Content="否"
+                                                         GroupName="ArchiveRegisterProofMaterial"
+                                                         Style="{StaticResource ArchiveRegisterFormRadioButtonStyle}"
+                                                         IsChecked="{Binding HasProofMaterial, Converter={StaticResource InverseBoolRadioConverter}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" MinWidth="140" IsEnabled="{Binding CanEdit}">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasProofMaterial}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <TextBlock Style="{StaticResource ArchiveRegisterInlineLabelStyle}" Text="名称："/>
+                                            <TextBox Width="220"
+                                                     Style="{StaticResource ArchiveRegisterFormTextBoxStyle}"
+                                                     Text="{Binding ProofMaterialName, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="填写证明材料名称；审批环节由资料管理员上传扫描件"/>
+                                        </StackPanel>
+                                    </StackPanel>
                                 </WrapPanel>
                             </StackPanel>
                         </shared:ApplicationRequestHeaderSectionView.IdentityContent>
@@ -79,42 +115,45 @@
                         <StackPanel Orientation="Vertical" Grid.IsSharedSizeScope="True">
                             <local:DataElectronicMediaSectionView />
 
-                            <GroupBox Header="资料介质（模拟） *" Style="{StaticResource Level2GroupBoxStyle}">
+                            <Grid Margin="0,6,0,0">
+                            <GroupBox Header="资料介质（模拟） *" Style="{StaticResource Level2GroupBoxStyle}" Margin="0">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,4">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
-                                            <ColumnDefinition Width="{StaticResource YaRegMediaKindColumn}" SharedSizeGroup="YaRegMediaTbKind"/>
-                                            <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                                             <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
                                             <ColumnDefinition Width="{StaticResource YaRegMediaTypeColumn}" SharedSizeGroup="YaRegMediaTbType"/>
                                             <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
                                             <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
                                             <ColumnDefinition Width="{StaticResource YaRegCountColumn}" SharedSizeGroup="YaRegMediaTbCount"/>
+                                            <ColumnDefinition Width="{StaticResource YaRegFieldGutterColumn}"/>
+                                            <ColumnDefinition Width="{StaticResource YaRegLabelColumn}" SharedSizeGroup="YaRegMediaTbLabel"/>
+                                            <ColumnDefinition Width="{StaticResource YaRegDispositionColumn}" SharedSizeGroup="YaRegMediaTbDisp"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="介质：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                                        <TextBox Grid.Column="1" Text="模拟" IsReadOnly="True" Background="#F5F5F5"
-                                                 Style="{StaticResource ArchiveRegisterFormTextBoxStyle}"/>
-                                        <TextBlock Grid.Column="3" Text="类型：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                                        <ComboBox Grid.Column="4"
+                                        <TextBlock Grid.Column="0" Text="类型：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
+                                        <ComboBox Grid.Column="1"
                                                   Style="{StaticResource ArchiveRegisterFormComboBoxStyle}"
                                                   ItemsSource="{Binding DataSimulatedMediaTypeOptions}"
                                                   SelectedItem="{Binding SelectedSimulatedMediaType}"/>
-                                        <TextBlock Grid.Column="6" Text="数量：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
-                                        <TextBox Grid.Column="7" Text="{Binding DataSimulatedMediaCount, Mode=OneWay}" IsReadOnly="True" Background="#F5F5F5"
-                                                 Style="{StaticResource ArchiveRegisterFormTextBoxStyle}"/>
-                                        <Button Grid.Column="8"
-                                                Content="+ 添加资料介质（模拟）"
-                                                Command="{Binding AddDataSimulatedMediaEntryCommand}"
-                                                Padding="8,2"
-                                                Margin="{StaticResource YaRegFieldLeadingMargin}"
-                                                HorizontalAlignment="Right"
-                                                VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" Text="数量：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
+                                        <TextBlock Grid.Column="4"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding DataSimulatedMediaCount, Mode=OneWay}"
+                                                   Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                                        <TextBlock Grid.Column="6" Text="处置：" Style="{StaticResource ArchiveRegisterMediaToolbarLabelStyle}"/>
+                                        <TextBlock Grid.Column="7"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding SimulatedDispositionDisplay, Mode=OneWay}"
+                                                   Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
                                     </Grid>
                                     <ItemsControl ItemsSource="{Binding DataSimulatedMediaView}" ItemTemplate="{StaticResource MediaEntryTemplate_DataSimulated}"/>
                                 </StackPanel>
                             </GroupBox>
+                            <Button Style="{StaticResource ArchiveRegisterAddMediaEntryButtonStyle}"
+                                    Command="{Binding AddDataSimulatedMediaEntryCommand}"
+                                    ToolTip="添加资料介质（模拟）"
+                                    Panel.ZIndex="1"/>
+                            </Grid>
                         </StackPanel>
                     </GroupBox>
 

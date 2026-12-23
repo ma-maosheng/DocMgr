@@ -139,7 +139,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             RecommendExternalHardDiskBlankTargetLocationCommand = new RelayCommand(async _ => await _pageDb.RunAsync(RecommendExternalHardDiskBlankTargetLocationAsync), _ => CanOperate);
             ShowExternalHardDiskBlankTargetSlotSnapshotCommand = new RelayCommand(_ => ShowExternalHardDiskBlankTargetSlotSnapshot());
 
-            InitializePendingYears();
             IsNewBoxMode = true;
             SelectedSpec = "标准(5cm)";
             SelectedTrackIndex = 0;
@@ -191,12 +190,18 @@ namespace DocMgr.ViewModels.YearlyArchive
         public event Action? RequestClearPendingListSelections;
 
         private string _selectedPendingYear = string.Empty;
+        private bool _suppressPendingYearReload;
         public string SelectedPendingYear
         {
             get => _selectedPendingYear;
             set
             {
-                if (SetProperty(ref _selectedPendingYear, value) && _isInitialized)
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return;
+                }
+
+                if (SetProperty(ref _selectedPendingYear, value) && _isInitialized && !_suppressPendingYearReload)
                 {
                     _pageDb.RunInBackground(RefreshPendingList);
                 }

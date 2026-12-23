@@ -115,13 +115,13 @@ public sealed partial class NetworkOutboundEditDialogViewModel : ViewModelBase
 
     public int RecordId => _record.Id;
 
-    /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「出网申请 / 出网审批」对齐。</summary>
+    /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「出网申请 / 出网办理」对齐。</summary>
     public string WindowTitle
     {
         get
         {
             string flowName = _mode == NetworkTransferWorkspaceMode.Approval
-                ? "出网审批"
+                ? "出网办理"
                 : "出网申请";
             return $"{flowName} · {(string.IsNullOrWhiteSpace(OutboundNo) ? "待编单" : OutboundNo)} · {StatusDisplay}";
         }

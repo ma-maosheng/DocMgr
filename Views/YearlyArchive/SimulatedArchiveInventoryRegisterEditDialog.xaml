@@ -11,7 +11,7 @@
         MinHeight="720"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#F0F2F5">
+        Background="{DynamicResource ThemeCanvasBrush}">
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -30,7 +30,8 @@
                                              ShellKind="{x:Static models:ApprovalWorkflowShellKind.DisposalUnlockUpload}"
                                              StretchHeaderToViewport="True"
                                              SubmitButtonText="{x:Static models:ApprovalWorkflowShellCopySupport.SubmitInventoryRegisterButtonText}"
-                                             ConfirmMidStepButtonTextOverride="{x:Static models:ApprovalWorkflowShellCopySupport.ConfirmUploadAttachmentInfoButtonText}">
+                                             ConfirmMidStepButtonTextOverride="{x:Static models:ApprovalWorkflowShellCopySupport.ConfirmUploadAttachmentInfoButtonText}"
+                                             FirstWorkflowCardNumber="3">
     <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
       <Grid VerticalAlignment="Stretch">
         <Grid.RowDefinitions>
@@ -215,7 +216,7 @@
     </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
     <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-      <viewShared:ApprovalSignatureCardsControl ShowApprovalOpinion="False"/>
+      <viewShared:ApprovalSignatureCardsControl/>
     </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
   </viewShared:ApprovalHandoverWorkspaceShell>
 </Window>

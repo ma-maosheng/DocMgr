@@ -179,7 +179,7 @@
 
                             <Border Style="{StaticResource ArchiveRegisterApprovalStepCardStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="分管资料院长签字" Style="{StaticResource ArchiveRegisterApprovalStepTitleStyle}"/>
+                                    <TextBlock Text="分管资料院长" Style="{StaticResource ArchiveRegisterApprovalStepTitleStyle}"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>

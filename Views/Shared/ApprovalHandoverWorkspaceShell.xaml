@@ -38,22 +38,23 @@
                     Visibility="{Binding ShowTitleChrome, ElementName=Root, Converter={StaticResource BooleanToVisibilityConverter}}">
             <TextBlock Text="{Binding WindowTitle, Mode=OneWay}"
                        FontSize="14"
-                       FontWeight="Bold"
-                       Foreground="#37474F"/>
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ThemeInkBrush}"/>
             <TextBlock Text="{Binding WorkspaceBannerText, Mode=OneWay}"
                        Margin="0,6,0,0"
-                       Foreground="#546E7A"
+                       Foreground="{DynamicResource ThemeMutedBrush}"
                        FontSize="12"
                        TextWrapping="Wrap"/>
         </StackPanel>
 
-        <!-- 主体区：默认同卷白卡（业务头 + 审批与交接）；嵌入双模窗可关 ShowBodyChrome 避免套卡 -->
+        <!-- 主体区：默认同卷白卡（业务头 + 审批/交接/附件卡片）；嵌入双模窗可关 ShowBodyChrome 避免套卡 -->
         <Border Grid.Row="1">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Background" Value="White"/>
-                    <Setter Property="BorderBrush" Value="#E0E0E0"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
                     <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="CornerRadius" Value="8"/>
                     <Setter Property="Padding" Value="10"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding ShowBodyChrome, ElementName=Root}" Value="False">
@@ -90,132 +91,133 @@
                         </ContentControl.Style>
                     </ContentControl>
 
-                    <Border Grid.Row="1"
-                            Margin="0,4,0,0"
-                            Background="#F1F8FF"
-                            BorderBrush="#90CAF9"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="审批与交接信息" FontWeight="SemiBold" Foreground="#1565C0" Margin="0,0,0,8"/>
+                    <StackPanel Grid.Row="1" Margin="0,4,0,0">
+                        <GroupBox Header="{Binding ApprovalCardTitle, ElementName=Root, Mode=OneWay}"
+                                  Style="{StaticResource Level1GroupBoxStyle}"
+                                  Padding="10">
+                            <StackPanel>
+                                <ContentPresenter Content="{Binding SignatureContent, ElementName=Root}"/>
+                                <TextBlock Text="{Binding ApproveHintText, Mode=OneWay}"
+                                           TextWrapping="Wrap"
+                                           Foreground="#1565C0"
+                                           Margin="0,0,0,8"
+                                           FontSize="11"/>
+                                <ContentControl Content="{Binding SignatureExtraContent, ElementName=Root}">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Style.Triggers>
+                                                <Trigger Property="Content" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+                            </StackPanel>
+                        </GroupBox>
 
-                            <ContentPresenter Content="{Binding SignatureContent, ElementName=Root}"/>
-                            <ContentControl Content="{Binding SignatureExtraContent, ElementName=Root}" Margin="0,8,0,0">
-                                <ContentControl.Style>
-                                    <Style TargetType="ContentControl">
-                                        <Style.Triggers>
-                                            <Trigger Property="Content" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                <Setter Property="Margin" Value="0"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ContentControl.Style>
-                            </ContentControl>
+                        <GroupBox Header="{Binding MidStepCardTitle, ElementName=Root, Mode=OneWay}"
+                                  Style="{StaticResource Level1GroupBoxStyle}"
+                                  Padding="10">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentControl Grid.Column="0"
+                                                    VerticalAlignment="Center"
+                                                    Content="{Binding MidStepExtraContent, ElementName=Root}">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl">
+                                                <Style.Triggers>
+                                                    <Trigger Property="Content" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
+                                    <Button Grid.Column="1"
+                                            Content="{Binding ConfirmMidStepButtonText, ElementName=Root, Mode=OneWay}"
+                                            Command="{Binding ConfirmMidStepCommand}"
+                                            ToolTip="{Binding ConfirmMidStepHintText, Mode=OneWay}"
+                                            MinWidth="112"
+                                            Height="30"
+                                            Margin="8,0,0,4"
+                                            Padding="12,0"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource FormInlineButtonStyle}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding ConfirmMidStepHintText, Mode=OneWay}"
+                                           TextWrapping="Wrap"
+                                           Foreground="#1565C0"
+                                           FontSize="11"/>
+                            </StackPanel>
+                        </GroupBox>
 
-                            <Button Content="审批通过"
-                                    Command="{Binding ApproveCommand}"
-                                    ToolTip="{Binding ApproveHintText, Mode=OneWay}"
-                                    HorizontalAlignment="Left"
-                                    Width="112"
-                                    Height="30"
-                                    Margin="0,8,0,4"
-                                    Style="{StaticResource FormInlineButtonStyle}"/>
-                            <TextBlock Text="{Binding ApproveHintText, Mode=OneWay}"
-                                       TextWrapping="Wrap"
-                                       Foreground="#1565C0"
-                                       Margin="0,0,0,8"
-                                       FontSize="11"/>
+                        <GroupBox Header="{Binding AttachmentCardTitle, ElementName=Root, Mode=OneWay}"
+                                  Style="{StaticResource Level1GroupBoxStyle}"
+                                  Padding="10"
+                                  Margin="0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding UploadHintText, Mode=OneWay}"
+                                           Foreground="#64748B"
+                                           FontSize="11"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,8"/>
 
-                            <Separator Margin="0,0,0,8"/>
+                                <!-- 1 行 × 4 列均分；「无需上传」态由 ShowUploadButtons=False 统一驱动（标题旁标签 + 等高占位 + 表下说明）；四区说明均在表单下方 -->
+                                <UniformGrid Rows="1" Columns="4" HorizontalAlignment="Stretch">
+                                    <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
+                                        ZoneTitle="{Binding SignedZoneTitle, ElementName=Root, Mode=OneWay}"
+                                        ZoneHint="{Binding SignedZoneHint, ElementName=Root, Mode=OneWay}"
+                                        Attachments="{Binding SignedAttachments}"
+                                        ShowUploadButtons="True"
+                                        CanUpload="{Binding CanUploadSignedAttachment}"
+                                        UploadCommand="{Binding UploadSignedCommand}"
+                                        CaptureCommand="{Binding CaptureSignedCommand}"
+                                        ViewCommand="{Binding ViewAttachmentCommand}"
+                                        DeleteCommand="{Binding DeleteAttachmentCommand}"/>
 
-                            <ContentControl Content="{Binding MidStepExtraContent, ElementName=Root}" Margin="0,0,0,8">
-                                <ContentControl.Style>
-                                    <Style TargetType="ContentControl">
-                                        <Style.Triggers>
-                                            <Trigger Property="Content" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                <Setter Property="Margin" Value="0"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ContentControl.Style>
-                            </ContentControl>
+                                    <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
+                                        ZoneTitle="{Binding PhotoZoneTitle, Mode=OneWay}"
+                                        Attachments="{Binding PhotoAttachments}"
+                                        ZoneHint="{Binding PhotoZoneHint, Mode=OneWay}"
+                                        ShowUploadButtons="{Binding RequiresPhotoAttachment}"
+                                        CanUpload="{Binding CanUploadPhotoAttachment}"
+                                        UploadCommand="{Binding UploadPhotoCommand}"
+                                        CaptureCommand="{Binding CapturePhotoCommand}"
+                                        ViewCommand="{Binding ViewAttachmentCommand}"
+                                        DeleteCommand="{Binding DeleteAttachmentCommand}"/>
 
-                            <Button Content="{Binding ConfirmMidStepButtonText, ElementName=Root, Mode=OneWay}"
-                                    Command="{Binding ConfirmMidStepCommand}"
-                                    ToolTip="{Binding ConfirmMidStepHintText, Mode=OneWay}"
-                                    HorizontalAlignment="Left"
-                                    MinWidth="112"
-                                    Height="30"
-                                    Margin="0,0,0,4"
-                                    Padding="12,0"
-                                    Style="{StaticResource FormInlineButtonStyle}"/>
-                            <TextBlock Text="{Binding ConfirmMidStepHintText, Mode=OneWay}"
-                                       TextWrapping="Wrap"
-                                       Foreground="#1565C0"
-                                       Margin="0,0,0,8"
-                                       FontSize="11"/>
+                                    <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
+                                        ZoneTitle="证明材料"
+                                        Attachments="{Binding ProofAttachments}"
+                                        ZoneHint="{Binding ProofZoneHint, Mode=OneWay}"
+                                        PlaceholderText="本业务无需上传证明材料。"
+                                        ShowUploadButtons="{Binding RequiresProofAttachment}"
+                                        CanUpload="{Binding CanUploadProofAttachment}"
+                                        UploadCommand="{Binding UploadProofCommand}"
+                                        CaptureCommand="{Binding CaptureProofCommand}"
+                                        ViewCommand="{Binding ViewAttachmentCommand}"
+                                        DeleteCommand="{Binding DeleteAttachmentCommand}"/>
 
-                            <Separator Margin="0,0,0,8"/>
-
-                            <TextBlock Text="附件材料" FontWeight="SemiBold" Foreground="#1565C0" Margin="0,0,0,4"/>
-                            <TextBlock Text="{Binding UploadHintText, Mode=OneWay}"
-                                       Foreground="#64748B"
-                                       FontSize="11"
-                                       TextWrapping="Wrap"
-                                       Margin="0,0,0,8"/>
-
-                            <!-- 1 行 × 4 列均分；「无需上传」态由 ShowUploadButtons=False 统一驱动（标题旁标签 + 等高占位 + 表下说明）；四区说明均在表单下方 -->
-                            <UniformGrid Rows="1" Columns="4" HorizontalAlignment="Stretch">
-                                <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
-                                    ZoneTitle="{Binding SignedZoneTitle, ElementName=Root, Mode=OneWay}"
-                                    ZoneHint="{Binding SignedZoneHint, ElementName=Root, Mode=OneWay}"
-                                    Attachments="{Binding SignedAttachments}"
-                                    ShowUploadButtons="True"
-                                    CanUpload="{Binding CanUploadSignedAttachment}"
-                                    UploadCommand="{Binding UploadSignedCommand}"
-                                    CaptureCommand="{Binding CaptureSignedCommand}"
-                                    ViewCommand="{Binding ViewAttachmentCommand}"
-                                    DeleteCommand="{Binding DeleteAttachmentCommand}"/>
-
-                                <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
-                                    ZoneTitle="{Binding PhotoZoneTitle, Mode=OneWay}"
-                                    Attachments="{Binding PhotoAttachments}"
-                                    ZoneHint="{Binding PhotoZoneHint, Mode=OneWay}"
-                                    ShowUploadButtons="{Binding RequiresPhotoAttachment}"
-                                    CanUpload="{Binding CanUploadPhotoAttachment}"
-                                    UploadCommand="{Binding UploadPhotoCommand}"
-                                    CaptureCommand="{Binding CapturePhotoCommand}"
-                                    ViewCommand="{Binding ViewAttachmentCommand}"
-                                    DeleteCommand="{Binding DeleteAttachmentCommand}"/>
-
-                                <local:ApprovalAttachmentZoneControl Margin="0,0,4,0"
-                                    ZoneTitle="证明材料"
-                                    Attachments="{Binding ProofAttachments}"
-                                    ZoneHint="{Binding ProofZoneHint, Mode=OneWay}"
-                                    PlaceholderText="本业务无需上传证明材料。"
-                                    ShowUploadButtons="{Binding RequiresProofAttachment}"
-                                    CanUpload="{Binding CanUploadProofAttachment}"
-                                    UploadCommand="{Binding UploadProofCommand}"
-                                    CaptureCommand="{Binding CaptureProofCommand}"
-                                    ViewCommand="{Binding ViewAttachmentCommand}"
-                                    DeleteCommand="{Binding DeleteAttachmentCommand}"/>
-
-                                <local:ApprovalAttachmentZoneControl
-                                    ZoneTitle="其他附件"
-                                    ZoneHint="{Binding OtherZoneHint, ElementName=Root, Mode=OneWay}"
-                                    Attachments="{Binding OtherAttachments}"
-                                    ShowUploadButtons="True"
-                                    CanUpload="{Binding CanUploadOtherAttachment}"
-                                    UploadCommand="{Binding UploadOtherCommand}"
-                                    CaptureCommand="{Binding CaptureOtherCommand}"
-                                    ViewCommand="{Binding ViewAttachmentCommand}"
-                                    DeleteCommand="{Binding DeleteAttachmentCommand}"/>
-                            </UniformGrid>
-                        </StackPanel>
-                    </Border>
+                                    <local:ApprovalAttachmentZoneControl
+                                        ZoneTitle="其他附件"
+                                        ZoneHint="{Binding OtherZoneHint, ElementName=Root, Mode=OneWay}"
+                                        Attachments="{Binding OtherAttachments}"
+                                        ShowUploadButtons="True"
+                                        CanUpload="{Binding CanUploadOtherAttachment}"
+                                        UploadCommand="{Binding UploadOtherCommand}"
+                                        CaptureCommand="{Binding CaptureOtherCommand}"
+                                        ViewCommand="{Binding ViewAttachmentCommand}"
+                                        DeleteCommand="{Binding DeleteAttachmentCommand}"/>
+                                </UniformGrid>
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
         </Border>

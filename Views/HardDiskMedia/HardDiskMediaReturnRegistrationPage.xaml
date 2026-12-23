@@ -4,450 +4,378 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:models="clr-namespace:DocMgr.Models.Shared"
-      xmlns:conv="clr-namespace:DocMgr.Views.Shared"
       xmlns:viewShared="clr-namespace:DocMgr.Views.Shared"
       mc:Ignorable="d"
       d:DesignHeight="800"
       d:DesignWidth="1200"
       Title="归还申请"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../YearlyArchive/ArchiveRegisterResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-            <conv:BoolToVisConverter x:Key="BoolToVisConverter"/>
-            <conv:BoolToStarOrZeroGridLengthConverter x:Key="BoolToStarOrZeroGridLengthConverter"/>
-            <conv:InverseBoolToVisConverter x:Key="InverseBoolToVisConverter"/>
-
-            <Style x:Key="LeftPanelToggleButtonStyle" TargetType="Button">
-                <Setter Property="Width" Value="22"/>
-                <Setter Property="MinHeight" Value="72"/>
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="Margin" Value="0"/>
-                <Setter Property="VerticalAlignment" Value="Stretch"/>
-                <Setter Property="HorizontalAlignment" Value="Center"/>
-                <Setter Property="Background" Value="#ECEFF1"/>
-                <Setter Property="BorderBrush" Value="#CFD8DC"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="Foreground" Value="#546E7A"/>
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="Cursor" Value="Hand"/>
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="2">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="#CFD8DC"/>
-                                    <Setter Property="Foreground" Value="#37474F"/>
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter Property="Background" Value="#B0BEC5"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+            <viewShared:InverseBoolToVisConverter x:Key="InverseBoolToVisConverter"/>
         </ResourceDictionary>
     </Page.Resources>
-    <Grid Margin="0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="16,12">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="借出/归还人：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                    <ComboBox Width="120"
+    <viewShared:ReturnWorkbenchWorkspaceView x:Name="ReturnWorkspace"
+                                              PageTitle="{Binding PageTitle, Mode=OneWay}"
+                                              PageSubtitle="{Binding PageSubtitle, Mode=OneWay}"
+                                              StartReturnCommand="{Binding StartReturnCommand}"
+                                              OpenCommand="{Binding OpenReturnCommand}"
+                                              ProcessCommand="{Binding OpenReturnCommand}"
+                                              CloseEditingCommand="{Binding CancelEditCommand}"
+                                              ShowCloseEditing="{Binding IsEditing}"
+                                              ListStage="{Binding ListStage, Mode=TwoWay}"
+                                              StatusItems="{Binding InProgressStatusOptions}"
+                                              SelectedStatus="{Binding SelectedStatus, Mode=TwoWay}"
+                                              StatusToolTip="可按归还登记业务状态筛选；选【全部】含未提交"
+                                              YearItems="{Binding ApplicationYears}"
+                                              SelectedYear="{Binding ApplicationYear, Mode=TwoWay}"
+                                              Keyword="{Binding SearchKeyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              KeywordToolTip="申请单号、申请人、目标单位、硬盘编号/资产编号/序列号、相关批次/资料"
+                                              SearchCommand="{Binding SearchCommand}"
+                                              RefreshCommand="{Binding RefreshCommand}"
+                                              CandidateTitle="待归还介质"
+                                              ReturnListTitle="归还登记单">
+        <viewShared:ReturnWorkbenchWorkspaceView.ExtraFilterContent>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding ShowPendingReturnFilter, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Text="超期筛选：" Style="{StaticResource ToolbarFilterLabelStyle}"/>
+                    <ComboBox Width="80"
+                              Style="{StaticResource ToolbarFilterComboBoxStyle}"
+                              ItemsSource="{Binding PendingReturnFilterOptions}"
+                              SelectedItem="{Binding SelectedPendingReturnFilter, Mode=TwoWay}"
+                              ToolTip="筛选待归还介质：全部或超期未还"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding ShowReturnKindFilter, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Text="登记类型：" Style="{StaticResource ToolbarFilterLabelStyle}"/>
+                    <ComboBox Width="80"
+                              Style="{StaticResource ToolbarFilterComboBoxStyle}"
+                              ItemsSource="{Binding ApplicationTypeOptions}"
+                              SelectedItem="{Binding SelectedApplicationType, Mode=TwoWay}"
+                              ToolTip="筛选归还单：正常归还、损坏归还、挂失登记"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="4,0,0,0"
+                            Visibility="{Binding ShowBorrowerFilter, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Text="借出/归还人：" Style="{StaticResource ToolbarFilterLabelStyle}"/>
+                    <ComboBox Width="64"
                               Style="{StaticResource ToolbarFilterComboBoxStyle}"
                               ItemsSource="{Binding ApplicantFilterOptions}"
-                              SelectedItem="{Binding SelectedApplicantFilter}"
-                              Margin="0,0,16,0"/>
-                    <TextBlock Text="业务状态：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                    <ComboBox Width="140" Style="{StaticResource ToolbarFilterComboBoxStyle}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" Margin="0,0,16,0"
-                              ToolTip="可按归还登记业务状态筛选；选【全部】含未提交"/>
-                    <TextBlock Text="登记类型：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                    <ComboBox Width="140" Style="{StaticResource ToolbarFilterComboBoxStyle}" ItemsSource="{Binding ApplicationTypeOptions}" SelectedItem="{Binding SelectedApplicationType}" Margin="0,0,16,0"
-                              ToolTip="归还登记类型（正常归还/挂失等）"/>
-                    <TextBlock Text="年度：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                    <ComboBox Width="100"
-                              Style="{StaticResource ToolbarFilterComboBoxStyle}"
-                              ItemsSource="{Binding ApplicationYears}"
-                              SelectedItem="{Binding ApplicationYear, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              Margin="0,0,16,0"/>
-                    <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                    <TextBox Width="200" Style="{StaticResource ToolbarFilterTextBoxStyle}" VerticalContentAlignment="Center" Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,16,0"
-                             ToolTip="申请单号、申请人、目标单位、硬盘编号/资产编号/序列号、相关批次/资料">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
-                        </TextBox.InputBindings>
-                    </TextBox>
-                    <Button Content="刷新列表" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96"/>
+                              SelectedItem="{Binding SelectedApplicantFilter, Mode=TwoWay}"
+                              ToolTip="按借出人筛选待归还介质与归还单；选【全部】不过滤"/>
                 </StackPanel>
-            </ScrollViewer>
-        </Border>
+            </StackPanel>
+        </viewShared:ReturnWorkbenchWorkspaceView.ExtraFilterContent>
+        <viewShared:ReturnWorkbenchWorkspaceView.CandidateHeaderContent>
+            <CheckBox Content="含永久出库借出申请"
+                      IsChecked="{Binding IncludePermanentOutboundApplications}"
+                      VerticalAlignment="Center"
+                      ToolTip="默认不显示永久出库借出；勾选后可对事后收回的永久出库盘发起归还。"/>
+        </viewShared:ReturnWorkbenchWorkspaceView.CandidateHeaderContent>
+        <viewShared:ReturnWorkbenchWorkspaceView.CandidateListContent>
+            <DataGrid AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      RowHeight="38"
+                      ColumnHeaderHeight="40"
+                      GridLinesVisibility="Horizontal"
+                      BorderThickness="0"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      ItemsSource="{Binding ReturnCandidates}"
+                      SelectedItem="{Binding SelectedCandidate}"
+                      MouseDoubleClick="DgCandidates_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="90"/>
+                    <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="100"/>
+                    <DataGridTextColumn Header="借出类型" Binding="{Binding BorrowType}" Width="80"/>
+                    <DataGridTextColumn Header="借出人" Binding="{Binding ApplicantName}" Width="70"/>
+                    <DataGridTextColumn Header="来源单号" Binding="{Binding SourceApplicationNo}" Width="*" MinWidth="140"/>
+                    <DataGridTextColumn Header="预计归还" Binding="{Binding ExpectedReturnDate, StringFormat=yyyy-MM-dd}" Width="90"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </viewShared:ReturnWorkbenchWorkspaceView.CandidateListContent>
+        <viewShared:ReturnWorkbenchWorkspaceView.ReturnListContent>
+            <DataGrid AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      RowHeight="38"
+                      ColumnHeaderHeight="40"
+                      GridLinesVisibility="Horizontal"
+                      BorderThickness="0"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      ItemsSource="{Binding Applications}"
+                      SelectedItem="{Binding SelectedApplication}"
+                      MouseDoubleClick="DgApplications_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="登记单号" Binding="{Binding ApplicationNo}" Width="140"/>
+                    <DataGridTextColumn Header="硬盘编号" Binding="{Binding Medium.DiskCode}" Width="90"/>
+                    <DataGridTextColumn Header="资产编号" Binding="{Binding Medium.AssetNumber}" Width="100"/>
+                    <DataGridTextColumn Header="归还人" Binding="{Binding ApplicantName}" Width="70"/>
+                    <DataGridTextColumn Header="登记类型" Binding="{Binding ReturnRegistrationKindText}" Width="80"/>
+                    <DataGridTextColumn Header="业务状态" Binding="{Binding ReturnRegistrationStageText}" Width="*" MinWidth="120" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </viewShared:ReturnWorkbenchWorkspaceView.ReturnListContent>
+        <viewShared:ReturnWorkbenchWorkspaceView.EditorContent>
+            <Grid>
+                <TextBlock Text="{Binding EditorEmptyHint, Mode=OneWay}"
+                           Foreground="#90A4AE"
+                           FontSize="14"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
 
-        <Border Grid.Row="1" Margin="0,12,0,12" Padding="12" Background="#E8F5E9" BorderBrush="#81C784" BorderThickness="1">
-            <TextBlock Text="硬盘归还登记（借出介质收回入库）" FontSize="20" FontWeight="Bold" Foreground="#2E7D32" HorizontalAlignment="Center"/>
-        </Border>
+                <Grid Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="{Binding IsLeftPanelExpanded, Converter={StaticResource BoolToStarOrZeroGridLengthConverter}, ConverterParameter=3}"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="7*"/>
-            </Grid.ColumnDefinitions>
+                    <ScrollViewer Grid.Row="0"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalAlignment="Stretch">
+                        <StackPanel VerticalAlignment="Top">
+                            <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}">
+                                <StackPanel>
+                                    <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                            <TextBlock Text="申请人信息：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <TextBlock Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}">
+                                                <Run Text="{Binding ApplicantName, Mode=OneWay}"/>
+                                                <Run Text="  ·  "/>
+                                                <Run Text="{Binding ApplicantDept, Mode=OneWay}"/>
+                                                <Run Text="  ·  "/>
+                                                <Run Text="{Binding ApplyTime, Mode=OneWay, StringFormat=yyyy-MM-dd}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                            <TextBlock Text="归还登记单号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <TextBlock Text="{Binding ApplicationNo, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegFormRowMargin}">
+                                            <TextBlock Text="来源借出单号：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <TextBlock Text="{Binding SourceApplicationNo, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True"
+                                               Visibility="{Binding ShowNormalReturnReasonField, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding ReasonFieldLabel, Mode=OneWay}"
+                                                   Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                        <Grid>
+                                            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxHeight="72"
+                                                     VerticalScrollBarVisibility="Auto"
+                                                     Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsEnabled="{Binding IsRegistrationEditable}"
+                                                     Visibility="{Binding IsRegistrationEditable, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                            <TextBlock Text="{Binding Reason, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       TextWrapping="Wrap"
+                                                       Visibility="{Binding IsRegistrationEditable, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                                        </Grid>
+                                    </DockPanel>
+                                </StackPanel>
+                            </GroupBox>
 
-            <Grid Grid.Column="0"
-                  Visibility="{Binding IsLeftPanelExpanded, Converter={StaticResource BoolToVisConverter}}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="1*"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition Height="1*"/>
-                </Grid.RowDefinitions>
+                            <GroupBox Header="2. 归还介质" Style="{StaticResource Level1GroupBoxStyle}">
+                                <StackPanel>
+                                    <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                            <TextBlock Text="归还介质：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <TextBlock Text="{Binding SelectedMedium.DisplayText, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                            <TextBlock Text="借出位置：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <TextBlock Text="{Binding CurrentLocation, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegInlineFieldGroupMargin}">
+                                            <TextBlock Text="登记类型：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <ComboBox MinWidth="120" Height="{StaticResource FormControlHeight}"
+                                                      ItemsSource="{Binding InspectionResultOptions}"
+                                                      SelectedItem="{Binding InspectionResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      Visibility="{Binding IsRegistrationEditable, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                            <TextBlock Text="{Binding InspectionResult, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       Visibility="{Binding IsRegistrationEditable, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                    Margin="{StaticResource YaRegFormRowMargin}">
+                                            <TextBlock Text="格式化确认：" Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"/>
+                                            <ComboBox MinWidth="120" Height="{StaticResource FormControlHeight}"
+                                                      ItemsSource="{Binding FormatConfirmationOptions}"
+                                                      SelectedItem="{Binding FormatConfirmation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding IsFormatConfirmationEditable}"
+                                                      Visibility="{Binding IsRegistrationEditable, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                            <TextBlock Text="{Binding FormatConfirmation, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       Visibility="{Binding IsRegistrationEditable, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
 
-                <Border Grid.Row="0" Background="White" Padding="10">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                            <StackPanel DockPanel.Dock="Right"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Right">
-                                <CheckBox Content="含永久出库借出申请"
-                                          IsChecked="{Binding IncludePermanentOutboundApplications}"
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,10,0"
-                                          ToolTip="默认不显示永久出库借出；勾选后可对事后收回的永久出库盘发起归还。"/>
-                                <Button Content="发起归还" Command="{Binding StartReturnCommand}"
-                                        Width="96" Style="{StaticResource FormInlineButtonStyle}"/>
-                            </StackPanel>
-                            <TextBlock Text="待归还介质" FontSize="14" FontWeight="Bold" Foreground="#37474F" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <DataGrid Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single"
-                                  ItemsSource="{Binding ReturnCandidates}" SelectedItem="{Binding SelectedCandidate}"
-                                  MouseDoubleClick="DgCandidates_MouseDoubleClick">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="硬盘编号" Binding="{Binding DiskCode}" Width="90"/>
-                                <DataGridTextColumn Header="资产编号" Binding="{Binding AssetNumber}" Width="100"/>
-                                <DataGridTextColumn Header="借出类型" Binding="{Binding BorrowType}" Width="80"/>
-                                <DataGridTextColumn Header="借出人" Binding="{Binding ApplicantName}" Width="70"/>
-                                <DataGridTextColumn Header="来源单号" Binding="{Binding SourceApplicationNo}" Width="*"/>
-                                <DataGridTextColumn Header="预计归还" Binding="{Binding ExpectedReturnDate, StringFormat=yyyy-MM-dd}" Width="90"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-
-                <Border Grid.Row="2" Background="White" Padding="10">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                            <TextBlock Text="归还登记单" FontSize="14" FontWeight="Bold" Foreground="#37474F" VerticalAlignment="Center"/>
-                            <StackPanel DockPanel.Dock="Right"
-                                        Orientation="Horizontal"
-                                        HorizontalAlignment="Right">
-                                <Button Content="强制作废"
-                                        Command="{Binding ForceWithdrawCommand}"
-                                        Width="96"
-                                        Margin="0,0,8,0"
-                                        Style="{StaticResource FormInlineButtonStyle}"
-                                        ToolTip="资料管理员强制作废（须满足逾期时限），状态变为「已作废（强制）」"/>
-                                <Button Content="打开"
-                                        Command="{Binding OpenReturnCommand}"
-                                        Width="96"
-                                        Style="{StaticResource FormInlineButtonStyle}"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <DataGrid x:Name="DgApplications"
-                                  Grid.Row="1"
-                                  AutoGenerateColumns="False"
-                                  CanUserAddRows="False"
-                                  IsReadOnly="True"
-                                  SelectionMode="Single"
-                                  ItemsSource="{Binding Applications}"
-                                  SelectedItem="{Binding SelectedApplication}"
-                                  MouseDoubleClick="DgApplications_MouseDoubleClick">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="登记单号" Binding="{Binding ApplicationNo}" Width="140"/>
-                                <DataGridTextColumn Header="硬盘编号" Binding="{Binding Medium.DiskCode}" Width="90"/>
-                                <DataGridTextColumn Header="资产编号" Binding="{Binding Medium.AssetNumber}" Width="100"/>
-                                <DataGridTextColumn Header="归还人" Binding="{Binding ApplicantName}" Width="70"/>
-                                <DataGridTextColumn Header="登记类型" Binding="{Binding ReturnRegistrationKindText}" Width="80"/>
-                                <DataGridTextColumn Header="业务状态" Binding="{Binding ReturnRegistrationStageText}" Width="*" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <Button Grid.Column="1"
-                    Command="{Binding ToggleLeftPanelCommand}"
-                    Content="{Binding LeftPanelToggleGlyph}"
-                    ToolTip="{Binding LeftPanelToggleToolTip}"
-                    Style="{StaticResource LeftPanelToggleButtonStyle}"
-                    Margin="4,0"/>
-
-            <Border Grid.Column="2" Background="White" Padding="10">
-                <Grid>
-                    <TextBlock Text="请从左侧选择待归还介质发起归还，或打开已有归还登记单。"
-                               Foreground="#90A4AE"
-                               FontSize="14"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
-
-                    <Grid Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid.RowDefinitions>
-                            <!-- 表单与审批紧凑叠放，整区可滚；底栏按钮固定 -->
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <ScrollViewer Grid.Row="0"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      VerticalAlignment="Stretch">
-                            <StackPanel VerticalAlignment="Top">
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="归还登记详情" FontSize="14" FontWeight="Bold" Foreground="#37474F" VerticalAlignment="Center"/>
-                                </DockPanel>
-
-                                <TextBlock Text="{Binding EditHeader}" TextWrapping="Wrap" Foreground="#546E7A" Margin="0,0,0,8"/>
-
-                                <Border Background="#F9FAFB" BorderBrush="#E0E0E0" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="归还登记单号：" Foreground="#78909C" FontSize="12" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding ApplicationNo}" FontWeight="SemiBold" Foreground="#263238" VerticalAlignment="Center"/>
-                                        <TextBlock Text="来源借出单号：" Foreground="#78909C" FontSize="12" VerticalAlignment="Center" Margin="24,0,0,0"/>
-                                        <TextBlock Text="{Binding SourceApplicationNo}" Foreground="#37474F" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Background="#FAFBFC"
-                                        BorderBrush="#E2E8F0"
-                                        BorderThickness="1"
-                                        CornerRadius="4"
-                                        Padding="12"
-                                        Margin="0,0,0,8">
-                                    <StackPanel>
-                                        <Grid Margin="0,0,0,10">
+                                    <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True">
+                                        <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                                                   Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}">
+                                            <Run Text="{Binding ReturnLocationLabel, Mode=OneWay}"/>
+                                            <Run Text="："/>
+                                        </TextBlock>
+                                        <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="12"/>
-                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-
-                                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
-                                                <TextBlock Text="归还人" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <TextBox Height="{StaticResource DialogFormControlHeight}"
-                                                         Text="{Binding SelectedApplicant.DisplayText, Mode=OneWay}"
-                                                         IsReadOnly="True"
-                                                         Background="#F9FAFB"
-                                                         ToolTip="由出库申请带入，不可更改"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
-                                                <TextBlock Text="归还介质" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <TextBox Height="{StaticResource DialogFormControlHeight}"
-                                                         Text="{Binding SelectedMedium.DisplayText, Mode=OneWay}"
-                                                         IsReadOnly="True"
-                                                         Background="#F9FAFB"
-                                                         ToolTip="由出库申请带入，不可更改"/>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
-                                                <TextBlock Text="申请部门" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding ApplicantDept, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
-                                                <TextBlock Text="归还日期" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <DatePicker Height="{StaticResource DialogFormControlHeight}" SelectedDate="{Binding ApplyTime, Mode=OneWay}" IsEnabled="False"/>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
-                                                <TextBlock Text="借出位置" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <TextBox Height="{StaticResource DialogFormControlHeight}" Text="{Binding CurrentLocation, Mode=OneWay}" IsReadOnly="True" Background="#F9FAFB"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
-                                                <TextBlock Text="{Binding ReturnLocationLabel}" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBox Grid.Column="0"
-                                                             Height="{StaticResource DialogFormControlHeight}"
-                                                             Text="{Binding TargetLocationDisplay, Mode=OneWay}"
-                                                             IsReadOnly="True"
-                                                             Background="#F9FAFB"
-                                                             Visibility="{Binding TargetLocationReadOnlyVisibility}"/>
-                                                    <ComboBox Grid.Column="0"
-                                                              Height="{StaticResource DialogFormControlHeight}"
-                                                              ItemsSource="{Binding ReturnTargetLocationOptions}"
-                                                              SelectedItem="{Binding SelectedReturnTargetLocationOption, Mode=TwoWay}"
-                                                              DisplayMemberPath="DisplayText"
-                                                              IsEnabled="{Binding CanEditTargetLocation}"
-                                                              Visibility="{Binding TargetLocationSelectionVisibility}"/>
-                                                    <Button Grid.Column="1"
-                                                            Margin="8,0,0,0"
-                                                            Content="推荐档口"
-                                                            Style="{StaticResource FormInlineButtonStyle}"
-                                                            Command="{Binding RecommendTargetLocationCommand}"
-                                                            Visibility="{Binding RecommendTargetLocationButtonVisibility}"
-                                                            ToolTip="推荐归还目标空白档口（不预占用）"/>
-                                                    <Button Grid.Column="2"
-                                                            Margin="8,0,0,0"
-                                                            Content="档口快照"
-                                                            Style="{StaticResource FormInlineButtonStyle}"
-                                                            Command="{Binding ShowTargetLocationSnapshotCommand}"
-                                                            IsEnabled="{Binding CanShowTargetLocationSnapshot}"
-                                                            Visibility="{Binding TargetLocationSnapshotButtonVisibility}"
-                                                            ToolTip="查看目标空白档口占用快照"/>
-                                                </Grid>
-                                                <TextBlock Text="{Binding TargetLocationHintText}"
-                                                           TextWrapping="Wrap"
-                                                           Foreground="#78909C"
-                                                           FontSize="11"
-                                                           Margin="0,4,0,0"/>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,0">
-                                                <TextBlock Text="登记类型 *：" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <ComboBox Height="{StaticResource DialogFormControlHeight}"
-                                                          ItemsSource="{Binding InspectionResultOptions}"
-                                                          SelectedItem="{Binding InspectionResult, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                          IsEnabled="{Binding IsRegistrationEditable}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,0">
-                                                <TextBlock Text="格式化确认 *：" Foreground="#666666" Margin="0,0,0,4"/>
-                                                <ComboBox Height="{StaticResource DialogFormControlHeight}"
-                                                          ItemsSource="{Binding FormatConfirmationOptions}"
-                                                          SelectedItem="{Binding FormatConfirmation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                          IsEnabled="{Binding IsFormatConfirmationEditable}"/>
-                                            </StackPanel>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding TargetLocationDisplay, Mode=OneWay}"
+                                                       Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                       VerticalAlignment="Center"
+                                                       Visibility="{Binding TargetLocationReadOnlyVisibility}"/>
+                                            <ComboBox Grid.Column="0"
+                                                      Height="{StaticResource FormControlHeight}"
+                                                      ItemsSource="{Binding ReturnTargetLocationOptions}"
+                                                      SelectedItem="{Binding SelectedReturnTargetLocationOption, Mode=TwoWay}"
+                                                      DisplayMemberPath="DisplayText"
+                                                      IsEnabled="{Binding CanEditTargetLocation}"
+                                                      Visibility="{Binding TargetLocationSelectionVisibility}"/>
+                                            <Button Grid.Column="1"
+                                                    Margin="8,0,0,0"
+                                                    Content="推荐档口"
+                                                    Style="{StaticResource FormInlineButtonStyle}"
+                                                    Command="{Binding RecommendTargetLocationCommand}"
+                                                    Visibility="{Binding RecommendTargetLocationButtonVisibility}"
+                                                    ToolTip="推荐归还目标空白档口（不预占用）"/>
+                                            <Button Grid.Column="2"
+                                                    Margin="8,0,0,0"
+                                                    Content="档口快照"
+                                                    Style="{StaticResource FormInlineButtonStyle}"
+                                                    Command="{Binding ShowTargetLocationSnapshotCommand}"
+                                                    IsEnabled="{Binding CanShowTargetLocationSnapshot}"
+                                                    Visibility="{Binding TargetLocationSnapshotButtonVisibility}"
+                                                    ToolTip="查看目标空白档口占用快照"/>
                                         </Grid>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding TargetLocationHintText, Mode=OneWay}"
+                                               TextWrapping="Wrap"
+                                               Foreground="#64748B"
+                                               FontSize="11"
+                                               Margin="{StaticResource YaRegFormRowMargin}"/>
 
-                                        <StackPanel Visibility="{Binding ShowNormalReturnReasonField, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                            <TextBlock Text="{Binding ReasonFieldLabel}" Foreground="#666666" Margin="0,0,0,4"/>
-                                            <TextBox Height="72"
-                                                     AcceptsReturn="True"
-                                                     TextWrapping="Wrap"
-                                                     VerticalContentAlignment="Top"
-                                                     Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
-                                                     IsEnabled="{Binding IsRegistrationEditable}"/>
+                                    <Border Padding="8,6" Background="#FFF8E1" BorderBrush="#FFE082" BorderThickness="1" Margin="0,4,0,0"
+                                            Visibility="{Binding ShowAbnormalReturnPanel, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel>
+                                            <TextBlock Text="非正常归还情况" FontWeight="SemiBold" Foreground="#E65100" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding AbnormalFlowHint, Mode=OneWay}" TextWrapping="Wrap" Foreground="#C62828" Margin="0,0,0,6"/>
+                                            <DockPanel LastChildFill="True">
+                                                <TextBlock DockPanel.Dock="Left" Text="具体情况说明 *："
+                                                           Style="{StaticResource ArchiveRegisterApprovalReadOnlyLabelStyle}"
+                                                           VerticalAlignment="Top"/>
+                                                <Grid>
+                                                    <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
+                                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="96"
+                                                             VerticalScrollBarVisibility="Auto"
+                                                             IsEnabled="{Binding IsRegistrationEditable}"
+                                                             Visibility="{Binding IsRegistrationEditable, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                    <TextBlock Text="{Binding Reason, Mode=OneWay}"
+                                                               Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"
+                                                               TextWrapping="Wrap"
+                                                               Visibility="{Binding IsRegistrationEditable, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                                                </Grid>
+                                            </DockPanel>
                                         </StackPanel>
-                                    </StackPanel>
-                                </Border>
+                                    </Border>
+                                </StackPanel>
+                            </GroupBox>
 
-                                <Border Padding="10" Background="#FFF8E1" BorderBrush="#FFE082" BorderThickness="1" Margin="0,0,0,8"
-                                        Visibility="{Binding ShowAbnormalReturnPanel, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <StackPanel>
-                                        <TextBlock Text="非正常归还情况" FontWeight="SemiBold" Foreground="#E65100" Margin="0,0,0,8"/>
-                                        <TextBlock Text="{Binding AbnormalFlowHint}" TextWrapping="Wrap" Foreground="#C62828" Margin="0,0,0,8"/>
-                                        <TextBlock Text="具体情况说明 *：" Margin="0,0,0,4"/>
-                                        <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
-                                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="120"
-                                                 VerticalScrollBarVisibility="Auto"
-                                                 IsEnabled="{Binding IsRegistrationEditable}"/>
-                                    </StackPanel>
-                                </Border>
+                            <viewShared:ApprovalHandoverWorkspaceShell
+                                    VerticalAlignment="Top"
+                                    Margin="0,0,0,0"
+                                    ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
+                                    ShowTitleChrome="False"
+                                    ShowBodyChrome="False"
+                                    ShowFooterChrome="True"
+                                    FirstWorkflowCardNumber="3"
+                                    Visibility="{Binding ShowApprovalActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
+                                    <viewShared:ApprovalSignatureCardsControl
+                                        SignatureHintText="按启用节点填写签字人与日期。"/>
+                                </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
 
-                                <!-- 与表单同列紧凑排布；勿设 MaxHeight，避免壳内 * 行被撑出大块空白 -->
-                                <viewShared:ApprovalHandoverWorkspaceShell
-                                        VerticalAlignment="Top"
-                                        Margin="0,0,0,0"
-                                        ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
-                                        ShowTitleChrome="False"
-                                        ShowBodyChrome="False"
-                                        ShowFooterChrome="True"
-                                        Visibility="{Binding ShowApprovalActions, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-                                        <viewShared:ApprovalSignatureCardsControl
-                                            ShowApprovalOpinion="True"
-                                            SignatureHintText="按启用节点填写签字人与日期。"/>
-                                    </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
+                                <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
+                                    <Border Background="#FAFBFC"
+                                            BorderBrush="#E2E8F0"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="12,8"
+                                            IsEnabled="{Binding CanConfirmHandover}">
+                                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                                <TextBlock Text="归还人：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                                                <TextBox Width="100" Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
+                                                         Text="{Binding HandoverApplicant, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                                <TextBlock Text="资料管理员：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                                                <TextBox Width="100" Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
+                                                         Text="{Binding HandoverAdmin, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                <TextBlock Text="交接日期：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                                                <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
+                                                            SelectedDate="{Binding HandoverDate}"/>
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </Border>
+                                </viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
+                            </viewShared:ApprovalHandoverWorkspaceShell>
 
-                                    <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
-                                        <Border Background="#FAFBFC"
-                                                BorderBrush="#E2E8F0"
-                                                BorderThickness="1"
-                                                CornerRadius="3"
-                                                Padding="12,8"
-                                                IsEnabled="{Binding CanConfirmHandover}">
-                                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                                    <TextBlock Text="归还人：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}" Margin="0,0,0,0"/>
-                                                    <TextBox Width="100" Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                                             Text="{Binding HandoverApplicant, UpdateSourceTrigger=PropertyChanged}"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                                    <TextBlock Text="资料管理员：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}" Margin="0,0,0,0"/>
-                                                    <TextBox Width="100" Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                                             Text="{Binding HandoverAdmin, UpdateSourceTrigger=PropertyChanged}"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                                    <TextBlock Text="交接日期：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}" Margin="0,0,0,0"/>
-                                                    <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
-                                                                SelectedDate="{Binding HandoverDate}"/>
-                                                </StackPanel>
-                                            </WrapPanel>
-                                        </Border>
-                                    </viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
-                                </viewShared:ApprovalHandoverWorkspaceShell>
-
-                                <Border Padding="10" Background="#FFF8E1" BorderBrush="#FFE082" BorderThickness="1" Margin="0,8,0,0">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding ShowApplicationActions}" Value="True">
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <TextBlock Text="{Binding WorkflowHintText}" TextWrapping="Wrap" Foreground="#E65100"/>
-                                </Border>
-                            </StackPanel>
-                        </ScrollViewer>
-
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0"
-                                    Visibility="{Binding ShowApplicationActions, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Button Content="{Binding SaveButtonText}" Command="{Binding SaveDraftCommand}" Width="96" Height="32" Margin="0,0,10,0"/>
-                            <Button Content="{Binding SubmitButtonText}" Command="{Binding SubmitCommand}" Width="112" Height="32" Margin="0,0,10,0"/>
-                            <Button Content="打印签批交接单" Command="{Binding PrintSignedHandoverCommand}" Width="128" Height="32" Margin="0,0,10,0"/>
-                            <Button Content="撤回作废" Command="{Binding WithdrawCommand}" Width="96" Height="32" Margin="0,0,10,0"
-                                    ToolTip="申请人撤回，状态变为「已作废（撤回）」"/>
-                            <Button Content="关闭" Command="{Binding CancelEditCommand}" Width="80" Height="32"/>
+                            <Border Padding="10" Background="#FFF8E1" BorderBrush="#FFE082" BorderThickness="1" Margin="0,8,0,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ShowApplicationActions}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding WorkflowHintText, Mode=OneWay}" TextWrapping="Wrap" Foreground="#E65100"/>
+                            </Border>
                         </StackPanel>
-                    </Grid>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                Visibility="{Binding ShowApplicationActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button Content="{Binding SaveButtonText, Mode=OneWay}" Command="{Binding SaveDraftCommand}" Width="96" Height="32" Margin="0,0,10,0"/>
+                        <Button Content="{Binding SubmitButtonText, Mode=OneWay}" Command="{Binding SubmitCommand}" Width="112" Height="32" Margin="0,0,10,0"/>
+                        <Button Content="打印签批交接单" Command="{Binding PrintSignedHandoverCommand}" Width="128" Height="32" Margin="0,0,10,0"/>
+                        <Button Content="关闭" Command="{Binding CancelEditCommand}" Width="80" Height="32"/>
+                    </StackPanel>
                 </Grid>
-            </Border>
-        </Grid>
-    </Grid>
+            </Grid>
+        </viewShared:ReturnWorkbenchWorkspaceView.EditorContent>
+    </viewShared:ReturnWorkbenchWorkspaceView>
 </Page>

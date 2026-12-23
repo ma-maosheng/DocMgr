@@ -18,6 +18,9 @@ namespace DocMgr.Models.Shared
 
         public bool MarkAllAsReadOnAcknowledge { get; set; } = true;
 
+        /// <summary>界面色系键，默认雾灰。</summary>
+        public string UiThemeKey { get; set; } = UiThemeKeys.Default;
+
         public DateTime UpdatedAt { get; set; }
     }
 }

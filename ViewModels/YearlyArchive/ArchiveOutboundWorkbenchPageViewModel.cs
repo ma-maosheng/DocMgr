@@ -118,6 +118,8 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             RefreshCommand = new RelayCommand(async _ => await _pageDb.RunAsync(LoadRecordsAsync));
 
+            SearchCommand = new RelayCommand(_ => ApplyRecordFilters());
+
             InitializeInlineEditingCommands();
 
         }
@@ -154,7 +156,9 @@ namespace DocMgr.ViewModels.YearlyArchive
 
 
         public bool ShowApplicantFilter => _workspaceMode == ArchiveOutboundWorkspaceMode.Approval
-            || _workspaceMode == ArchiveOutboundWorkspaceMode.Handover;
+            || _workspaceMode == ArchiveOutboundWorkspaceMode.Handover
+            || (_workspaceMode == ArchiveOutboundWorkspaceMode.Application
+                && _outboundService.IsArchiveAdminUser(_userContextService.CurrentUser));
 
         public bool ShowProjectFilter => _workspaceMode == ArchiveOutboundWorkspaceMode.Handover;
 
@@ -363,8 +367,8 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public string PageTitle => _workspaceMode switch
         {
-            ArchiveOutboundWorkspaceMode.Approval => "审批出库",
-            ArchiveOutboundWorkspaceMode.Handover => "审批出库",
+            ArchiveOutboundWorkspaceMode.Approval => "借出办理",
+            ArchiveOutboundWorkspaceMode.Handover => "借出办理",
             _ => "借出申请"
         };
 
@@ -378,7 +382,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             ArchiveOutboundWorkspaceMode.Handover => "审批通过 → 实物交接 → 上传签批与照片 → 业务办结",
 
-            _ => "Archive Outbound Application Ledger"
+            _ => "提交资料借出申请。审批、交接与办结由资料管理员办理。"
 
         };
 
@@ -452,7 +456,9 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public RelayCommand OpenCommand { get; }
 
-
+        /// <summary>申请页打开申请；办理页查看申请。</summary>
+        public RelayCommand ListOpenCommand =>
+            _workspaceMode == ArchiveOutboundWorkspaceMode.Application ? OpenCommand : ViewCommand;
 
         public RelayCommand ViewCommand { get; }
 
@@ -467,6 +473,17 @@ namespace DocMgr.ViewModels.YearlyArchive
 
 
         public RelayCommand RefreshCommand { get; }
+
+        public RelayCommand SearchCommand { get; }
+
+        private string _searchKeyword = string.Empty;
+
+        /// <summary>在已加载的本页列表中筛选单号、资料摘要、申请人。</summary>
+        public string SearchKeyword
+        {
+            get => _searchKeyword;
+            set => SetProperty(ref _searchKeyword, value);
+        }
 
 
 
@@ -789,6 +806,12 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             }
 
+            string keyword = SearchKeyword.Trim();
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                filtered = filtered.Where(record => OutboundRecordMatchesKeyword(record, keyword));
+            }
+
             if (SelectedProjectId is int projectId)
 
             {
@@ -836,6 +859,20 @@ namespace DocMgr.ViewModels.YearlyArchive
                 PendingSelectionRecordId = null;
 
             }
+
+        }
+
+        private static bool OutboundRecordMatchesKeyword(YearlyArchiveOutboundRecord record, string keyword)
+        {
+            return Contains(record.OutboundNo)
+                || Contains(record.MaterialSummary)
+                || Contains(record.ApplicantName)
+                || Contains(record.ApplicantDept)
+                || Contains(record.ProjectName);
+
+            bool Contains(string? value) =>
+                !string.IsNullOrEmpty(value)
+                && value.Contains(keyword, StringComparison.OrdinalIgnoreCase);
 
         }
 

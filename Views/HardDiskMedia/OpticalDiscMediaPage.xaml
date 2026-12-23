@@ -8,7 +8,7 @@
       d:DesignHeight="900"
       d:DesignWidth="1200"
       Title="OpticalDiscMediaPage"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <Style x:Key="KpiCaptionStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>

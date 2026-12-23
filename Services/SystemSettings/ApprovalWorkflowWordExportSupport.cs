@@ -85,7 +85,7 @@ namespace DocMgr.Services.SystemSettings
             AddParagraph(document, "这份说明按系统里当前保存的规则整理，说明每一类业务在什么情况下、需要哪些人签字。", BodyPoints, false, ParagraphAlignment.LEFT);
             AddParagraph(document, "同一类业务如果有多条规则，按“优先顺序”数字从小到大查找。先遇到的、正在启用并且情形相符的那一条生效。", BodyPoints, false, ParagraphAlignment.LEFT);
             AddParagraph(document, "适用情形写“其余情况都用这条”的，是这类业务没有被前面规则覆盖时的兜底，一般排在最后。", BodyPoints, false, ParagraphAlignment.LEFT);
-            AddParagraph(document, "签字分两档。审核：部门审核、资料室负责人、生产科负责人。审批：分管资料院长签字、分管生产院长签字。表里写“不需要”的那一档，这笔业务不用签。", BodyPoints, false, ParagraphAlignment.LEFT);
+            AddParagraph(document, "签字分两档。审核：部门审核、资料室负责人、生产科负责人。审批：分管资料院长、分管生产院长。表里写“不需要”的那一档，这笔业务不用签。", BodyPoints, false, ParagraphAlignment.LEFT);
             AddParagraph(document, "括号里是系统预先填上的默认签字人，办理时仍可以改。写“按申请人部门查找”或“按职务查找”的，表示没有指定到具体人。标成“已停用”的规则保留在表里，办理时不采用。", BodyPoints, false, ParagraphAlignment.LEFT, spacingAfterLines: "160");
         }
 

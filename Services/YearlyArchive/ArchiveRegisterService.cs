@@ -49,17 +49,20 @@ namespace DocMgr.Services.YearlyArchive
         private readonly IBusinessRuleService _businessRuleService;
         private readonly IBusinessLogicSettingsService _businessLogicSettingsService;
         private readonly IApprovalWorkflowService _approvalWorkflowService;
+        private readonly IArchiveFilingSearchService _archiveFilingSearchService;
 
         public ArchiveRegisterService(
             IArchiveRegisterRepository archiveRegisterRepository,
             IBusinessRuleService businessRuleService,
             IBusinessLogicSettingsService businessLogicSettingsService,
-            IApprovalWorkflowService approvalWorkflowService)
+            IApprovalWorkflowService approvalWorkflowService,
+            IArchiveFilingSearchService archiveFilingSearchService)
         {
             _archiveRegisterRepository = archiveRegisterRepository;
             _businessRuleService = businessRuleService;
             _businessLogicSettingsService = businessLogicSettingsService;
             _approvalWorkflowService = approvalWorkflowService;
+            _archiveFilingSearchService = archiveFilingSearchService;
         }
 
         public Task<ArchiveRegisterPageDomainOptions> GetPageDomainOptionsAsync()
@@ -1065,12 +1068,19 @@ namespace DocMgr.Services.YearlyArchive
         {
             ArgumentNullException.ThrowIfNull(record);
             var users = await _archiveRegisterRepository.GetUsersAsync();
+            IReadOnlyDictionary<int, FiledArchiveSearchHit>? archivedHits = null;
+            IReadOnlyList<int> factIds = NetworkTransferApprovalAssetKindSupport.CollectArchivedInboundFilingFactIds(record);
+            if (factIds.Count > 0)
+            {
+                archivedHits = await _archiveFilingSearchService.GetSearchHitsByFilingFactIdsAsync(factIds);
+            }
+
             return await _approvalWorkflowService.ResolveAsync(
                 new ApprovalChainResolveRequest
                 {
                     BusinessType = ApprovalWorkflowBusinessTypes.NetworkInbound,
                     ApplicantDept = record.ApplicantDept,
-                    FieldValues = ApprovalChainApplySupport.BuildNetworkInboundFieldValues(record)
+                    FieldValues = ApprovalChainApplySupport.BuildNetworkInboundFieldValues(record, archivedHits)
                 },
                 users);
         }

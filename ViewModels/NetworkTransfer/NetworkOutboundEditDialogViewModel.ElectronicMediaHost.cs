@@ -148,6 +148,7 @@ public sealed partial class NetworkOutboundEditDialogViewModel
         _electronicMediaEditor.ResolveCommittedProject = () => (Year, ProjectName);
         _electronicMediaEditor.UseRegisterMaterialGroups = true;
         _electronicMediaEditor.AllowElectronicContentScan = CanSupplementElectronicContentScan;
+        _electronicMediaEditor.AllowElectronicContentScanWhenFormReadOnly = CanSupplementElectronicContentScan;
     }
 
     private NetworkOutboundItemStoragePathSupport.HeaderSnapshot BuildOutboundStoragePathHeader() =>

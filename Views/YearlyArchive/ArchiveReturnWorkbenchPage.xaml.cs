@@ -1,5 +1,6 @@
 using DocMgr.Models.YearlyArchive;
 using DocMgr.ViewModels.YearlyArchive;
+using DocMgr.Views.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Windows;
@@ -20,6 +21,9 @@ namespace DocMgr.Views.YearlyArchive
         {
             InitializeComponent();
             WorkspaceMode = workspaceMode;
+            ReturnWorkspace.WorkspaceMode = workspaceMode == ArchiveReturnWorkspaceMode.Application
+                ? ReturnWorkbenchWorkspaceMode.Application
+                : ReturnWorkbenchWorkspaceMode.Approval;
             _pageScope = App.CurrentProvider.CreateScope();
             var vmFactory = _pageScope.ServiceProvider
                 .GetRequiredService<Func<ArchiveReturnWorkspaceMode, ArchiveReturnWorkbenchViewModel>>();

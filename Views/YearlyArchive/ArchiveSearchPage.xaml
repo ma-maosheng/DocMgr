@@ -1,4 +1,4 @@
-﻿<Page x:Class="DocMgr.Views.YearlyArchive.ArchiveSearchPage"
+<Page x:Class="DocMgr.Views.YearlyArchive.ArchiveSearchPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -6,7 +6,7 @@
       xmlns:local="clr-namespace:DocMgr.Views.YearlyArchive"
       mc:Ignorable="d" 
       d:DesignHeight="800" d:DesignWidth="1200"
-      Title="ArchiveSearchPage" Background="#F0F2F5">
+      Title="ArchiveSearchPage" Background="{DynamicResource ThemeCanvasBrush}">
 
     <Grid Margin="15">
         <Grid.RowDefinitions>

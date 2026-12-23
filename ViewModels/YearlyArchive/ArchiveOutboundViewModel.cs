@@ -278,14 +278,14 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
         }
 
-        /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「借出申请 / 审批出库」对齐。</summary>
+        /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「借出申请 / 借出办理」对齐。</summary>
         public string WindowTitle
         {
             get
             {
                 string flowName = _workspaceMode == ArchiveOutboundWorkspaceMode.Application
                     ? "借出申请"
-                    : "审批出库";
+                    : "借出办理";
                 return $"{flowName} · {Record.OutboundNo} · {StatusDisplay}";
             }
         }

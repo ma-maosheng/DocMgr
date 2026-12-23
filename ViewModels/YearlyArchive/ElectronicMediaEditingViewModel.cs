@@ -67,6 +67,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         private bool _showArchiveFilingHardDiskFields;
         private bool _showElectronicDispositionInHeader = true;
         private bool _allowElectronicContentScan = true;
+        private bool _allowElectronicContentScanWhenFormReadOnly;
         private string _sectionHeader = "资料介质（电子）";
 
         /// <summary>档外入网与出网按资料名称分组。建档申请使用自己的编辑器。</summary>
@@ -118,7 +119,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 _ => CanEditForm && UseRegisterMaterialGroups);
             AddRegisterMaterialItemCommand = new RelayCommand<MediaMaterialGroupViewModel>(
                 async group => await AddRegisterMaterialItemAsync(group),
-                group => group != null && UseRegisterMaterialGroups && (CanEditForm || AllowElectronicContentScan));
+                group => group != null && UseRegisterMaterialGroups && (CanEditForm || CanMutateElectronicContentScan));
             RemoveRegisterMaterialCommand = new RelayCommand<MediaMaterialGroupViewModel>(
                 RemoveRegisterMaterial,
                 _ => CanEditForm && UseRegisterMaterialGroups);
@@ -132,13 +133,13 @@ namespace DocMgr.ViewModels.YearlyArchive
                 item => item != null && item.IsStoragePathEditable);
             PickFolderAndScanElectronicContentCommand = new RelayCommand<MediaItemViewModel>(
                 async item => await PickFolderAndScanElectronicContentAsync(item),
-                item => AllowElectronicContentScan && item != null && item.IsDirectoryOrganizationForm);
+                item => CanMutateElectronicContentScan && item != null && item.IsDirectoryOrganizationForm);
             RescanElectronicContentCommand = new RelayCommand<MediaItemViewModel>(
                 async item => await RescanElectronicContentAsync(item),
-                item => AllowElectronicContentScan && item != null && CanRescanElectronicContent(item));
+                item => CanMutateElectronicContentScan && item != null && CanRescanElectronicContent(item));
             ClearElectronicContentCommand = new RelayCommand<MediaItemViewModel>(
                 item => ClearElectronicContent(item),
-                item => AllowElectronicContentScan && item != null && item.HasScannedEntries);
+                item => CanMutateElectronicContentScan && item != null && item.HasScannedEntries);
             ViewElectronicContentEntriesCommand = new RelayCommand<MediaItemViewModel>(
                 item => ViewElectronicContentEntries(item),
                 item => item != null && item.HasScannedEntries && CanViewElectronicContentEntries());
@@ -238,6 +239,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 {
                     OnPropertyChanged(nameof(IsElectronicMediaTypeEditable));
                     OnPropertyChanged(nameof(IsElectronicDispositionEditable));
+                    OnPropertyChanged(nameof(CanMutateElectronicContentScan));
                     CommandManager.InvalidateRequerySuggested();
                     RefreshOutboundItemStoragePaths();
                 }
@@ -460,6 +462,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         /// <summary>
         /// 是否允许从本地选择目录/文件并扫描明细。出网申请阶段应关闭。
+        /// 入网办理锁定表单后仍保持开启，以便继续展示已扫描的数据量与明细摘要。
         /// </summary>
         public bool AllowElectronicContentScan
         {
@@ -469,10 +472,33 @@ namespace DocMgr.ViewModels.YearlyArchive
                 if (SetProperty(ref _allowElectronicContentScan, value))
                 {
                     ApplyElectronicContentScanAvailabilityToItems();
+                    OnPropertyChanged(nameof(CanMutateElectronicContentScan));
                     CommandManager.InvalidateRequerySuggested();
                 }
             }
         }
+
+        /// <summary>
+        /// 表单只读时仍允许扫描补录。仅出网审批通过后、确认实物交接前打开。
+        /// </summary>
+        public bool AllowElectronicContentScanWhenFormReadOnly
+        {
+            get => _allowElectronicContentScanWhenFormReadOnly;
+            set
+            {
+                if (SetProperty(ref _allowElectronicContentScanWhenFormReadOnly, value))
+                {
+                    OnPropertyChanged(nameof(CanMutateElectronicContentScan));
+                    CommandManager.InvalidateRequerySuggested();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 当前是否允许改写已扫描的电子目录明细。入网办理锁定后为 false；出网补录扫描时为 true。
+        /// </summary>
+        public bool CanMutateElectronicContentScan =>
+            AllowElectronicContentScan && (CanEditForm || AllowElectronicContentScanWhenFormReadOnly);
 
         /// <summary>出入网不是出网转入建档单，共用录入区上的关联提示保持隐藏。</summary>
         public bool IsNetworkOutboundTransferRegister => false;
@@ -1095,7 +1121,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
-            if (AllowElectronicContentScan
+            if (CanMutateElectronicContentScan
                 && _dialogService.ShowConfirm(ElectronicMediaBatchSubItemAddSupport.FourLayerScanPrompt, "扫描资料介质"))
             {
                 await BatchAddElectronicMediaItemsAsync(media);
@@ -1125,7 +1151,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
-            if (!CanEditForm && !AllowElectronicContentScan)
+            if (!CanEditForm && !CanMutateElectronicContentScan)
             {
                 return;
             }
@@ -1138,7 +1164,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         /// </summary>
         private async Task AddItemToMaterialGroupAsync(MediaMaterialGroupViewModel group)
         {
-            if (AllowElectronicContentScan
+            if (CanMutateElectronicContentScan
                 && _dialogService.ShowConfirm(ElectronicMediaBatchSubItemAddSupport.FourLayerScanPrompt, "扫描资料介质"))
             {
                 await BatchAddElectronicMediaItemsAsync(group);
@@ -1162,7 +1188,20 @@ namespace DocMgr.ViewModels.YearlyArchive
                 return;
             }
 
-            group?.Owner.RemoveMaterialGroup(group);
+            MediaEntryViewModel? media = group?.Owner;
+            media?.RemoveMaterialGroup(group);
+            RemoveMediaEntryWhenMaterialsCleared(media);
+        }
+
+        /// <summary>最后一份资料名称删除后，资料明细卡片已空，从页面移除该介质。</summary>
+        private void RemoveMediaEntryWhenMaterialsCleared(MediaEntryViewModel? media)
+        {
+            if (media == null || !media.UsesRegisterMaterialGroups || media.Materials.Count > 0)
+            {
+                return;
+            }
+
+            RemoveMediaEntry(media);
         }
 
         private void RemoveMediaItem(MediaItemViewModel? item)
@@ -1866,7 +1905,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private async Task PickFolderAndScanElectronicContentAsync(MediaItemViewModel? item)
         {
-            if (item == null || !item.IsDirectoryOrganizationForm)
+            if (item == null || !item.IsDirectoryOrganizationForm || !CanMutateElectronicContentScan)
             {
                 return;
             }
@@ -1901,7 +1940,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private async Task RescanElectronicContentAsync(MediaItemViewModel? item)
         {
-            if (item == null || !CanRescanElectronicContent(item))
+            if (item == null || !CanMutateElectronicContentScan || !CanRescanElectronicContent(item))
             {
                 return;
             }
@@ -1971,7 +2010,7 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private void ClearElectronicContent(MediaItemViewModel? item)
         {
-            if (item == null || !item.HasScannedEntries)
+            if (item == null || !CanMutateElectronicContentScan || !item.HasScannedEntries)
             {
                 return;
             }

@@ -5,7 +5,8 @@ using DocMgr.Models.Shared;
 namespace DocMgr.Views.Shared
 {
     /// <summary>
-    /// 线下签批办理统一壳：业务头 / 签字区 / 中间步骤附加区插槽 + 四区附件 + 底栏。
+    /// 线下签批办理统一壳：业务头 / 审批信息 / 交接或确认可上传 / 附件材料卡片 + 底栏。
+    /// 「审批通过」由签字卡落在最后一行签字右端；中间步骤按钮落在交接行右端，与审批通过对齐。
     /// DataContext 为业务 ViewModel，须暴露壳契约属性（见各业务 VM 的 shell 别名）。
     /// </summary>
     public partial class ApprovalHandoverWorkspaceShell : UserControl
@@ -60,7 +61,7 @@ namespace DocMgr.Views.Shared
                 new PropertyMetadata(true));
 
         /// <summary>
-        /// 是否绘制主体白边框卡片。嵌入双模窗且外层已有表单卡片时关，避免「审批与交接信息」再套一层空卡。
+        /// 是否绘制主体白边框卡片。嵌入双模窗且外层已有表单卡片时关，避免审批卡片再套一层空卡。
         /// </summary>
         public static readonly DependencyProperty ShowBodyChromeProperty =
             DependencyProperty.Register(
@@ -98,6 +99,52 @@ namespace DocMgr.Views.Shared
                 typeof(string),
                 typeof(ApprovalHandoverWorkspaceShell),
                 new PropertyMetadata(null, OnConfirmMidStepButtonTextOverrideChanged));
+
+        /// <summary>
+        /// 审批卡片起始编号。业务头已有「1. …」「2. …」时设为 3，使后续卡片续编为 3/4/5。
+        /// </summary>
+        public static readonly DependencyProperty FirstWorkflowCardNumberProperty =
+            DependencyProperty.Register(
+                nameof(FirstWorkflowCardNumber),
+                typeof(int),
+                typeof(ApprovalHandoverWorkspaceShell),
+                new PropertyMetadata(1, OnFirstWorkflowCardNumberChanged));
+
+        private static readonly DependencyPropertyKey ApprovalCardTitlePropertyKey =
+            DependencyProperty.RegisterReadOnly(
+                nameof(ApprovalCardTitle),
+                typeof(string),
+                typeof(ApprovalHandoverWorkspaceShell),
+                new PropertyMetadata(ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    1,
+                    ApprovalWorkflowShellCopySupport.SectionTitleApproval)));
+
+        public static readonly DependencyProperty ApprovalCardTitleProperty =
+            ApprovalCardTitlePropertyKey.DependencyProperty;
+
+        private static readonly DependencyPropertyKey MidStepCardTitlePropertyKey =
+            DependencyProperty.RegisterReadOnly(
+                nameof(MidStepCardTitle),
+                typeof(string),
+                typeof(ApprovalHandoverWorkspaceShell),
+                new PropertyMetadata(ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    2,
+                    ApprovalWorkflowShellCopySupport.SectionTitleHandover)));
+
+        public static readonly DependencyProperty MidStepCardTitleProperty =
+            MidStepCardTitlePropertyKey.DependencyProperty;
+
+        private static readonly DependencyPropertyKey AttachmentCardTitlePropertyKey =
+            DependencyProperty.RegisterReadOnly(
+                nameof(AttachmentCardTitle),
+                typeof(string),
+                typeof(ApprovalHandoverWorkspaceShell),
+                new PropertyMetadata(ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    3,
+                    ApprovalWorkflowShellCopySupport.SectionTitleAttachments)));
+
+        public static readonly DependencyProperty AttachmentCardTitleProperty =
+            AttachmentCardTitlePropertyKey.DependencyProperty;
 
         private static readonly DependencyPropertyKey ConfirmMidStepButtonTextPropertyKey =
             DependencyProperty.RegisterReadOnly(
@@ -174,6 +221,7 @@ namespace DocMgr.Views.Shared
         {
             InitializeComponent();
             ApplyShellKindTexts(ShellKind);
+            RefreshWorkflowCardTitles();
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             ApplyStretchHeaderToViewport(StretchHeaderToViewport);
@@ -270,6 +318,16 @@ namespace DocMgr.Views.Shared
             set => SetValue(ConfirmMidStepButtonTextOverrideProperty, value);
         }
 
+        /// <summary>审批卡片起始编号（默认 1）。</summary>
+        public int FirstWorkflowCardNumber
+        {
+            get => (int)GetValue(FirstWorkflowCardNumberProperty);
+            set => SetValue(FirstWorkflowCardNumberProperty, value);
+        }
+
+        public string ApprovalCardTitle => (string)GetValue(ApprovalCardTitleProperty);
+        public string MidStepCardTitle => (string)GetValue(MidStepCardTitleProperty);
+        public string AttachmentCardTitle => (string)GetValue(AttachmentCardTitleProperty);
         public string ConfirmMidStepButtonText => (string)GetValue(ConfirmMidStepButtonTextProperty);
         public string PrintButtonText => (string)GetValue(PrintButtonTextProperty);
         public string SignedZoneTitle => (string)GetValue(SignedZoneTitleProperty);
@@ -283,6 +341,17 @@ namespace DocMgr.Views.Shared
             if (d is ApprovalHandoverWorkspaceShell shell)
             {
                 shell.ApplyShellKindTexts((ApprovalWorkflowShellKind)e.NewValue);
+                shell.RefreshWorkflowCardTitles();
+            }
+        }
+
+        private static void OnFirstWorkflowCardNumberChanged(
+            DependencyObject d,
+            DependencyPropertyChangedEventArgs e)
+        {
+            if (d is ApprovalHandoverWorkspaceShell shell)
+            {
+                shell.RefreshWorkflowCardTitles();
             }
         }
 
@@ -304,6 +373,26 @@ namespace DocMgr.Views.Shared
             {
                 shell.ApplyStretchHeaderToViewport((bool)e.NewValue);
             }
+        }
+
+        private void RefreshWorkflowCardTitles()
+        {
+            int first = FirstWorkflowCardNumber;
+            SetValue(
+                ApprovalCardTitlePropertyKey,
+                ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    first,
+                    ApprovalWorkflowShellCopySupport.SectionTitleApproval));
+            SetValue(
+                MidStepCardTitlePropertyKey,
+                ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    first + 1,
+                    ApprovalWorkflowShellCopySupport.GetMidStepCardTitle(ShellKind)));
+            SetValue(
+                AttachmentCardTitlePropertyKey,
+                ApprovalWorkflowShellCopySupport.FormatCardTitle(
+                    first + 2,
+                    ApprovalWorkflowShellCopySupport.SectionTitleAttachments));
         }
 
         private void ApplyShellKindTexts(ApprovalWorkflowShellKind kind)

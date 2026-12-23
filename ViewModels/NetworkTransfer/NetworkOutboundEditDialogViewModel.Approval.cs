@@ -51,7 +51,7 @@ public sealed partial class NetworkOutboundEditDialogViewModel
     public string RegisterWorkspaceBannerText => _mode switch
     {
         NetworkTransferWorkspaceMode.Application =>
-            "请填写出网资料与电子介质明细，可使用「保存草稿」「提交申请」。拷贝完成后由资料室在「出网审批」补录目录/数据量并办理。",
+            "请填写出网资料与电子介质明细，可使用「保存草稿」「提交申请」。拷贝完成后由资料室在「出网办理」补录目录/数据量并办理。",
         NetworkTransferWorkspaceMode.Approval =>
             "请先根据线下审批结果执行审批通过；审批通过后从离线介质补录目录与数据量，再按“确认实物交接→上传签批交接单→确认办结→打印交接单”办理。",
         _ => BannerText
@@ -169,7 +169,6 @@ public sealed partial class NetworkOutboundEditDialogViewModel
     public RelayCommand CaptureSignedHandoverAttachmentCommand { get; private set; } = null!;
     public RelayCommand CaptureProofMaterialAttachmentCommand { get; private set; } = null!;
     public RelayCommand CaptureOtherAttachmentCommand { get; private set; } = null!;
-    public RelayCommand FillDefaultApprovalInfoCommand { get; private set; } = null!;
 
     public void SetDialogMode(bool isDialogMode)
     {
@@ -210,30 +209,6 @@ public sealed partial class NetworkOutboundEditDialogViewModel
         CaptureOtherAttachmentCommand = new RelayCommand(
             async _ => await CaptureAttachmentByCategoryAsync(NetworkTransferDomainValues.AttachmentCategoryOther),
             _ => CanUploadOtherAttachment);
-        FillDefaultApprovalInfoCommand = new RelayCommand(
-            async _ => await _pageDb.RunAsync(FillDefaultApprovalInfoAsync),
-            _ => CanApproveProd && _record.Id > 0);
-    }
-
-    private async Task FillDefaultApprovalInfoAsync()
-    {
-        var user = _userContextService.CurrentUser;
-        if (user == null)
-        {
-            return;
-        }
-
-        try
-        {
-            await _archiveRegisterService.ApplyDefaultNetworkOutboundApprovalInfoAsync(_record, user);
-            SyncApprovalFieldsFromRecord();
-            await ApplyApprovalChainEnableFlagsAsync();
-            _dialogService.ShowMessage("已回填默认审批信息。");
-        }
-        catch (Exception ex)
-        {
-            _dialogService.ShowError("回填默认审批信息失败：" + ex.Message);
-        }
     }
 
     /// <summary>按签批链规则刷新签字卡 Enable*/Show*。</summary>

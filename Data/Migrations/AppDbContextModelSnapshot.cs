@@ -3129,6 +3129,13 @@ namespace DocMgr.Data.Migrations
                     b.Property<int>("ToDoTopN")
                         .HasColumnType("int");
 
+                    b.Property<string>("UiThemeKey")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasDefaultValue("FogGray");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 

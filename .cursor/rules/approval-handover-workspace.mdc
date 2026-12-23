@@ -142,7 +142,7 @@ Service 标准写法：**领域校验 → `TryTransition` / `EvaluateAttachmentU
 
 办理区须具备：
 
-1. **「审批与交接信息」** 标题区（可用紧凑双列签字卡，见 `wpf-compact-layout.mdc`；禁止再拆成互不关联的多套大卡片且无统一标题）。  
+1. **三张一级卡片**（`Level1GroupBoxStyle`，标题在方框左上角）：**审批信息**（签字卡 + 审批通过）、**交接信息**（申请流）或 **确认可上传**（处置流，禁止改名为交接）、**附件材料**。业务头已有「1. …」「2. …」时，壳卡片续编为 3/4/5（`FirstWorkflowCardNumber`）。签字卡见 `wpf-compact-layout.mdc`。  
 2. **「附件材料」** 分区上传：签批交接单/签批单、实物/现场照片（按业务可「无需上传」）、证明材料（按声明）、其他附件。每区：上传 + 高影仪直拍 + 列表（查看/删除）。  
 3. **底栏**：打印交接单（或签批单）→ 确认办结 → 关闭；办结前提示与按钮同一行（左提示、右按钮）。  
 4. 流程提示顺序与标杆一致（申请类写「审批通过→确认实物交接→…」；处置类写「审批通过→确认可上传→…」）。
@@ -173,7 +173,7 @@ Service 标准写法：**领域校验 → `TryTransition` / `EvaluateAttachmentU
 
 
 嵌入双模窗时：`ShowTitleChrome=False`（外层已有标题）。
-- **审批态由壳占满内容区**（YA-REG-ED、NT-IB/OB-ED）：申请只读头放 `HeaderContent`，`ShowBodyChrome=True`，壳白卡包住申请头+蓝卡，**底栏固定在白卡外**；外层申请态白卡与底栏在审批态隐藏。
+- **审批态由壳占满内容区**（YA-REG-ED、NT-IB/OB-ED）：申请只读头放 `HeaderContent`，`ShowBodyChrome=True`，壳白卡包住申请头+审批/交接/附件卡片，**底栏固定在白卡外**；外层申请态白卡与底栏在审批态隐藏。
 - **工作台嵌入审批区**（YA-RTN、HD-RTN）：外层白卡保留业务头/明细，壳 `ShowBodyChrome=False`，**禁止再把壳套进外层 ScrollViewer**；`ShowFooterChrome=True` 由壳自管滚动与底栏；强制作废等壳外动作放在壳底栏下方。
 独立办理窗（壳为窗体根、含 HeaderContent，如 HD-OB-APV-ED、离库/盘库 ED、YA-OB 审批面板）保持默认 `ShowBodyChrome=True`。
 盘库登记办理窗须设 `StretchHeaderToViewport=True`，使双表吃满业务头剩余高度；离库等固定高度内容保持默认（关闭），避免与审批卡之间出现大块空白。

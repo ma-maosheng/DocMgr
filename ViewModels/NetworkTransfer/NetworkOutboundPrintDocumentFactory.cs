@@ -4,7 +4,6 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using DocMgr.Models.NetworkTransfer;
 using DocMgr.Models.Shared;
-using DocMgr.Models.SystemSettings;
 
 namespace DocMgr.ViewModels.NetworkTransfer;
 
@@ -74,40 +73,9 @@ internal static class NetworkOutboundPrintDocumentFactory
             itemDetailText,
             itemDetailRowHeight,
             CellVerticalAlignment.ContentTop));
-        if (data.EnableDeptHead)
-        {
-            rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayDeptHead, data.DeptHeadBlock));
-        }
-
-        if (data.EnableProductionHead)
-        {
-            rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayProductionHead, data.ProductionHeadBlock));
-        }
-
-        if (data.EnableArchiveRoomHead)
-        {
-            rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayArchiveRoomHead, data.ArchiveRoomHeadBlock));
-        }
-
-        if (data.EnableArchiveDeputyPresident)
-        {
-            rowGroup.Rows.Add(CreateSingleRow(
-                ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident,
-                data.ArchiveDeputyPresidentBlock));
-        }
-
-        if (data.EnableProductionVicePresident)
-        {
-            rowGroup.Rows.Add(CreateSingleRow(
-                ApprovalWorkflowDomainValues.DisplayProductionVicePresident,
-                data.ProductionVicePresidentBlock));
-        }
-
-        rowGroup.Rows.Add(CreateSingleRow(
-            "出网交接",
-            data.HandoverSignatureBlock,
-            HandoverRowHeight,
-            CellVerticalAlignment.ContentTop));
+        PrintApprovalFormSignatureLayoutSupport.AppendFlowDocumentRows(
+            rowGroup,
+            CreateSignatureLayoutRequest(data));
 
         document.Blocks.Add(CreateMainTable(rowGroup));
         document.Blocks.Add(CreateFooterParagraph(data));
@@ -123,14 +91,15 @@ internal static class NetworkOutboundPrintDocumentFactory
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        int approvalCount = CountEnabledApprovalRows(data);
-        // 固定行（不含具体资料明细）：申请人/年度/目的地/[库管]/证明 + 签批 + 申请说明 + 交接。
-        int oneLineRows = 4 + (hasArchivePurpose ? 1 : 0) + approvalCount;
+        PrintApprovalFormSignatureLayoutSupport.Metrics signatureMetrics =
+            PrintApprovalFormSignatureLayoutSupport.Measure(CreateSignatureLayoutRequest(data));
+        // 固定行（不含具体资料明细）：申请人/年度/目的地/[库管]/证明 + 签批/交接 + 申请说明。
+        int oneLineRows = 4 + (hasArchivePurpose ? 1 : 0) + signatureMetrics.OneLineRowCount;
         double fixedContentHeight =
             StandardRowHeight * oneLineRows
             + reasonRowHeight
-            + HandoverRowHeight;
-        int fixedRowCount = oneLineRows + 2; // 申请说明 + 交接
+            + HandoverRowHeight * signatureMetrics.TwoLineRowCount;
+        int fixedRowCount = oneLineRows + 1 + signatureMetrics.TwoLineRowCount; // 申请说明 + 双行签字
         double fixedTableHeight = fixedContentHeight
             + PrintPageLayoutSupport.GetTableRowOuterHeightDip(0, CellPadding) * fixedRowCount
             + PrintPageLayoutSupport.EstimateTableBottomBorderHeightDip(fixedRowCount);
@@ -157,36 +126,29 @@ internal static class NetworkOutboundPrintDocumentFactory
             CellPadding);
     }
 
-    private static int CountEnabledApprovalRows(NetworkOutboundPrintData data)
-    {
-        int count = 0;
-        if (data.EnableDeptHead)
+    private static PrintApprovalFormSignatureLayoutSupport.Request CreateSignatureLayoutRequest(
+        NetworkOutboundPrintData data) =>
+        new()
         {
-            count++;
-        }
-
-        if (data.EnableProductionHead)
-        {
-            count++;
-        }
-
-        if (data.EnableArchiveRoomHead)
-        {
-            count++;
-        }
-
-        if (data.EnableArchiveDeputyPresident)
-        {
-            count++;
-        }
-
-        if (data.EnableProductionVicePresident)
-        {
-            count++;
-        }
-
-        return count;
-    }
+            EnableDeptHead = data.EnableDeptHead,
+            DeptHeadBlock = data.DeptHeadBlock,
+            EnableProductionHead = data.EnableProductionHead,
+            ProductionHeadBlock = data.ProductionHeadBlock,
+            EnableArchiveRoomHead = data.EnableArchiveRoomHead,
+            ArchiveRoomHeadBlock = data.ArchiveRoomHeadBlock,
+            EnableArchiveDeputyPresident = data.EnableArchiveDeputyPresident,
+            ArchiveDeputyPresidentBlock = data.ArchiveDeputyPresidentBlock,
+            EnableProductionVicePresident = data.EnableProductionVicePresident,
+            ProductionVicePresidentBlock = data.ProductionVicePresidentBlock,
+            HandoverLeftLabel = "移交人",
+            HandoverLeftBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                data.HandoverSignatureBlock,
+                0),
+            HandoverRightLabel = "资料员",
+            HandoverRightBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                data.HandoverSignatureBlock,
+                1)
+        };
 
     private static Block CreateTitleBlock() =>
         new Paragraph(new Run("河北省第三测绘院资料室年度资料出网申请审批单"))
@@ -213,7 +175,11 @@ internal static class NetworkOutboundPrintDocumentFactory
 
     private static Table CreateHeaderTable(string leftText, string rightText)
     {
-        var headerTable = new Table { Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin };
+        var headerTable = new Table
+        {
+            CellSpacing = 0,
+            Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin
+        };
         headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
         headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
 

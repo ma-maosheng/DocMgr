@@ -1,6 +1,5 @@
 using System.IO;
 using DocMgr.Models.Shared;
-using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
 using DocMgr.Services.Interfaces;
 using DocMgr.Services.Shared;
@@ -69,7 +68,10 @@ namespace DocMgr.Services.YearlyArchive
             string contentText = data.ItemLines.Count > 0 ? string.Join("\n", data.ItemLines) : "(无)";
             bool hasRetainedHardDisk = !string.IsNullOrWhiteSpace(data.RetainedHardDiskRegistration);
             bool hasOpticalDiscLedger = !string.IsNullOrWhiteSpace(data.OpticalDiscLedgerSummary);
-            int contentRowHeightTwips = CalculateContentRowHeightTwips(hasRetainedHardDisk, hasOpticalDiscLedger);
+            int contentRowHeightTwips = CalculateContentRowHeightTwips(
+                data,
+                hasRetainedHardDisk,
+                hasOpticalDiscLedger);
             AddSingleRow(table, ref rowIndex, "资料内容", contentText, WordTableRowStyle.ItemDetail, contentRowHeightTwips);
 
             string proofText = data.ProofLines.Count > 0 ? string.Join("\n", data.ProofLines) : "(无)";
@@ -94,108 +96,7 @@ namespace DocMgr.Services.YearlyArchive
             string otherRequests = string.IsNullOrWhiteSpace(data.OtherRequests) ? "(无)" : data.OtherRequests;
             AddSingleRow(table, ref rowIndex, "其他要求", otherRequests, WordTableRowStyle.SingleLine);
 
-            if (data.EnableDeptHead)
-            {
-                var deptParts = data.DeptHeadApproval.Split('|');
-                string deptName = deptParts.ElementAtOrDefault(0) ?? string.Empty;
-                string deptDate = deptParts.ElementAtOrDefault(1) ?? "______年___月___日";
-                AddSingleRow(table, ref rowIndex, ApprovalWorkflowDomainValues.DisplayDeptHead, FormatSignatureInline(deptName, deptDate), WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableProductionHead || data.EnableArchiveRoomHead)
-            {
-                string prodLeader = string.Empty;
-                string prodDate = "______年___月___日";
-                string rndLeader = string.Empty;
-                string rndDate = "______年___月___日";
-                if (data.EnableProductionHead)
-                {
-                    var prodParts = data.ProdFull.Split('|');
-                    prodLeader = prodParts.ElementAtOrDefault(1) ?? string.Empty;
-                    prodDate = prodParts.ElementAtOrDefault(2) ?? "______年___月___日";
-                }
-
-                if (data.EnableArchiveRoomHead)
-                {
-                    var rndParts = data.RndFull.Split('|');
-                    rndLeader = rndParts.ElementAtOrDefault(1) ?? string.Empty;
-                    rndDate = rndParts.ElementAtOrDefault(2) ?? "______年___月___日";
-                }
-
-                if (data.EnableProductionHead && data.EnableArchiveRoomHead)
-                {
-                    AddSignatureDoubleRow(
-                        table,
-                        ref rowIndex,
-                        ApprovalWorkflowDomainValues.DisplayProductionHead,
-                        prodLeader,
-                        prodDate,
-                        ApprovalWorkflowDomainValues.DisplayArchiveRoomHead,
-                        rndLeader,
-                        rndDate);
-                }
-                else if (data.EnableProductionHead)
-                {
-                    AddSingleRow(
-                        table,
-                        ref rowIndex,
-                        ApprovalWorkflowDomainValues.DisplayProductionHead,
-                        FormatSignatureInline(prodLeader, prodDate),
-                        WordTableRowStyle.SingleLine);
-                }
-                else
-                {
-                    AddSingleRow(
-                        table,
-                        ref rowIndex,
-                        ApprovalWorkflowDomainValues.DisplayArchiveRoomHead,
-                        FormatSignatureInline(rndLeader, rndDate),
-                        WordTableRowStyle.SingleLine);
-                }
-            }
-
-            if (data.EnableArchiveDeputyPresident)
-            {
-                var depParts = data.ArchiveDeputyPresidentFull.Split('|');
-                string depLeader = depParts.ElementAtOrDefault(1) ?? string.Empty;
-                string depDate = depParts.ElementAtOrDefault(2) ?? "______年___月___日";
-                AddSingleRow(
-                    table,
-                    ref rowIndex,
-                    ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident,
-                    FormatSignatureInline(depLeader, depDate),
-                    WordTableRowStyle.SingleLine);
-            }
-
-            if (data.EnableProductionVicePresident)
-            {
-                var vpParts = data.ProductionVicePresidentFull.Split('|');
-                string vpLeader = vpParts.ElementAtOrDefault(1) ?? string.Empty;
-                string vpDate = vpParts.ElementAtOrDefault(2) ?? "______年___月___日";
-                AddSingleRow(
-                    table,
-                    ref rowIndex,
-                    ApprovalWorkflowDomainValues.DisplayProductionVicePresident,
-                    FormatSignatureInline(vpLeader, vpDate),
-                    WordTableRowStyle.SingleLine);
-            }
-
-            var deliverParts = data.DeliverFull.Split('|');
-            string deliverer = deliverParts.ElementAtOrDefault(0) ?? string.Empty;
-            string deliverDate = deliverParts.ElementAtOrDefault(1) ?? "______年___月___日";
-
-            var adminParts = data.AdminFull.Split('|');
-            string adminName = adminParts.ElementAtOrDefault(0) ?? string.Empty;
-            string adminDate = adminParts.ElementAtOrDefault(1) ?? "______年___月___日";
-            AddSignatureDoubleRow(
-                table,
-                ref rowIndex,
-                "资料送达人\n交接确认",
-                deliverer,
-                deliverDate,
-                "资料室\n接收确认",
-                adminName,
-                adminDate);
+            AppendSignatureRows(table, ref rowIndex, CreateSignatureLayoutRequest(data));
 
             ApplyTableOuterBorder(table);
             AddFooterNotes(document);
@@ -256,12 +157,20 @@ namespace DocMgr.Services.YearlyArchive
                 ]);
         }
 
-        private static int CalculateContentRowHeightTwips(bool hasRetainedHardDisk, bool hasOpticalDiscLedger)
+        private static int CalculateContentRowHeightTwips(
+            ArchiveRegisterPrintData data,
+            bool hasRetainedHardDisk,
+            bool hasOpticalDiscLedger)
         {
+            PrintApprovalFormSignatureLayoutSupport.Metrics signatureMetrics =
+                PrintApprovalFormSignatureLayoutSupport.Measure(CreateSignatureLayoutRequest(data));
             // 与 FlowDocument 登记单一致：固定行外高 + 表后 4 行说明同页。
+            int oneLineRows = 6 + signatureMetrics.OneLineRowCount; // 申请人/项目/名称 + 库管/申请说明/其他要求
             int fixedTableHeight =
-                PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SingleRowHeightTwips, CellMarginDxa) * 9
-                + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SignatureBlockRowHeightTwips, CellMarginDxa) * 2;
+                PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SingleRowHeightTwips, CellMarginDxa) * oneLineRows
+                + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(SignatureBlockRowHeightTwips, CellMarginDxa)
+                    * signatureMetrics.TwoLineRowCount
+                + PrintPageLayoutSupport.GetTableRowOuterHeightTwips(MultiLineRowHeightTwips, CellMarginDxa); // 证明材料
             if (hasRetainedHardDisk)
             {
                 fixedTableHeight += PrintPageLayoutSupport.GetTableRowOuterHeightTwips(MultiLineRowHeightTwips, CellMarginDxa);
@@ -337,28 +246,72 @@ namespace DocMgr.Services.YearlyArchive
             rowIndex++;
         }
 
-        private static void AddSignatureDoubleRow(
+        private static void AppendSignatureRows(
             XWPFTable table,
             ref int rowIndex,
-            string label1,
-            string signer1,
-            string date1,
-            string label2,
-            string signer2,
-            string date2)
+            PrintApprovalFormSignatureLayoutSupport.Request request)
         {
-            var row = GetOrCreateRow(table, ref rowIndex);
-            EnsureCellCount(row, 4);
-            ApplyRowStyle(row, WordTableRowStyle.SignatureBlock);
+            foreach (PrintApprovalFormSignatureLayoutSupport.RowPlan plan in
+                     PrintApprovalFormSignatureLayoutSupport.BuildPlans(request))
+            {
+                if (!plan.IsDual)
+                {
+                    AddSingleRow(table, ref rowIndex, plan.LeftLabel, plan.LeftContent, WordTableRowStyle.SingleLine);
+                    continue;
+                }
 
-            WriteLabelCell(row.GetCell(0), label1, WordTableRowStyle.SignatureBlock);
-            WriteSignatureBlockCell(row.GetCell(1), signer1, date1);
-            WriteLabelCell(row.GetCell(2), label2, WordTableRowStyle.SignatureBlock);
-            WriteSignatureBlockCell(row.GetCell(3), signer2, date2);
-            WordExportTableLayoutSupport.ApplyRowCellWidths(row, ColumnWidthsDxa);
-
-            rowIndex++;
+                var row = GetOrCreateRow(table, ref rowIndex);
+                EnsureCellCount(row, 4);
+                ApplyRowStyle(row, WordTableRowStyle.SignatureBlock);
+                WriteLabelCell(row.GetCell(0), plan.LeftLabel, WordTableRowStyle.SignatureBlock);
+                WriteBodyCell(row.GetCell(1), plan.LeftContent, WordTableRowStyle.SignatureBlock);
+                WriteLabelCell(row.GetCell(2), plan.RightLabel, WordTableRowStyle.SignatureBlock);
+                WriteBodyCell(row.GetCell(3), plan.RightContent, WordTableRowStyle.SignatureBlock);
+                WordExportTableLayoutSupport.ApplyRowCellWidths(row, ColumnWidthsDxa);
+                rowIndex++;
+            }
         }
+
+        private static PrintApprovalFormSignatureLayoutSupport.Request CreateSignatureLayoutRequest(
+            ArchiveRegisterPrintData data) =>
+            new()
+            {
+                EnableDeptHead = data.EnableDeptHead,
+                DeptHeadBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.DeptHeadApproval,
+                    signerIndex: 0,
+                    dateIndex: 1),
+                EnableProductionHead = data.EnableProductionHead,
+                ProductionHeadBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.ProdFull,
+                    signerIndex: 1,
+                    dateIndex: 2),
+                EnableArchiveRoomHead = data.EnableArchiveRoomHead,
+                ArchiveRoomHeadBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.RndFull,
+                    signerIndex: 1,
+                    dateIndex: 2),
+                EnableArchiveDeputyPresident = data.EnableArchiveDeputyPresident,
+                ArchiveDeputyPresidentBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.ArchiveDeputyPresidentFull,
+                    signerIndex: 1,
+                    dateIndex: 2),
+                EnableProductionVicePresident = data.EnableProductionVicePresident,
+                ProductionVicePresidentBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.ProductionVicePresidentFull,
+                    signerIndex: 1,
+                    dateIndex: 2),
+                HandoverLeftLabel = "资料送达人\n交接确认",
+                HandoverLeftBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.DeliverFull,
+                    signerIndex: 0,
+                    dateIndex: 1),
+                HandoverRightLabel = "资料室\n接收确认",
+                HandoverRightBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromPipeFields(
+                    data.AdminFull,
+                    signerIndex: 0,
+                    dateIndex: 1)
+            };
 
         private static void ApplyRowStyle(XWPFTableRow row, WordTableRowStyle rowStyle, int? explicitHeightTwips = null)
         {
@@ -420,19 +373,6 @@ namespace DocMgr.Services.YearlyArchive
         {
             ResetCell(cell, rowStyle);
             WriteCellParagraphLines(cell, text, label: false, ParagraphAlignment.LEFT);
-        }
-
-        /// <summary>
-        /// 签字区：单行「签字：…    日期：…」，与 FlowDocument / PrintApprovalSignatureSupport 一致。
-        /// </summary>
-        private static void WriteSignatureBlockCell(XWPFTableCell cell, string signer, string date)
-        {
-            ResetCell(cell, WordTableRowStyle.SignatureBlock);
-            AddCellParagraph(
-                cell,
-                PrintApprovalSignatureSupport.FormatInline(signer, date),
-                label: false,
-                ParagraphAlignment.LEFT);
         }
 
         private static void ResetCell(XWPFTableCell cell, WordTableRowStyle rowStyle)
@@ -642,8 +582,5 @@ namespace DocMgr.Services.YearlyArchive
             borders.insideH = CreateBorder();
             borders.insideV = CreateBorder();
         }
-
-        private static string FormatSignatureInline(string signer, string date) =>
-            PrintApprovalSignatureSupport.FormatInline(signer, date);
     }
 }

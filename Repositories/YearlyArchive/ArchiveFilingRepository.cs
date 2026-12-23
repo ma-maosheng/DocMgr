@@ -56,16 +56,23 @@ public class ArchiveFilingRepository : IArchiveFilingRepository
 
     public Task<List<YearlyArchiveRegisterRecord>> GetPendingRecordsAsync(int? year)
     {
-        return BuildPendingRecordsQuery(year)
-            .Where(record =>
-                (record.MediaEntries.Any(media => media.MediaKind == ArchiveRegisterDomainValues.MediaKindSimulated
-                    && media.Items.Any(item => !item.ArchiveBoxLinks.Any()))
-                 && record.SimulatedArchiveStatus != YearlyArchiveRegisterRecord.TrackArchived)
-                ||
-                (record.MediaEntries.Any(media => media.MediaKind == ArchiveRegisterDomainValues.MediaKindElectronic
-                    && media.Items.Any(item => !item.ElectronicArchiveUnitMediaItemLinks.Any()))
-                 && record.ElectronicArchiveStatus != YearlyArchiveRegisterRecord.TrackArchived))
+        return WherePendingFiling(BuildPendingRecordsQuery(year))
             .OrderByDescending(record => record.CreatedDate)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// 待立档申请的申请年度：已办结且仍有未立档明细的登记单，取其创建日期年份，新年度在前。
+    /// </summary>
+    public Task<List<int>> GetDistinctPendingCreatedYearsAsync()
+    {
+        return WherePendingFiling(
+                _dbContext.YearlyArchiveRegisterRecords
+                    .AsNoTracking()
+                    .Where(record => record.Status == YearlyArchiveRegisterRecord.Completed))
+            .Select(record => record.CreatedDate.Year)
+            .Distinct()
+            .OrderByDescending(year => year)
             .ToListAsync();
     }
 
@@ -1217,5 +1224,21 @@ public class ArchiveFilingRepository : IArchiveFilingRepository
                         .ThenInclude(link => link.OpticalDiscMedium)
                             .ThenInclude(medium => medium!.ElectronicArchiveLinks)
                                 .ThenInclude(bagLink => bagLink.ElectronicArchiveUnit);
+    }
+
+    /// <summary>
+    /// 已办结且模拟轨或电子轨仍有未立档明细的登记单。
+    /// </summary>
+    private static IQueryable<YearlyArchiveRegisterRecord> WherePendingFiling(
+        IQueryable<YearlyArchiveRegisterRecord> query)
+    {
+        return query.Where(record =>
+            (record.MediaEntries.Any(media => media.MediaKind == ArchiveRegisterDomainValues.MediaKindSimulated
+                && media.Items.Any(item => !item.ArchiveBoxLinks.Any()))
+             && record.SimulatedArchiveStatus != YearlyArchiveRegisterRecord.TrackArchived)
+            ||
+            (record.MediaEntries.Any(media => media.MediaKind == ArchiveRegisterDomainValues.MediaKindElectronic
+                && media.Items.Any(item => !item.ElectronicArchiveUnitMediaItemLinks.Any()))
+             && record.ElectronicArchiveStatus != YearlyArchiveRegisterRecord.TrackArchived));
     }
 }

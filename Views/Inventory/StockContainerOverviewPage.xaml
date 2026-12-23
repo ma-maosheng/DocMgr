@@ -7,7 +7,7 @@
       d:DesignHeight="900"
       d:DesignWidth="1400"
       Title="StockContainerOverviewPage"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>

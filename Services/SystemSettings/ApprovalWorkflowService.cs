@@ -29,6 +29,7 @@ namespace DocMgr.Services.SystemSettings
             int count = await _repository.CountAsync();
             if (count > 0)
             {
+                await EnsureBuiltInNetworkDocumentSoftwareRulesAsync();
                 _seedEnsured = true;
                 return;
             }
@@ -44,9 +45,40 @@ namespace DocMgr.Services.SystemSettings
                 var defaults = ApprovalWorkflowSeedSupport.CreateDefaultRules(DateTime.Now);
                 await _repository.AddRangeAsync(defaults);
             }
+            else
+            {
+                await EnsureBuiltInNetworkDocumentSoftwareRulesAsync();
+            }
 
             _seedEnsured = true;
         }
+
+        /// <summary>
+        /// 已有规则库补入文档类、软件类仅部门审核规则；已存在同名规则时不覆盖。
+        /// </summary>
+        private async Task EnsureBuiltInNetworkDocumentSoftwareRulesAsync()
+        {
+            var existing = await _repository.GetAllAsync();
+            DateTime now = DateTime.Now;
+            var missing = ApprovalWorkflowSeedSupport.CreateDefaultRules(now)
+                .Where(rule => IsBuiltInNetworkDocumentSoftwareRule(rule))
+                .Where(rule => !existing.Any(saved =>
+                    string.Equals(saved.BusinessType?.Trim(), rule.BusinessType, StringComparison.Ordinal)
+                    && string.Equals(saved.RuleName?.Trim(), rule.RuleName, StringComparison.Ordinal)))
+                .ToList();
+            if (missing.Count == 0)
+            {
+                return;
+            }
+
+            await _repository.AddRangeAsync(missing);
+        }
+
+        private static bool IsBuiltInNetworkDocumentSoftwareRule(ApprovalWorkflowRule rule) =>
+            (string.Equals(rule.BusinessType, ApprovalWorkflowBusinessTypes.NetworkInbound, StringComparison.Ordinal)
+             && string.Equals(rule.RuleName, "文档类、软件类", StringComparison.Ordinal))
+            || (string.Equals(rule.BusinessType, ApprovalWorkflowBusinessTypes.NetworkOutbound, StringComparison.Ordinal)
+                && string.Equals(rule.RuleName, "文档类、软件类（非资料室存档）", StringComparison.Ordinal));
 
         public async Task<IReadOnlyList<ApprovalWorkflowRule>> GetRulesAsync(string? businessType = null)
         {

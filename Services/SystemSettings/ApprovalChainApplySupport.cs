@@ -3,6 +3,7 @@ using DocMgr.Models.HistoryArchive;
 using DocMgr.Models.NetworkTransfer;
 using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
+using DocMgr.Services.NetworkTransfer;
 
 namespace DocMgr.Services.SystemSettings
 {
@@ -561,10 +562,15 @@ namespace DocMgr.Services.SystemSettings
         }
 
         /// <summary>入网申请签批匹配字段。</summary>
-        public static Dictionary<string, string> BuildNetworkInboundFieldValues(NetworkInboundRecord record)
+        public static Dictionary<string, string> BuildNetworkInboundFieldValues(
+            NetworkInboundRecord record,
+            IReadOnlyDictionary<int, FiledArchiveSearchHit>? archivedHits = null)
         {
             ArgumentNullException.ThrowIfNull(record);
             var items = record.Items?.ToList() ?? [];
+            IReadOnlyList<string> assetKinds = NetworkTransferApprovalAssetKindSupport.CollectInboundAssetKinds(
+                record,
+                archivedHits);
             return BuildFieldValues(
                 (ApprovalWorkflowDomainValues.FieldSourceKind, record.SourceKind),
                 (ApprovalWorkflowDomainValues.FieldHasProofMaterial,
@@ -572,7 +578,9 @@ namespace DocMgr.Services.SystemSettings
                 (ApprovalWorkflowDomainValues.FieldReturnBorrowedHardDisk,
                     ToYesNo(record.ReturnBorrowedHardDiskWithInbound)),
                 (ApprovalWorkflowDomainValues.FieldAssetKind,
-                    ResolveUniformValue(items.Select(item => item.AssetKind))),
+                    ResolveUniformValue(assetKinds)),
+                (ApprovalWorkflowDomainValues.FieldAllDocumentOrSoftware,
+                    ToYesNo(NetworkTransferDomainValues.AreAllDocumentOrSoftwareAssetKinds(assetKinds))),
                 (ApprovalWorkflowDomainValues.FieldConfidentialLevel,
                     ResolveUniformConfidentialLevel(items.Select(item => item.ConfidentialLevel))));
         }
@@ -582,15 +590,21 @@ namespace DocMgr.Services.SystemSettings
         {
             ArgumentNullException.ThrowIfNull(record);
             var items = record.Items?.ToList() ?? [];
+            IReadOnlyList<string> assetKinds = NetworkTransferApprovalAssetKindSupport.CollectOutboundAssetKinds(record);
+            string destinationKind = NetworkTransferDomainValues.NormalizeOutboundDestinationKind(record.DestinationKind);
             return BuildFieldValues(
-                (ApprovalWorkflowDomainValues.FieldDestinationKind, record.DestinationKind),
+                (ApprovalWorkflowDomainValues.FieldDestinationKind, destinationKind),
                 (ApprovalWorkflowDomainValues.FieldArchivePurpose, record.ArchivePurpose),
                 (ApprovalWorkflowDomainValues.FieldHasProofMaterial,
                     ToYesNo(ArchiveRegisterDomainValues.HasProofMaterial(record.ProofMaterialNote))),
                 (ApprovalWorkflowDomainValues.FieldHasTargetRegister,
                     ToYesNo(record.TargetRegisterRecordId.HasValue && record.TargetRegisterRecordId.Value > 0)),
                 (ApprovalWorkflowDomainValues.FieldAssetKind,
-                    ResolveUniformValue(items.Select(item => item.AssetKind))),
+                    ResolveUniformValue(assetKinds)),
+                (ApprovalWorkflowDomainValues.FieldAllDocumentOrSoftware,
+                    ToYesNo(NetworkTransferDomainValues.AreAllDocumentOrSoftwareAssetKinds(assetKinds))),
+                (ApprovalWorkflowDomainValues.FieldNotArchiveFilingDestination,
+                    ToYesNo(!NetworkTransferDomainValues.IsArchiveFilingDestination(destinationKind))),
                 (ApprovalWorkflowDomainValues.FieldConfidentialLevel,
                     ResolveUniformConfidentialLevel(items.Select(item => item.ConfidentialLevel))));
         }

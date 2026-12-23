@@ -9,7 +9,11 @@ namespace DocMgr.Services.Interfaces
     {
         Task<IReadOnlyList<int>> GetExistingLedgerYearsAsync();
 
-        Task<IReadOnlyList<FilingLedgerProjectFilterItem>> GetProjectOptionsForYearAsync(string? archiveYear);
+        /// <summary>库内已有立档资料所对应项目的实施年度。</summary>
+        Task<IReadOnlyList<string>> GetExistingLedgerImplementYearsAsync();
+
+        /// <summary>已立档项目。可按档案年度或实施年度收窄。</summary>
+        Task<IReadOnlyList<FilingLedgerProjectFilterItem>> GetFiledProjectOptionsAsync(string? archiveYear, string? implementYear);
 
         Task<IReadOnlyList<FilingLedgerRow>> SearchAsync(FilingLedgerSearchCriteria criteria);
 

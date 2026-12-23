@@ -10,7 +10,7 @@
         MinHeight="720"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#F0F2F5">
+        Background="{DynamicResource ThemeCanvasBrush}">
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -21,7 +21,8 @@
   </Window.Resources>
 
   <viewShared:ApprovalHandoverWorkspaceShell Margin="12"
-                                             ShellKind="{x:Static models:ApprovalWorkflowShellKind.DisposalUnlockUpload}">
+                                             ShellKind="{x:Static models:ApprovalWorkflowShellKind.DisposalUnlockUpload}"
+                                             FirstWorkflowCardNumber="3">
     <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
       <StackPanel>
         <!-- 1. 基本信息：横排标签 + 统一标签列宽，与盘库登记/其他离库处置对齐 -->
@@ -193,7 +194,7 @@
     </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
     <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-      <viewShared:ApprovalSignatureCardsControl ShowApprovalOpinion="False"/>
+      <viewShared:ApprovalSignatureCardsControl/>
     </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
   </viewShared:ApprovalHandoverWorkspaceShell>
 </Window>

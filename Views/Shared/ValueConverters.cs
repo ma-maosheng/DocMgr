@@ -159,4 +159,27 @@ namespace DocMgr.Views.Shared
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
             => throw new NotImplementedException();
     }
+
+    /// <summary>
+    /// 归还清单切换与单选互绑。仅在选中时回写阶段，取消选中时不回写。
+    /// </summary>
+    public sealed class ReturnListStageRadioConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            => value is ReturnListStage stage
+               && Enum.TryParse(parameter?.ToString(), out ReturnListStage expected)
+               && stage == expected;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is bool isChecked
+                && isChecked
+                && Enum.TryParse(parameter?.ToString(), out ReturnListStage stage))
+            {
+                return stage;
+            }
+
+            return Binding.DoNothing;
+        }
+    }
 }

@@ -43,6 +43,30 @@
             <Setter Property="LineHeight" Value="22"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
         </Style>
+        <Style x:Key="ArchiveFilingPaneGridSplitterStyle" TargetType="GridSplitter">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="Background" Value="#E2E8F0"/>
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+            <Setter Property="ResizeDirection" Value="Columns"/>
+            <Setter Property="ShowsPreview" Value="True"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="SizeWE"/>
+            <Setter Property="ToolTip" Value="左右拖动以调整待立档池与立档操作台宽度"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="2,8">
+                            <Border Width="3" Height="48" CornerRadius="1.5"
+                                    Background="#94A3B8"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Grid Background="#F5F7FA">
@@ -53,11 +77,12 @@
             <TabItem Header="{Binding SimulatedTrackTabHeader}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="400"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="400" MinWidth="240"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*" MinWidth="360"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="White" Margin="0,0,10,0" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
+                    <Border Grid.Column="0" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -69,7 +94,7 @@
                                 <StackPanel>
                                     <TextBlock Text="模拟介质待立档池" FontSize="16" FontWeight="Bold" Foreground="#333"/>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <TextBlock Text="年度筛选：" Margin="0,0,0,0"/>
+                                        <TextBlock Text="申请年度：" Margin="0,0,0,0"/>
                                         <ComboBox Width="100"
                                                   ItemsSource="{Binding PendingYears}"
                                                   SelectedItem="{Binding SelectedPendingYear}"/>
@@ -86,7 +111,8 @@
                                           VerticalScrollBarVisibility="Disabled"
                                           CanContentScroll="False">
                                 <ListView x:Name="LvSimulatedPendingRecords"
-                                          Width="{StaticResource FilingPoolListWidth}"
+                                          MinWidth="{StaticResource FilingPoolListWidth}"
+                                          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           BorderThickness="0"
                                           SelectionMode="Extended"
@@ -116,7 +142,9 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Column="1" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
+                    <GridSplitter Grid.Column="1" Style="{StaticResource ArchiveFilingPaneGridSplitterStyle}"/>
+
+                    <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <Border Padding="24">
                                 <StackPanel>
@@ -414,11 +442,12 @@
             <TabItem Header="{Binding ElectronicTrackTabHeader}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="400"/>
-                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="400" MinWidth="240"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*" MinWidth="360"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="White" Margin="0,0,10,0" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
+                    <Border Grid.Column="0" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -430,7 +459,7 @@
                                 <StackPanel>
                                     <TextBlock Text="电子介质待立档池" FontSize="16" FontWeight="Bold" Foreground="#333"/>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <TextBlock Text="年度筛选：" Margin="0,0,0,0"/>
+                                        <TextBlock Text="申请年度：" Margin="0,0,0,0"/>
                                         <ComboBox Width="100"
                                                   ItemsSource="{Binding PendingYears}"
                                                   SelectedItem="{Binding SelectedPendingYear}"/>
@@ -447,7 +476,8 @@
                                           VerticalScrollBarVisibility="Disabled"
                                           CanContentScroll="False">
                                 <ListView x:Name="LvElectronicPendingRecords"
-                                          Width="{StaticResource FilingPoolListWidth}"
+                                          MinWidth="{StaticResource FilingPoolListWidth}"
+                                          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           BorderThickness="0"
                                           PreviewMouseLeftButtonUp="LvPendingRecords_PreviewMouseLeftButtonUp"
@@ -477,7 +507,9 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Column="1" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
+                    <GridSplitter Grid.Column="1" Style="{StaticResource ArchiveFilingPaneGridSplitterStyle}"/>
+
+                    <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <Border Padding="24">
                                 <StackPanel>

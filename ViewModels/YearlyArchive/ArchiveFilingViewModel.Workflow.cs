@@ -53,7 +53,8 @@ namespace DocMgr.ViewModels.YearlyArchive
             IReadOnlyCollection<int>? simulatedRecordIdsToRetain,
             IReadOnlyCollection<int>? electronicRecordIdsToRetain = null)
         {
-            string year = SelectedPendingYear;
+            List<int> pendingYears;
+            string year;
             List<YearlyArchiveRegisterRecord> simulatedRecords;
             List<YearlyArchiveRegisterRecord> electronicRecords;
             int simulatedFiledCount;
@@ -66,13 +67,25 @@ namespace DocMgr.ViewModels.YearlyArchive
                     var filing = scope.ServiceProvider.GetRequiredService<IArchiveFilingService>();
                     // 在独立 scope + 线程池延续上读库，避免 EF 长时间占满 UI 调度线程导致整窗无法响应。
                     // 同一 scoped DbContext 不可并发查询，须顺序 await（勿 Task.WhenAll）。
-                    simulatedRecords = await filing.GetPendingSimulatedRecordsAsync(year).ConfigureAwait(false);
-                    electronicRecords = await filing.GetPendingElectronicRecordsAsync(year).ConfigureAwait(false);
-                    simulatedFiledCount = await filing.GetFiledSimulatedRecordCountAsync(year).ConfigureAwait(false);
-                    electronicFiledCount = await filing.GetFiledElectronicRecordCountAsync(year).ConfigureAwait(false);
-                    var projects = scope.ServiceProvider.GetRequiredService<IProjectService>().GetAllProjects();
-                    RegisterRecordImplementYearSupport.Apply(simulatedRecords, projects);
-                    RegisterRecordImplementYearSupport.Apply(electronicRecords, projects);
+                    pendingYears = await filing.GetPendingApplicationYearsAsync().ConfigureAwait(false);
+                    year = ResolvePendingYear(pendingYears, SelectedPendingYear);
+                    if (string.IsNullOrWhiteSpace(year))
+                    {
+                        simulatedRecords = [];
+                        electronicRecords = [];
+                        simulatedFiledCount = 0;
+                        electronicFiledCount = 0;
+                    }
+                    else
+                    {
+                        simulatedRecords = await filing.GetPendingSimulatedRecordsAsync(year).ConfigureAwait(false);
+                        electronicRecords = await filing.GetPendingElectronicRecordsAsync(year).ConfigureAwait(false);
+                        simulatedFiledCount = await filing.GetFiledSimulatedRecordCountAsync(year).ConfigureAwait(false);
+                        electronicFiledCount = await filing.GetFiledElectronicRecordCountAsync(year).ConfigureAwait(false);
+                        var projects = scope.ServiceProvider.GetRequiredService<IProjectService>().GetAllProjects();
+                        RegisterRecordImplementYearSupport.Apply(simulatedRecords, projects);
+                        RegisterRecordImplementYearSupport.Apply(electronicRecords, projects);
+                    }
                 }
             }
             catch (Exception ex)
@@ -86,6 +99,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 SuppressPendingListSelectionSync = true;
                 try
                 {
+                    ApplyPendingYears(pendingYears, year);
                     // 大批量逐项 Add 会长时间占用 UI 线程；分片并让出调度，避免整窗（含左侧菜单）假死。
                     await ReplaceItemsAllowingPumpAsync(SimulatedPendingRecords, simulatedRecords);
                     await ReplaceItemsAllowingPumpAsync(ElectronicPendingRecords, electronicRecords);
@@ -178,20 +192,46 @@ namespace DocMgr.ViewModels.YearlyArchive
             return true;
         }
 
-        private void InitializePendingYears()
+        /// <summary>
+        /// 用库内待立档申请的申请年度刷新下拉；当前年仍待立档则保留，否则改选最近年度。
+        /// </summary>
+        private void ApplyPendingYears(IReadOnlyList<int> pendingYears, string selectedYear)
         {
-            int currentYear = DateTime.Now.Year;
-            PendingYears.Clear();
-            for (int i = 0; i < 5; i++)
+            _suppressPendingYearReload = true;
+            try
             {
-                PendingYears.Add((currentYear - i).ToString());
-            }
+                PendingYears.Clear();
+                foreach (int pendingYear in pendingYears)
+                {
+                    PendingYears.Add(pendingYear.ToString());
+                }
 
-            if (PendingYears.Count > 0)
-            {
-                _selectedPendingYear = PendingYears[0];
+                _selectedPendingYear = selectedYear ?? string.Empty;
                 OnPropertyChanged(nameof(SelectedPendingYear));
             }
+            finally
+            {
+                _suppressPendingYearReload = false;
+            }
+        }
+
+        /// <summary>
+        /// 当前申请年度仍在待立档年度中则保留，否则取最近年度。
+        /// </summary>
+        private static string ResolvePendingYear(IReadOnlyList<int> pendingYears, string? currentYear)
+        {
+            if (pendingYears.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            if (!string.IsNullOrWhiteSpace(currentYear)
+                && pendingYears.Any(year => string.Equals(year.ToString(), currentYear.Trim(), StringComparison.Ordinal)))
+            {
+                return currentYear.Trim();
+            }
+
+            return pendingYears[0].ToString();
         }
 
         private void UpdateFilingTrackCounts(

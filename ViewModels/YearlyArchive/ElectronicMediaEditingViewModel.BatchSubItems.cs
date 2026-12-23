@@ -28,7 +28,7 @@ public partial class ElectronicMediaEditingViewModel
         string? pickFolderTitle,
         bool acceptDriveRoot)
     {
-        if (media == null || !AllowElectronicContentScan)
+        if (media == null || !CanMutateElectronicContentScan)
         {
             return;
         }

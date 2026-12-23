@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using DocMgr.Models.Shared;
-using DocMgr.Models.SystemSettings;
 using DocMgr.Models.YearlyArchive;
 
 namespace DocMgr.ViewModels.YearlyArchive
@@ -85,40 +84,9 @@ namespace DocMgr.ViewModels.YearlyArchive
                 itemDetailText,
                 itemDetailRowHeight,
                 CellVerticalAlignment.ContentTop));
-            if (data.EnableDeptHead)
-            {
-                rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayDeptHead, data.DeptHeadBlock));
-            }
-
-            if (data.EnableArchiveRoomHead)
-            {
-                rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayArchiveRoomHead, data.ArchiveRoomHeadBlock));
-            }
-
-            if (data.EnableProductionHead)
-            {
-                rowGroup.Rows.Add(CreateSingleRow(ApprovalWorkflowDomainValues.DisplayProductionHead, data.ProductionHeadBlock));
-            }
-
-            if (data.EnableArchiveDeputyPresident)
-            {
-                rowGroup.Rows.Add(CreateSingleRow(
-                    ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident,
-                    data.ArchiveDeputyPresidentBlock));
-            }
-
-            if (data.EnableProductionVicePresident)
-            {
-                rowGroup.Rows.Add(CreateSingleRow(
-                    ApprovalWorkflowDomainValues.DisplayProductionVicePresident,
-                    data.ProductionVicePresidentBlock));
-            }
-
-            rowGroup.Rows.Add(CreateSingleRow(
-                "交接签字",
-                data.HandoverSignatureBlock,
-                SignatureRowHeight,
-                CellVerticalAlignment.ContentTop));
+            PrintApprovalFormSignatureLayoutSupport.AppendFlowDocumentRows(
+                rowGroup,
+                CreateSignatureLayoutRequest(data));
 
             document.Blocks.Add(CreateMainTable(rowGroup));
             document.Blocks.Add(CreateFooterParagraph(data));
@@ -135,19 +103,20 @@ namespace DocMgr.ViewModels.YearlyArchive
             bool hasNotice,
             string itemDetailText)
         {
-            int approvalCount = CountEnabledApprovalRows(data);
+            PrintApprovalFormSignatureLayoutSupport.Metrics signatureMetrics =
+                PrintApprovalFormSignatureLayoutSupport.Measure(CreateSignatureLayoutRequest(data));
             // 固定行（不含具体资料明细撑满行）：
-            // 申请人、去向、预计归还、涉密(4) + 原由/证明/摘要(+重点提示) + 签批(N) + 交接。
-            int oneLineRows = 4 + approvalCount;
+            // 申请人、去向、预计归还、涉密(4) + 原由/证明/摘要(+重点提示) + 签批/交接。
+            int oneLineRows = 4 + signatureMetrics.OneLineRowCount;
             double fixedContentHeight =
                 StandardRowHeight * oneLineRows
                 + reasonRowHeight
                 + proofRowHeight
                 + summaryRowHeight
                 + (hasNotice ? noticeRowHeight : 0)
-                + SignatureRowHeight;
+                + SignatureRowHeight * signatureMetrics.TwoLineRowCount;
             int variableTextRows = 3 + (hasNotice ? 1 : 0); // 原由、证明、摘要、[重点提示]
-            int fixedRowCount = oneLineRows + variableTextRows + 1; // +交接
+            int fixedRowCount = oneLineRows + variableTextRows + signatureMetrics.TwoLineRowCount;
             double fixedTableHeight = fixedContentHeight
                 + PrintPageLayoutSupport.GetTableRowOuterHeightDip(0, CellPadding) * fixedRowCount
                 + PrintPageLayoutSupport.EstimateTableBottomBorderHeightDip(fixedRowCount);
@@ -174,36 +143,29 @@ namespace DocMgr.ViewModels.YearlyArchive
                 CellPadding);
         }
 
-        private static int CountEnabledApprovalRows(ArchiveOutboundPrintData data)
-        {
-            int count = 0;
-            if (data.EnableDeptHead)
+        private static PrintApprovalFormSignatureLayoutSupport.Request CreateSignatureLayoutRequest(
+            ArchiveOutboundPrintData data) =>
+            new()
             {
-                count++;
-            }
-
-            if (data.EnableArchiveRoomHead)
-            {
-                count++;
-            }
-
-            if (data.EnableProductionHead)
-            {
-                count++;
-            }
-
-            if (data.EnableArchiveDeputyPresident)
-            {
-                count++;
-            }
-
-            if (data.EnableProductionVicePresident)
-            {
-                count++;
-            }
-
-            return count;
-        }
+                EnableDeptHead = data.EnableDeptHead,
+                DeptHeadBlock = data.DeptHeadBlock,
+                EnableProductionHead = data.EnableProductionHead,
+                ProductionHeadBlock = data.ProductionHeadBlock,
+                EnableArchiveRoomHead = data.EnableArchiveRoomHead,
+                ArchiveRoomHeadBlock = data.ArchiveRoomHeadBlock,
+                EnableArchiveDeputyPresident = data.EnableArchiveDeputyPresident,
+                ArchiveDeputyPresidentBlock = data.ArchiveDeputyPresidentBlock,
+                EnableProductionVicePresident = data.EnableProductionVicePresident,
+                ProductionVicePresidentBlock = data.ProductionVicePresidentBlock,
+                HandoverLeftLabel = "领用人",
+                HandoverLeftBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                    data.HandoverSignatureBlock,
+                    0),
+                HandoverRightLabel = "资料室资料员",
+                HandoverRightBlock = PrintApprovalFormSignatureLayoutSupport.FormatInlineFromHandoverBlock(
+                    data.HandoverSignatureBlock,
+                    1)
+            };
 
         private static Block CreateTitleBlock()
         {
@@ -232,7 +194,11 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private static Table CreateHeaderTable(string leftText, string rightText)
         {
-            var headerTable = new Table { Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin };
+            var headerTable = new Table
+            {
+                CellSpacing = 0,
+                Margin = PrintPageLayoutSupport.ApprovalFormHeaderTableMargin
+            };
             headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
             headerTable.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
 

@@ -7,6 +7,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../YearlyArchive/ArchiveRegisterResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         </ResourceDictionary>
     </UserControl.Resources>
     <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}">
@@ -35,6 +36,16 @@
                             Padding="10,0" Width="100" Style="{StaticResource ButtonNormalStyle}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowApplicantFieldsAsLabels, RelativeSource={RelativeSource AncestorType=local:ApplicationRequestHeaderSectionView}}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <TextBlock Style="{StaticResource ArchiveRegisterCardLabelStyle}" Text="申请人 *："/>
                     <TextBox Width="{StaticResource YaRegPersonNameWidth}"
                              Margin="{StaticResource YaRegFieldTrailingMargin}"
@@ -55,6 +66,32 @@
                                 IsEnabled="{Binding CanEditApplicationDate}"
                                 Style="{StaticResource ArchiveRegisterFormDatePickerStyle}"/>
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowApplicantFieldsAsLabels, RelativeSource={RelativeSource AncestorType=local:ApplicationRequestHeaderSectionView}}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Style="{StaticResource ArchiveRegisterCardLabelStyle}" Text="申请人 *："/>
+                    <TextBlock Margin="{StaticResource YaRegFieldTrailingMargin}"
+                               VerticalAlignment="Center"
+                               Text="{Binding ApplicantName, Mode=OneWay}"
+                               Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                    <TextBlock Style="{StaticResource ArchiveRegisterInlineLabelStyle}" Text="部门 *："/>
+                    <TextBlock Margin="{StaticResource YaRegFieldTrailingMargin}"
+                               VerticalAlignment="Center"
+                               Text="{Binding ApplicantDept, Mode=OneWay}"
+                               Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                    <TextBlock Style="{StaticResource ArchiveRegisterInlineLabelStyle}" Text="日期 *："/>
+                    <TextBlock VerticalAlignment="Center"
+                               Text="{Binding ApplicationDate, Mode=OneWay, StringFormat=yyyy-MM-dd}"
+                               Style="{StaticResource ArchiveRegisterApprovalReadOnlyValueStyle}"/>
+                </StackPanel>
             </DockPanel>
 
             <ContentPresenter Content="{Binding IdentityContent, RelativeSource={RelativeSource AncestorType=local:ApplicationRequestHeaderSectionView}}"/>
@@ -73,7 +110,8 @@
                          IsEnabled="{Binding CanEdit}"/>
             </DockPanel>
 
-            <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True">
+            <DockPanel Margin="{StaticResource YaRegFormRowMargin}" LastChildFill="True"
+                       Visibility="{Binding ShowProofMaterialRow, RelativeSource={RelativeSource AncestorType=local:ApplicationRequestHeaderSectionView}, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <TextBlock DockPanel.Dock="Left" Width="110" Style="{StaticResource FormLabelTextBlockStyle}" Text="附有证明材料："/>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
                             Style="{StaticResource FormInlineRadioGroupStyle}"

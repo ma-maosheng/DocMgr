@@ -1,4 +1,4 @@
-﻿<Page x:Class="DocMgr.Views.HardDiskMedia.HardDiskMediaPage"
+<Page x:Class="DocMgr.Views.HardDiskMedia.HardDiskMediaPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +8,7 @@
       d:DesignHeight="900"
       d:DesignWidth="1200"
       Title="HardDiskMediaPage"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <Style x:Key="KpiCaptionStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>

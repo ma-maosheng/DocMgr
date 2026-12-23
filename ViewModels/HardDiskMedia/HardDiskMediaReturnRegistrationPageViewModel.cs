@@ -18,6 +18,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
     public partial class HardDiskMediaReturnRegistrationPageViewModel : ViewModelBase
     {
         private const string ReturnStageAll = "全部";
+        private const string PendingReturnOverdue = "超期未还";
         private const string ReturnStageRegistered = "已登记归还信息";
         private const string ReturnStagePendingComplete = "待办结";
         private const string ReturnStageSignedUploaded = "已上传签字件";
@@ -37,7 +38,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private readonly SemaphoreSlim _returnTargetLocationGate = new(1, 1);
         private int _returnTargetLocationGeneration;
         private bool _isPageInitialized;
-        private bool _overdueOnly;
         private bool _includePermanentOutboundApplications;
         private bool _matchAllYears;
         private int _applicationYear = DateTime.Today.Year;
@@ -45,10 +45,11 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private string _selectedApplicantFilter = ReturnStageAll;
         private string _selectedStatus = ReturnStageAll;
         private string _selectedApplicationType = ReturnStageAll;
+        private string _selectedPendingReturnFilter = ReturnStageAll;
+        private ReturnListStage _listStage;
         private string _applicationOverdueSettingCode = ApplicationOverdueDomainValues.Default;
         private HardDiskMediaApplication? _selectedApplication;
         private HardDiskMediaReturnCandidate? _selectedCandidate;
-        private bool _isLeftPanelExpanded = true;
 
         public HardDiskMediaReturnRegistrationPageViewModel(
             HardDiskReturnWorkspaceMode workspaceMode,
@@ -61,6 +62,9 @@ namespace DocMgr.ViewModels.HardDiskMedia
             IApprovalWorkflowService approvalWorkflowService)
         {
             _workspaceMode = workspaceMode;
+            _listStage = workspaceMode == HardDiskReturnWorkspaceMode.Application
+                ? ReturnListStage.Pending
+                : ReturnListStage.InProgress;
             _hardDiskMediaService = hardDiskMediaService;
             _cabinetService = cabinetService;
             _dialogService = dialogService;
@@ -75,7 +79,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
             OpenReturnCommand = new RelayCommand(async _ => await OpenReturnAsync(), _ => CanOpenReturn());
             WithdrawCommand = new RelayCommand(async _ => await WithdrawApplicationAsync(), _ => CanWithdrawSelectedApplication());
             ForceWithdrawCommand = new RelayCommand(async _ => await ForceWithdrawApplicationAsync(), _ => CanForceWithdrawSelectedApplication());
-            ToggleLeftPanelCommand = new RelayCommand(_ => IsLeftPanelExpanded = !IsLeftPanelExpanded);
 
             RecommendTargetLocationCommand = new RelayCommand(async _ => await RecommendTargetLocationAsync(), _ => CanRecommendTargetLocation);
             ShowTargetLocationSnapshotCommand = new RelayCommand(async _ => await ShowTargetLocationSnapshotAsync(), _ => CanShowTargetLocationSnapshot);
@@ -105,6 +108,56 @@ namespace DocMgr.ViewModels.HardDiskMedia
             ? "对已提交的归还申请进行审批、实物交接、上传签批交接单并办结。"
             : "选择待归还介质，填写归还申请、打印签批交接单并提交审批。";
 
+        /// <summary>办理页，或资料管理员打开的申请页，按借出/归还人筛选。</summary>
+        public bool ShowBorrowerFilter =>
+            _workspaceMode == HardDiskReturnWorkspaceMode.Approval
+            || (_workspaceMode == HardDiskReturnWorkspaceMode.Application
+                && OfflineApprovalPermissionSupport.IsArchiveAdmin(_userContextService.CurrentUser));
+
+        /// <summary>左侧清单阶段。申请页默认待归还，办理页默认正归还。</summary>
+        public ReturnListStage ListStage
+        {
+            get => _listStage;
+            set
+            {
+                if (!SetProperty(ref _listStage, value))
+                {
+                    return;
+                }
+
+                OnPropertyChanged(nameof(ShowPendingReturnFilter));
+                OnPropertyChanged(nameof(ShowReturnKindFilter));
+                OnPropertyChanged(nameof(EditorEmptyHint));
+                if (value == ReturnListStage.InProgress
+                    && string.Equals(_selectedStatus, ApplicationWorkflowStatus.TextCompleted, StringComparison.Ordinal))
+                {
+                    _selectedStatus = ReturnStageAll;
+                    OnPropertyChanged(nameof(SelectedStatus));
+                }
+
+                if (_isPageInitialized)
+                {
+                    ApplyListFilters();
+                }
+            }
+        }
+
+        /// <summary>待归还阶段显示超期筛选。</summary>
+        public bool ShowPendingReturnFilter => ListStage == ReturnListStage.Pending;
+
+        /// <summary>正归还与已归还显示登记类型。</summary>
+        public bool ShowReturnKindFilter => ListStage != ReturnListStage.Pending;
+
+        /// <summary>右侧尚未打开单据时的提示，随清单阶段变化。</summary>
+        public string EditorEmptyHint => ListStage switch
+        {
+            ReturnListStage.Pending => _workspaceMode == HardDiskReturnWorkspaceMode.Approval
+                ? "左侧列出尚未发起归还的借出，供对照查看。"
+                : "请从左侧选择待归还介质发起归还。",
+            ReturnListStage.Completed => "请从左侧打开已归还的归还登记单。",
+            _ => "请从左侧打开正在办理的归还登记单。"
+        };
+
         public ObservableCollection<HardDiskMediaApplication> Applications { get; } = new();
 
         public ObservableCollection<HardDiskMediaReturnCandidate> ReturnCandidates { get; } = new();
@@ -113,7 +166,17 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public ObservableCollection<string> StatusOptions { get; } = new();
 
+        /// <summary>正归还阶段的业务状态，不含已办结。</summary>
+        public ObservableCollection<string> InProgressStatusOptions { get; } = new();
+
         public ObservableCollection<string> ApplicationTypeOptions { get; } = new();
+
+        /// <summary>上方待归还介质：全部或超期未还。</summary>
+        public ObservableCollection<string> PendingReturnFilterOptions { get; } = new()
+        {
+            ReturnStageAll,
+            PendingReturnOverdue
+        };
 
         public ObservableCollection<int> ApplicationYears { get; } = new() { DateTime.Today.Year };
 
@@ -185,6 +248,19 @@ namespace DocMgr.ViewModels.HardDiskMedia
             }
         }
 
+        /// <summary>筛选上方待归还介质。超期未还为预计归还日早于今天。</summary>
+        public string SelectedPendingReturnFilter
+        {
+            get => _selectedPendingReturnFilter;
+            set
+            {
+                if (SetProperty(ref _selectedPendingReturnFilter, value) && _isPageInitialized)
+                {
+                    ApplyListFilters();
+                }
+            }
+        }
+
         /// <summary>
         /// 待归还列表是否包含「出库(永久)」借出；默认不勾选。
         /// </summary>
@@ -227,23 +303,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
             }
         }
 
-        public bool IsLeftPanelExpanded
-        {
-            get => _isLeftPanelExpanded;
-            set
-            {
-                if (SetProperty(ref _isLeftPanelExpanded, value))
-                {
-                    OnPropertyChanged(nameof(LeftPanelToggleToolTip));
-                    OnPropertyChanged(nameof(LeftPanelToggleGlyph));
-                }
-            }
-        }
-
-        public string LeftPanelToggleToolTip => IsLeftPanelExpanded ? "收起左侧列表" : "展开左侧列表";
-
-        public string LeftPanelToggleGlyph => IsLeftPanelExpanded ? "◀" : "▶";
-
         public RelayCommand SearchCommand { get; }
 
         public RelayCommand RefreshCommand { get; }
@@ -255,8 +314,6 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public RelayCommand WithdrawCommand { get; }
 
         public RelayCommand ForceWithdrawCommand { get; }
-
-        public RelayCommand ToggleLeftPanelCommand { get; }
 
         public RelayCommand ApproveCommand { get; }
 
@@ -272,18 +329,29 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         public async Task InitializeAsync(bool overdueOnly = false, bool matchAllYears = false)
         {
-            _overdueOnly = overdueOnly;
             _matchAllYears = matchAllYears;
 
-            if (_isPageInitialized)
+            if (!_isPageInitialized)
             {
+                await LoadFilterOptionsAsync();
+                if (overdueOnly)
+                {
+                    _selectedPendingReturnFilter = PendingReturnOverdue;
+                    OnPropertyChanged(nameof(SelectedPendingReturnFilter));
+                }
+
                 await SearchAsync();
+                _isPageInitialized = true;
                 return;
             }
 
-            await LoadFilterOptionsAsync();
+            if (overdueOnly
+                && !string.Equals(_selectedPendingReturnFilter, PendingReturnOverdue, StringComparison.Ordinal))
+            {
+                SelectedPendingReturnFilter = PendingReturnOverdue;
+            }
+
             await SearchAsync();
-            _isPageInitialized = true;
         }
 
         private async Task LoadFilterOptionsAsync()
@@ -293,10 +361,16 @@ namespace DocMgr.ViewModels.HardDiskMedia
             SelectedApplicantFilter = ReturnStageAll;
 
             StatusOptions.Clear();
+            InProgressStatusOptions.Clear();
             StatusOptions.Add(ReturnStageAll);
+            InProgressStatusOptions.Add(ReturnStageAll);
             foreach (var (_, label) in ApplicationWorkflowStatus.AllOptions)
             {
                 StatusOptions.Add(label);
+                if (!string.Equals(label, ApplicationWorkflowStatus.TextCompleted, StringComparison.Ordinal))
+                {
+                    InProgressStatusOptions.Add(label);
+                }
             }
 
             SelectedStatus = ReturnStageAll;
@@ -319,11 +393,19 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 var items = await _hardDiskMediaService.SearchApplicationsAsync(keyword, null, null);
 
                 _allApplications.Clear();
-                _allApplications.AddRange(items.Where(item => HardDiskMediaApplicationViewModelHelper.IsReturnRegistrationType(item.ApplicationType)));
-
+                IEnumerable<HardDiskMediaApplication> returnItems = items
+                    .Where(item => HardDiskMediaApplicationViewModelHelper.IsReturnRegistrationType(item.ApplicationType));
                 var candidates = await _hardDiskMediaService.GetReturnRegistrationCandidatesAsync();
+                IEnumerable<HardDiskMediaReturnCandidate> candidateItems = candidates;
+                if (!OfflineApprovalPermissionSupport.IsArchiveAdmin(_userContextService.CurrentUser))
+                {
+                    returnItems = returnItems.Where(IsCurrentUserReturnApplication);
+                    candidateItems = candidateItems.Where(IsCurrentUserReturnCandidate);
+                }
+
+                _allApplications.AddRange(returnItems);
                 _allReturnCandidates.Clear();
-                _allReturnCandidates.AddRange(candidates);
+                _allReturnCandidates.AddRange(candidateItems);
 
                 await LoadSourceBorrowApplicationNosAsync();
                 UpdateApplicantFilterOptions();
@@ -342,9 +424,10 @@ namespace DocMgr.ViewModels.HardDiskMedia
             selectedCandidateKey ??= SelectedCandidate == null ? null : BuildCandidateKey(SelectedCandidate);
 
             var filteredApplications = _allApplications
-                .Where(MatchesSelectedBorrowApplicationYear)
+                .Where(MatchesSelectedReturnYear)
                 .Where(MatchesSelectedApplicantFilter)
                 .Where(MatchesSelectedRegistrationKind)
+                .Where(MatchesListStage)
                 .Where(MatchesSelectedReturnStage)
                 .ToList();
 
@@ -429,13 +512,12 @@ namespace DocMgr.ViewModels.HardDiskMedia
         {
             int currentYear = DateTime.Today.Year;
             var years = _allReturnCandidates
-                .Select(item => HardDiskMediaApplicationNoSupport.TryParseBusinessNoYear(item.SourceApplicationNo, out int year)
-                    ? year
+                .Select(item => HardDiskMediaApplicationNoSupport.TryParseBusinessNoYear(item.SourceApplicationNo, out int borrowYear)
+                    ? borrowYear
                     : (int?)null)
-                .Concat(_sourceBorrowApplicationNoByReturnId.Values.Select(sourceNo =>
-                    HardDiskMediaApplicationNoSupport.TryParseBusinessNoYear(sourceNo, out int year)
-                        ? year
-                        : (int?)null))
+                .Concat(_allApplications
+                    .Where(item => item.ApplyTime.Year > 2000)
+                    .Select(item => (int?)item.ApplyTime.Year))
                 .Where(year => year.HasValue)
                 .Select(year => year!.Value)
                 .Distinct()
@@ -463,9 +545,45 @@ namespace DocMgr.ViewModels.HardDiskMedia
             OnPropertyChanged(nameof(ApplicationYear));
         }
 
+        /// <summary>非资料管理员的归还申请列表只保留本人提出的归还。</summary>
+        private bool IsCurrentUserReturnApplication(HardDiskMediaApplication application)
+        {
+            var user = _userContextService.CurrentUser;
+            if (user == null)
+            {
+                return false;
+            }
+
+            if (application.ApplicantUserId > 0)
+            {
+                return application.ApplicantUserId == user.Id;
+            }
+
+            return string.Equals(
+                application.ApplicantName?.Trim(),
+                user.RealName?.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>非资料管理员的待归还列表只保留本人借出。</summary>
+        private bool IsCurrentUserReturnCandidate(HardDiskMediaReturnCandidate candidate)
+        {
+            var user = _userContextService.CurrentUser;
+            if (user == null)
+            {
+                return false;
+            }
+
+            return string.Equals(
+                candidate.ApplicantName?.Trim(),
+                user.RealName?.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
         private bool MatchesSelectedApplicantFilter(HardDiskMediaApplication application)
         {
-            if (string.Equals(SelectedApplicantFilter, ReturnStageAll, StringComparison.Ordinal))
+            if (!ShowBorrowerFilter
+                || string.Equals(SelectedApplicantFilter, ReturnStageAll, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -478,7 +596,8 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private bool MatchesSelectedApplicantFilter(HardDiskMediaReturnCandidate candidate)
         {
-            if (string.Equals(SelectedApplicantFilter, ReturnStageAll, StringComparison.Ordinal))
+            if (!ShowBorrowerFilter
+                || string.Equals(SelectedApplicantFilter, ReturnStageAll, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -489,18 +608,18 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        private bool MatchesSelectedBorrowApplicationYear(HardDiskMediaApplication application)
+        /// <summary>正归还、已归还按归还日期所在年筛选。</summary>
+        private bool MatchesSelectedReturnYear(HardDiskMediaApplication application)
         {
             if (_matchAllYears)
             {
                 return true;
             }
 
-            return _sourceBorrowApplicationNoByReturnId.TryGetValue(application.Id, out string? sourceBorrowApplicationNo)
-                   && HardDiskMediaApplicationNoSupport.TryParseBusinessNoYear(sourceBorrowApplicationNo, out int year)
-                   && year == _applicationYear;
+            return application.ApplyTime.Year == _applicationYear;
         }
 
+        /// <summary>待归还按来源借出单号中的年度筛选。</summary>
         private bool MatchesSelectedBorrowApplicationYear(HardDiskMediaReturnCandidate candidate)
         {
             if (_matchAllYears)
@@ -524,7 +643,7 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private bool MatchesOverdueOnlyFilter(HardDiskMediaReturnCandidate candidate)
         {
-            if (!_overdueOnly)
+            if (!string.Equals(_selectedPendingReturnFilter, PendingReturnOverdue, StringComparison.Ordinal))
             {
                 return true;
             }
@@ -555,9 +674,15 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 application.InspectionResult);
         }
 
+        private bool MatchesListStage(HardDiskMediaApplication application)
+        {
+            bool completed = application.ApplicationStatus == HardDiskMediaApplication.StatusCompleted;
+            return ListStage == ReturnListStage.Completed ? completed : !completed;
+        }
+
         private bool MatchesSelectedReturnStage(HardDiskMediaApplication application)
         {
-            if (SelectedStatus == ReturnStageAll)
+            if (ListStage != ReturnListStage.InProgress || SelectedStatus == ReturnStageAll)
             {
                 return true;
             }

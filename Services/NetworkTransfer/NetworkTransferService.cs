@@ -92,6 +92,8 @@ public sealed partial class NetworkTransferService : INetworkTransferService
         Dictionary<int, YearlyArchiveFilingFact> filingFacts =
             await _repository.GetFilingFactsByIdsAsync(filingFactIds);
         EnsureFilingFactsAvailableForInbound(poolItems, filingFacts);
+        IReadOnlyDictionary<int, FiledArchiveSearchHit> archivedHits =
+            await _archiveFilingSearchService.GetSearchHitsByFilingFactIdsAsync(filingFactIds);
 
         DateTime now = DateTime.Now;
         int sort = 1;
@@ -99,10 +101,13 @@ public sealed partial class NetworkTransferService : INetworkTransferService
         foreach (var poolItem in poolItems.OrderBy(item => item.SortOrder).ThenBy(item => item.Id))
         {
             filingFacts.TryGetValue(poolItem.FilingFactId, out YearlyArchiveFilingFact? filingFact);
+            archivedHits.TryGetValue(poolItem.FilingFactId, out FiledArchiveSearchHit? hit);
             var inboundItem = new NetworkInboundItem
             {
                 SortOrder = sort++,
-                AssetKind = NetworkTransferDomainValues.AssetKindJobData,
+                AssetKind = NetworkInboundOnNetAssetMappingSupport.ResolveAssetKind(
+                    hit?.MaterialCategory,
+                    hit?.SubCategory),
                 AssetName = string.IsNullOrWhiteSpace(poolItem.ItemName)
                     ? poolItem.MaterialName?.Trim() ?? string.Empty
                     : poolItem.ItemName.Trim(),
@@ -530,9 +535,11 @@ public sealed partial class NetworkTransferService : INetworkTransferService
         var attachments = await _repository.GetAttachmentsAsync(
             NetworkTransferDomainValues.InboundAttachmentBusinessType,
             existing.InboundNo);
+        var completeChain = await ResolveInboundApprovalChainAsync(existing);
         IReadOnlyList<string> completeErrors = NetworkInboundApplicationValidationSupport.ValidateForComplete(
             existing,
-            attachments);
+            attachments,
+            completeChain);
         if (completeErrors.Count > 0)
         {
             throw new InvalidOperationException(
@@ -2865,15 +2872,24 @@ public sealed partial class NetworkTransferService : INetworkTransferService
         return distinct.Count == 0 ? string.Empty : string.Join("、", distinct);
     }
 
-    private Task<ApprovalChainResolution> ResolveInboundApprovalChainAsync(NetworkInboundRecord record) =>
-        _approvalWorkflowService.ResolveAsync(
+    private async Task<ApprovalChainResolution> ResolveInboundApprovalChainAsync(NetworkInboundRecord record)
+    {
+        IReadOnlyDictionary<int, FiledArchiveSearchHit>? archivedHits = null;
+        IReadOnlyList<int> factIds = NetworkTransferApprovalAssetKindSupport.CollectArchivedInboundFilingFactIds(record);
+        if (factIds.Count > 0)
+        {
+            archivedHits = await _archiveFilingSearchService.GetSearchHitsByFilingFactIdsAsync(factIds);
+        }
+
+        return await _approvalWorkflowService.ResolveAsync(
             new ApprovalChainResolveRequest
             {
                 BusinessType = ApprovalWorkflowBusinessTypes.NetworkInbound,
                 ApplicantDept = record.ApplicantDept,
-                FieldValues = ApprovalChainApplySupport.BuildNetworkInboundFieldValues(record)
+                FieldValues = ApprovalChainApplySupport.BuildNetworkInboundFieldValues(record, archivedHits)
             },
             _userService.GetAllUsers());
+    }
 
     private Task<ApprovalChainResolution> ResolveOutboundApprovalChainAsync(NetworkOutboundRecord record) =>
         _approvalWorkflowService.ResolveAsync(

@@ -21,6 +21,11 @@ public interface IArchiveFilingRepository
     Task<List<YearlyArchiveRegisterRecord>> GetPendingElectronicRecordsAsync(int? year);
 
     /// <summary>
+    /// 待立档申请的申请年度：已办结且仍有未立档明细的登记单，取其创建日期年份，新年度在前。
+    /// </summary>
+    Task<List<int>> GetDistinctPendingCreatedYearsAsync();
+
+    /// <summary>
     /// 统计指定年度内已办结且模拟介质轨已全部立档的登记单数量。
     /// </summary>
     Task<int> GetFiledSimulatedRecordCountAsync(int? year);

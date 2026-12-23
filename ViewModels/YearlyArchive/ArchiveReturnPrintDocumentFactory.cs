@@ -295,7 +295,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                 BorderThickness = new Thickness(2, 2, 0, 0)
             };
 
-            // 左侧标签列固定 8 字符宽，保证「分管生产院长签字」等最长文案单行显示。
+            // 左侧标签列按 8 字份额，保证审批节点名等文案单行显示。
             PrintPageLayoutSupport.ApplyApprovalFormMainTableColumns(table);
             table.RowGroups.Add(rowGroup);
 

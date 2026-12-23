@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows.Input;
 using DocMgr.Models.NetworkTransfer;
 using DocMgr.Models.Shared;
@@ -6,6 +7,7 @@ using DocMgr.Models.SystemSettings;
 using DocMgr.Services.Interfaces;
 using DocMgr.Services.YearlyArchive;
 using DocMgr.ViewModels.Base;
+using DocMgr.ViewModels.YearlyArchive;
 using DocMgr.Views.Shared;
 
 namespace DocMgr.ViewModels.NetworkTransfer
@@ -16,6 +18,7 @@ namespace DocMgr.ViewModels.NetworkTransfer
     public sealed class NetworkInboundWorkbenchPageViewModel : ViewModelBase
     {
         public const string PendingInProgressStatus = "进行中（待办结前）";
+        private const string AllApplicantsText = "全部申请人";
 
         private readonly INetworkTransferService _service;
         private readonly IDialogService _dialogService;
@@ -24,6 +27,8 @@ namespace DocMgr.ViewModels.NetworkTransfer
         private readonly List<NetworkInboundRecord> _allRecords = new();
         private readonly int _initialRecordId;
         private bool _isInitialized;
+        private bool _isUpdatingFilters;
+        private bool _isApplicantPopupOpen;
         private int _applyYear = DateTime.Today.Year;
         private string _searchKeyword = string.Empty;
         private string _selectedStatus = "全部";
@@ -53,9 +58,16 @@ namespace DocMgr.ViewModels.NetworkTransfer
 
         public bool IsApprovalMode => _mode == NetworkTransferWorkspaceMode.Approval;
 
-        public string PageTitle => IsApplicationMode ? "入网申请" : "入网审批";
+        public string PageTitle => IsApplicationMode ? "入网申请" : "入网办理";
+
+        /// <summary>资料管理员打开申请页时提供申请人多选。</summary>
+        public bool ShowApplicantFilter =>
+            IsApplicationMode
+            && ArchiveRegisterBusinessRules.IsArchiveAdminUser(_userContextService.CurrentUser);
 
         public ObservableCollection<NetworkInboundRecord> Records { get; } = new();
+
+        public ObservableCollection<ArchiveRegisterFilterOptionViewModel> ApplicantOptions { get; } = new();
 
         public ObservableCollection<int> ApplyYears { get; } = new();
 
@@ -74,8 +86,42 @@ namespace DocMgr.ViewModels.NetworkTransfer
             {
                 if (SetProperty(ref _applyYear, value) && _isInitialized)
                 {
+                    UpdateApplicantOptions();
                     ApplyFilters();
                 }
+            }
+        }
+
+        public bool IsApplicantPopupOpen
+        {
+            get => _isApplicantPopupOpen;
+            set => SetProperty(ref _isApplicantPopupOpen, value);
+        }
+
+        public bool IsAllApplicantsSelected
+        {
+            get => ApplicantOptions.Count == 0 || ApplicantOptions.All(item => item.IsSelected);
+            set
+            {
+                if (value)
+                {
+                    SetAllApplicantSelections(true);
+                }
+            }
+        }
+
+        public string SelectedApplicantSummary
+        {
+            get
+            {
+                var selectedApplicants = ApplicantOptions
+                    .Where(item => item.IsSelected)
+                    .Select(item => item.Label)
+                    .ToList();
+
+                return selectedApplicants.Count == 0 || selectedApplicants.Count == ApplicantOptions.Count
+                    ? AllApplicantsText
+                    : string.Join("、", selectedApplicants);
             }
         }
 
@@ -186,6 +232,7 @@ namespace DocMgr.ViewModels.NetworkTransfer
                 var list = await _service.SearchInboundRecordsAsync(keyword, status: null, applyYear: null);
                 _allRecords.Clear();
                 _allRecords.AddRange(list);
+                UpdateApplicantOptions();
                 ApplyFilters();
                 if (selectedId.HasValue)
                 {
@@ -208,6 +255,17 @@ namespace DocMgr.ViewModels.NetworkTransfer
             {
                 int userId = _userContextService.CurrentUser.Id;
                 query = query.Where(item => item.ApplicantUserId == userId);
+            }
+
+            if (ShowApplicantFilter)
+            {
+                var selectedApplicants = ApplicantOptions
+                    .Where(item => item.IsSelected)
+                    .Select(item => item.Label)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                query = query.Where(item =>
+                    selectedApplicants.Count == 0
+                    || selectedApplicants.Contains(item.ApplicantName?.Trim() ?? string.Empty));
             }
 
             if (string.Equals(SelectedStatus, PendingInProgressStatus, StringComparison.Ordinal))
@@ -235,6 +293,86 @@ namespace DocMgr.ViewModels.NetworkTransfer
             }
 
             CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void UpdateApplicantOptions()
+        {
+            if (!ShowApplicantFilter)
+            {
+                foreach (var option in ApplicantOptions)
+                {
+                    option.PropertyChanged -= OnApplicantOptionPropertyChanged;
+                }
+
+                ApplicantOptions.Clear();
+                return;
+            }
+
+            var selectedApplicants = ApplicantOptions
+                .Where(item => item.IsSelected)
+                .Select(item => item.Label)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var option in ApplicantOptions)
+            {
+                option.PropertyChanged -= OnApplicantOptionPropertyChanged;
+            }
+
+            var applicants = _allRecords
+                .Where(item => item.ApplyTime.Year == ApplyYear)
+                .Where(item => !string.IsNullOrWhiteSpace(item.ApplicantName))
+                .Select(item => item.ApplicantName.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(item => item, StringComparer.CurrentCulture)
+                .ToList();
+
+            bool selectAll = selectedApplicants.Count == 0 || selectedApplicants.Count == ApplicantOptions.Count;
+
+            ApplicantOptions.Clear();
+            foreach (var applicant in applicants)
+            {
+                var option = new ArchiveRegisterFilterOptionViewModel(applicant, selectAll || selectedApplicants.Contains(applicant));
+                option.PropertyChanged += OnApplicantOptionPropertyChanged;
+                ApplicantOptions.Add(option);
+            }
+
+            OnPropertyChanged(nameof(IsAllApplicantsSelected));
+            OnPropertyChanged(nameof(SelectedApplicantSummary));
+        }
+
+        private void OnApplicantOptionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(ArchiveRegisterFilterOptionViewModel.IsSelected))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(IsAllApplicantsSelected));
+            OnPropertyChanged(nameof(SelectedApplicantSummary));
+
+            if (_isInitialized && !_isUpdatingFilters)
+            {
+                ApplyFilters();
+            }
+        }
+
+        private void SetAllApplicantSelections(bool isSelected)
+        {
+            _isUpdatingFilters = true;
+            foreach (var option in ApplicantOptions)
+            {
+                option.IsSelected = isSelected;
+            }
+
+            _isUpdatingFilters = false;
+
+            OnPropertyChanged(nameof(IsAllApplicantsSelected));
+            OnPropertyChanged(nameof(SelectedApplicantSummary));
+
+            if (_isInitialized)
+            {
+                ApplyFilters();
+            }
         }
 
         private async Task AddAsync()

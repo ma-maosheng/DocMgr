@@ -9,8 +9,16 @@
     </local:LedgerGridHost.Resources>
     <DataGrid ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource AncestorType=nt:NetworkOutboundRecordGrid}}"
               SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=nt:NetworkOutboundRecordGrid}, Mode=TwoWay}"
-              AutoGenerateColumns="False" IsReadOnly="True"
-              VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+              AutoGenerateColumns="False"
+              CanUserAddRows="False"
+              IsReadOnly="True"
+              SelectionMode="Single"
+              RowHeight="38"
+              ColumnHeaderHeight="40"
+              GridLinesVisibility="Horizontal"
+              BorderThickness="0"
+              VerticalAlignment="Stretch"
+              HorizontalAlignment="Stretch">
         <DataGrid.Columns>
             <DataGridTextColumn Header="出网单号" Binding="{Binding OutboundNo, Mode=OneWay}" Width="160"/>
             <DataGridTextColumn Header="业务状态" Binding="{Binding StatusDisplay, Mode=OneWay}" Width="160"

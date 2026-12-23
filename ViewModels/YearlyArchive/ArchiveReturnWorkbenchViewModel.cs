@@ -26,6 +26,8 @@ namespace DocMgr.ViewModels.YearlyArchive
     {
         private const string FilterAll = "全部";
         private const string OutboundFilterOverdue = "超期未还";
+        private const string ReturnKindNormal = "正常归还";
+        private const string ReturnKindAbnormal = "异常归还";
 
         private readonly IArchiveReturnService _returnService;
         private readonly IArchiveOutboundService _outboundService;
@@ -40,6 +42,10 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _searchKeyword = string.Empty;
         private string _selectedReturnStatus = FilterAll;
         private string _selectedOutboundFilter = FilterAll;
+        private string _selectedReturnKindFilter = FilterAll;
+        private string _selectedBorrowerFilter = FilterAll;
+        private ReturnListStage _listStage;
+        private bool _listsLoaded;
         private YearlyArchiveOutboundRecord? _selectedOutbound;
         private YearlyArchiveReturnRecord? _selectedReturn;
         private YearlyArchiveReturnRecord? _editingRecord;
@@ -48,7 +54,6 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _workflowHintText = string.Empty;
         private bool _isBusy;
         private bool _isAdmin;
-        private bool _isLeftPanelExpanded = true;
         private bool _isActive = true;
         private int _editingLoadGeneration;
         private readonly SemaphoreSlim _editingDbGate = new(1, 1);
@@ -66,6 +71,9 @@ namespace DocMgr.ViewModels.YearlyArchive
             IDialogService dialogService)
         {
             _workspaceMode = workspaceMode;
+            _listStage = workspaceMode == ArchiveReturnWorkspaceMode.Application
+                ? ReturnListStage.Pending
+                : ReturnListStage.InProgress;
             _returnService = returnService;
             _outboundService = outboundService;
             _userContextService = userContextService;
@@ -92,7 +100,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             ViewSignedAttachmentCommand = new RelayCommand(async _ => await ViewSignedAttachmentAsync(), _ => SelectedSignedAttachment != null);
             DeleteSignedAttachmentCommand = new RelayCommand(async _ => await DeleteSignedAttachmentAsync(), _ => !IsBusy && CanDeleteSignedAttachment && SelectedSignedAttachment != null);
             CancelEditCommand = new RelayCommand(_ => CancelEdit(), _ => IsEditing);
-            ToggleLeftPanelCommand = new RelayCommand(_ => IsLeftPanelExpanded = !IsLeftPanelExpanded);
             AssignRehomeTargetCommand = new RelayCommand<ArchiveReturnItemEditRowViewModel>(
                 async row => await AssignRehomeTargetAsync(row),
                 row => !IsBusy && IsEditable && row?.NeedsRehome == true);
@@ -112,7 +119,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         public string PageTitle => _workspaceMode switch
         {
             ArchiveReturnWorkspaceMode.Application => "归还申请",
-            _ => "审批入库"
+            _ => "归还办理"
         };
 
         public string PageSubtitle => _workspaceMode switch
@@ -124,6 +131,62 @@ namespace DocMgr.ViewModels.YearlyArchive
         /// <summary>资料室侧工作台（审批入库；含兼容旧 Handover 入口）。</summary>
         private bool IsAdminWorkbenchMode =>
             _workspaceMode is ArchiveReturnWorkspaceMode.Approval or ArchiveReturnWorkspaceMode.Handover;
+
+        /// <summary>办理页，或资料管理员打开的申请页，按借出/归还人筛选。</summary>
+        public bool ShowBorrowerFilter =>
+            IsAdminWorkbenchMode
+            || (_workspaceMode == ArchiveReturnWorkspaceMode.Application
+                && _returnService.IsArchiveAdminUser(_userContextService.CurrentUser));
+
+        /// <summary>左侧清单阶段。申请页默认待归还，办理页默认正归还。</summary>
+        public ReturnListStage ListStage
+        {
+            get => _listStage;
+            set
+            {
+                if (!SetProperty(ref _listStage, value))
+                {
+                    return;
+                }
+
+                OnPropertyChanged(nameof(ShowPendingReturnFilter));
+                OnPropertyChanged(nameof(ShowReturnKindFilter));
+                OnPropertyChanged(nameof(EditorEmptyHint));
+                if (value == ReturnListStage.InProgress
+                    && string.Equals(_selectedReturnStatus, ApplicationWorkflowStatus.TextCompleted, StringComparison.Ordinal))
+                {
+                    _selectedReturnStatus = FilterAll;
+                    OnPropertyChanged(nameof(SelectedReturnStatus));
+                }
+
+                if (_listsLoaded && !IsBusy)
+                {
+                    ApplyFilters();
+                }
+            }
+        }
+
+        /// <summary>待归还阶段显示超期筛选。</summary>
+        public bool ShowPendingReturnFilter => ListStage == ReturnListStage.Pending;
+
+        /// <summary>正归还与已归还显示登记类型。</summary>
+        public bool ShowReturnKindFilter => ListStage != ReturnListStage.Pending;
+
+        /// <summary>右侧尚未打开单据时的提示，随清单阶段变化。</summary>
+        public string EditorEmptyHint => ListStage switch
+        {
+            ReturnListStage.Pending => IsAdminWorkbenchMode
+                ? "左侧列出尚未发起归还的借出，供对照查看。"
+                : "请从左侧选择待归还出库单发起归还。",
+            ReturnListStage.Completed => "请从左侧打开已归还的归还单。",
+            _ => "请从左侧打开正在办理的归还单。"
+        };
+
+        /// <summary>办理页「借出/归还人」选项，首项为「全部」。</summary>
+        public ObservableCollection<string> BorrowerFilterOptions { get; } = new()
+        {
+            FilterAll
+        };
 
         public ObservableCollection<int> Years { get; } = new();
 
@@ -139,10 +202,30 @@ namespace DocMgr.ViewModels.YearlyArchive
             ApplicationWorkflowStatus.TextForceWithdrawn
         };
 
+        /// <summary>正归还阶段的业务状态，不含已办结。</summary>
+        public ObservableCollection<string> InProgressStatusOptions { get; } = new()
+        {
+            FilterAll,
+            ApplicationWorkflowStatus.TextDraft,
+            ApplicationWorkflowStatus.TextSubmitted,
+            ApplicationWorkflowStatus.TextApproved,
+            ApplicationWorkflowStatus.TextSignedUploaded,
+            ApplicationWorkflowStatus.TextWithdrawn,
+            ApplicationWorkflowStatus.TextForceWithdrawn
+        };
+
         public ObservableCollection<string> OutboundFilterOptions { get; } = new()
         {
             FilterAll,
             OutboundFilterOverdue
+        };
+
+        /// <summary>归还单登记类型：全部、正常归还、异常归还。</summary>
+        public ObservableCollection<string> ReturnKindFilterOptions { get; } = new()
+        {
+            FilterAll,
+            ReturnKindNormal,
+            ReturnKindAbnormal
         };
 
         public ObservableCollection<YearlyArchiveOutboundRecord> ReturnableOutbounds { get; } = new();
@@ -170,7 +253,39 @@ namespace DocMgr.ViewModels.YearlyArchive
         public string SelectedOutboundFilter
         {
             get => _selectedOutboundFilter;
-            set => SetProperty(ref _selectedOutboundFilter, value);
+            set
+            {
+                if (SetProperty(ref _selectedOutboundFilter, value) && _listsLoaded && !IsBusy)
+                {
+                    ApplyFilters();
+                }
+            }
+        }
+
+        /// <summary>按整单归还结果筛选归还单。正常归还为明细均无灭失，异常归还为存在灭失份数。</summary>
+        public string SelectedReturnKindFilter
+        {
+            get => _selectedReturnKindFilter;
+            set
+            {
+                if (SetProperty(ref _selectedReturnKindFilter, value) && _listsLoaded && !IsBusy)
+                {
+                    ApplyFilters();
+                }
+            }
+        }
+
+        /// <summary>办理页按借出人筛选待归还出库单与归还单；「全部」不过滤。</summary>
+        public string SelectedBorrowerFilter
+        {
+            get => _selectedBorrowerFilter;
+            set
+            {
+                if (SetProperty(ref _selectedBorrowerFilter, value) && _listsLoaded && !IsBusy)
+                {
+                    ApplyFilters();
+                }
+            }
         }
 
         public RelayCommand SearchCommand { get; }
@@ -193,7 +308,6 @@ namespace DocMgr.ViewModels.YearlyArchive
         public RelayCommand ViewSignedAttachmentCommand { get; }
         public RelayCommand DeleteSignedAttachmentCommand { get; }
         public RelayCommand CancelEditCommand { get; }
-        public RelayCommand ToggleLeftPanelCommand { get; }
         public RelayCommand<ArchiveReturnItemEditRowViewModel> AssignRehomeTargetCommand { get; }
 
         public int SelectedYear
@@ -275,23 +389,6 @@ namespace DocMgr.ViewModels.YearlyArchive
             get => _isBusy;
             private set => SetProperty(ref _isBusy, value);
         }
-
-        public bool IsLeftPanelExpanded
-        {
-            get => _isLeftPanelExpanded;
-            set
-            {
-                if (SetProperty(ref _isLeftPanelExpanded, value))
-                {
-                    OnPropertyChanged(nameof(LeftPanelToggleToolTip));
-                    OnPropertyChanged(nameof(LeftPanelToggleGlyph));
-                }
-            }
-        }
-
-        public string LeftPanelToggleToolTip => IsLeftPanelExpanded ? "收起左侧列表" : "展开左侧列表";
-
-        public string LeftPanelToggleGlyph => IsLeftPanelExpanded ? "◀" : "▶";
 
         public bool IsAdmin
         {
@@ -503,6 +600,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             }
 
             IsAdmin = _returnService.IsArchiveAdminUser(_userContextService.CurrentUser);
+            OnPropertyChanged(nameof(ShowBorrowerFilter));
 
             int currentYear = DateTime.Now.Year;
             Years.Clear();
@@ -531,7 +629,12 @@ namespace DocMgr.ViewModels.YearlyArchive
 
             SearchKeyword = string.Empty;
             SelectedReturnStatus = FilterAll;
-            SelectedOutboundFilter = FilterAll;
+            _selectedOutboundFilter = FilterAll;
+            OnPropertyChanged(nameof(SelectedOutboundFilter));
+            _selectedReturnKindFilter = FilterAll;
+            OnPropertyChanged(nameof(SelectedReturnKindFilter));
+            _selectedBorrowerFilter = FilterAll;
+            OnPropertyChanged(nameof(SelectedBorrowerFilter));
 
             IsBusy = true;
             try
@@ -568,14 +671,22 @@ namespace DocMgr.ViewModels.YearlyArchive
                 int? selectedReturnId = SelectedReturn?.Id;
 
                 _allReturnableOutbounds.Clear();
-                // 申请/审批入库页均加载待归还出库单，便于资料室对照借出情况。
+                // 待归还按出库申请日期所在年（借出年度）；归还单按归还日期所在年（归还年度）。
                 var returnable = await _returnService.GetReturnableOutboundsAsync(SelectedYear);
+                if (!_returnService.IsArchiveAdminUser(user))
+                {
+                    returnable = returnable
+                        .Where(record => IsCurrentUserOutbound(record, user))
+                        .ToList();
+                }
+
                 _allReturnableOutbounds.AddRange(returnable);
 
                 _allReturns.Clear();
                 var returns = await _returnService.ListReturnsAsync(SelectedYear, user);
                 _allReturns.AddRange(returns);
 
+                UpdateBorrowerFilterOptions();
                 ApplyFilters(selectedOutboundId, selectedReturnId);
             }).ConfigureAwait(true);
         }
@@ -601,12 +712,101 @@ namespace DocMgr.ViewModels.YearlyArchive
             SelectedReturn = preferredReturnId.HasValue
                 ? Returns.FirstOrDefault(record => record.Id == preferredReturnId.Value)
                 : Returns.FirstOrDefault();
+            _listsLoaded = true;
+        }
+
+        /// <summary>从当前年度的待归还出库单与归还单收集借出人，供办理页筛选。</summary>
+        private void UpdateBorrowerFilterOptions()
+        {
+            if (!ShowBorrowerFilter)
+            {
+                return;
+            }
+
+            string previous = _selectedBorrowerFilter;
+            var names = _allReturnableOutbounds
+                .Select(record => record.ApplicantName?.Trim())
+                .Concat(_allReturns.Select(record => record.BorrowerName?.Trim()))
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Cast<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+
+            BorrowerFilterOptions.Clear();
+            BorrowerFilterOptions.Add(FilterAll);
+            foreach (string name in names)
+            {
+                BorrowerFilterOptions.Add(name);
+            }
+
+            _selectedBorrowerFilter = BorrowerFilterOptions.Any(item =>
+                    string.Equals(item, previous, StringComparison.OrdinalIgnoreCase))
+                ? previous
+                : FilterAll;
+            OnPropertyChanged(nameof(SelectedBorrowerFilter));
+        }
+
+        /// <summary>正常归还：每条明细灭失份数为 0。异常归还：任意明细灭失份数大于 0。</summary>
+        private bool MatchesReturnKindFilter(YearlyArchiveReturnRecord record)
+        {
+            if (string.Equals(_selectedReturnKindFilter, FilterAll, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            bool abnormal = record.Items != null
+                && ArchiveReturnDomainValues.HasAbnormalReturnItems(record.Items);
+            if (string.Equals(_selectedReturnKindFilter, ReturnKindAbnormal, StringComparison.Ordinal))
+            {
+                return abnormal;
+            }
+
+            if (string.Equals(_selectedReturnKindFilter, ReturnKindNormal, StringComparison.Ordinal))
+            {
+                return !abnormal;
+            }
+
+            return true;
+        }
+
+        private bool MatchesBorrowerFilter(string? personName)
+        {
+            if (!ShowBorrowerFilter
+                || string.Equals(_selectedBorrowerFilter, FilterAll, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            return string.Equals(
+                personName?.Trim(),
+                _selectedBorrowerFilter.Trim(),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>非资料管理员的待归还列表只保留本人借出。</summary>
+        private static bool IsCurrentUserOutbound(YearlyArchiveOutboundRecord record, User user)
+        {
+            if (record.ApplicantUserId > 0)
+            {
+                return record.ApplicantUserId == user.Id;
+            }
+
+            return string.Equals(
+                record.ApplicantName?.Trim(),
+                user.RealName?.Trim(),
+                StringComparison.OrdinalIgnoreCase);
         }
 
         private bool MatchesOutboundFilters(YearlyArchiveOutboundRecord record)
         {
             if (SelectedOutboundFilter == OutboundFilterOverdue
                 && !IsOverdueOutbound(record))
+            {
+                return false;
+            }
+
+            if (!MatchesBorrowerFilter(record.ApplicantName))
             {
                 return false;
             }
@@ -620,9 +820,20 @@ namespace DocMgr.ViewModels.YearlyArchive
                 record.ProjectName);
         }
 
+        private bool MatchesListStage(YearlyArchiveReturnRecord record)
+        {
+            bool completed = record.Status == YearlyArchiveReturnRecord.Completed;
+            return ListStage == ReturnListStage.Completed ? completed : !completed;
+        }
+
         private bool MatchesReturnFilters(YearlyArchiveReturnRecord record)
         {
-            if (SelectedReturnStatus != FilterAll)
+            if (!MatchesListStage(record))
+            {
+                return false;
+            }
+
+            if (ListStage == ReturnListStage.InProgress && SelectedReturnStatus != FilterAll)
             {
                 if (string.Equals(
                         SelectedReturnStatus,
@@ -642,6 +853,16 @@ namespace DocMgr.ViewModels.YearlyArchive
                 {
                     return false;
                 }
+            }
+
+            if (!MatchesBorrowerFilter(record.BorrowerName))
+            {
+                return false;
+            }
+
+            if (!MatchesReturnKindFilter(record))
+            {
+                return false;
             }
 
             return MatchesKeyword(

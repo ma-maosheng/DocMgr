@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using DocMgr.Models.HardDiskMedia;
 using DocMgr.Models.Shared;
+using DocMgr.Services.YearlyArchive;
 using DocMgr.ViewModels.Base;
 using DocMgr.Views.Shared;
 
@@ -63,6 +64,10 @@ namespace DocMgr.ViewModels.HardDiskMedia
         public ObservableCollection<string> ApplicationTypeOptions { get; } = new();
 
         public string PageTitle => "出库申请";
+
+        /// <summary>资料管理员打开申请页时提供申请人多选。</summary>
+        public bool ShowApplicantFilter =>
+            ArchiveRegisterBusinessRules.IsArchiveAdminUser(_userContextService.CurrentUser);
 
         public string AddActionText => "新增申请";
 
@@ -209,7 +214,14 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 var items = await _hardDiskMediaService.SearchApplicationsAsync(keyword, null, null);
 
                 _allApplications.Clear();
-                _allApplications.AddRange(items.Where(item => HardDiskMediaApplicationViewModelHelper.IsOutboundApplicationType(item.ApplicationType)));
+                IEnumerable<HardDiskMediaApplication> outboundItems = items
+                    .Where(item => HardDiskMediaApplicationViewModelHelper.IsOutboundApplicationType(item.ApplicationType));
+                if (!ShowApplicantFilter)
+                {
+                    outboundItems = outboundItems.Where(IsCurrentUserApplication);
+                }
+
+                _allApplications.AddRange(outboundItems);
 
                 UpdateYearOptions();
                 UpdateApplicantOptions();
@@ -387,6 +399,17 @@ namespace DocMgr.ViewModels.HardDiskMedia
 
         private void UpdateApplicantOptions()
         {
+            if (!ShowApplicantFilter)
+            {
+                foreach (var option in ApplicantOptions)
+                {
+                    option.PropertyChanged -= OnApplicantOptionPropertyChanged;
+                }
+
+                ApplicantOptions.Clear();
+                return;
+            }
+
             var selectedApplicants = ApplicantOptions
                 .Where(item => item.IsSelected)
                 .Select(item => item.Label)
@@ -463,8 +486,10 @@ namespace DocMgr.ViewModels.HardDiskMedia
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var filteredItems = _allApplications
-                .Where(item => (selectedApplicants.Count == 0 || selectedApplicants.Contains(item.ApplicantName?.Trim() ?? string.Empty)) &&
-                               item.ApplyTime.Year == _applicationYear &&
+                .Where(item => !ShowApplicantFilter
+                               || selectedApplicants.Count == 0
+                               || selectedApplicants.Contains(item.ApplicantName?.Trim() ?? string.Empty))
+                .Where(item => item.ApplyTime.Year == _applicationYear &&
                                (string.Equals(SelectedStatus, "全部", StringComparison.Ordinal)
                                 || string.IsNullOrWhiteSpace(SelectedStatus)
                                 || string.Equals(item.StatusStr, SelectedStatus, StringComparison.Ordinal)))
@@ -486,10 +511,27 @@ namespace DocMgr.ViewModels.HardDiskMedia
         private bool IsCurrentUserApplicantOwner(HardDiskMediaApplication application)
         {
             return HardDiskMediaApplicationViewModelHelper.CanSubmitApplication(_userContextService.CurrentUser)
-                   && string.Equals(
-                       application.ApplicantName?.Trim(),
-                       _userContextService.CurrentUser?.RealName?.Trim(),
-                       StringComparison.OrdinalIgnoreCase);
+                   && IsCurrentUserApplication(application);
+        }
+
+        /// <summary>非资料管理员的申请列表只保留本人提出的申请。</summary>
+        private bool IsCurrentUserApplication(HardDiskMediaApplication application)
+        {
+            var user = _userContextService.CurrentUser;
+            if (user == null)
+            {
+                return false;
+            }
+
+            if (application.ApplicantUserId > 0)
+            {
+                return application.ApplicantUserId == user.Id;
+            }
+
+            return string.Equals(
+                application.ApplicantName?.Trim(),
+                user.RealName?.Trim(),
+                StringComparison.OrdinalIgnoreCase);
         }
 
         private bool CanWithdrawSelectedApplication()

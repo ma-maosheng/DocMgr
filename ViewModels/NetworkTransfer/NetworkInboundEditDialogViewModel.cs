@@ -159,13 +159,13 @@ namespace DocMgr.ViewModels.NetworkTransfer
 
         public bool HasCommittedChanges => _hasCommittedChanges;
 
-        /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「入网申请 / 入网审批」对齐。</summary>
+        /// <summary>页眉标题（流程名 · 单号 · 状态）；流程名与菜单「入网申请 / 入网办理」对齐。</summary>
         public string WindowTitle
         {
             get
             {
                 string flowName = _mode == NetworkTransferWorkspaceMode.Approval
-                    ? "入网审批"
+                    ? "入网办理"
                     : "入网申请";
                 return $"{flowName} · {(string.IsNullOrWhiteSpace(InboundNo) ? "待编单" : InboundNo)} · {StatusDisplay}";
             }

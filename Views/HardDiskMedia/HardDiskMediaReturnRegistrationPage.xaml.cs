@@ -1,5 +1,6 @@
 using DocMgr.Models.HardDiskMedia;
 using DocMgr.ViewModels.HardDiskMedia;
+using DocMgr.Views.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Windows;
@@ -29,13 +30,20 @@ namespace DocMgr.Views.HardDiskMedia
         {
             InitializeComponent();
             WorkspaceMode = workspaceMode;
+            ReturnWorkspace.WorkspaceMode = workspaceMode == HardDiskReturnWorkspaceMode.Application
+                ? ReturnWorkbenchWorkspaceMode.Application
+                : ReturnWorkbenchWorkspaceMode.Approval;
             _overdueOnly = overdueOnly;
             _matchAllYears = matchAllYears;
 
             _pageScope = App.CurrentProvider.CreateScope();
             var vmFactory = _pageScope.ServiceProvider
                 .GetRequiredService<Func<HardDiskReturnWorkspaceMode, HardDiskMediaReturnRegistrationPageViewModel>>();
-            DataContext = vmFactory(workspaceMode);
+            var viewModel = vmFactory(workspaceMode);
+            DataContext = viewModel;
+            ReturnWorkspace.WithdrawCommand = workspaceMode == HardDiskReturnWorkspaceMode.Approval
+                ? viewModel.ForceWithdrawCommand
+                : viewModel.WithdrawCommand;
 
             Loaded += HardDiskMediaReturnRegistrationPage_Loaded;
             Unloaded += HardDiskMediaReturnRegistrationPage_Unloaded;

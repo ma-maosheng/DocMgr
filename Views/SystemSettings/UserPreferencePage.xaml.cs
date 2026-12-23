@@ -31,6 +31,11 @@ namespace DocMgr.Views.SystemSettings
 
         private void UserPreferencePage_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (DataContext is UserPreferenceViewModel vm)
+            {
+                vm.RevertUnsavedTheme();
+            }
+
             Loaded -= UserPreferencePage_Loaded;
             Unloaded -= UserPreferencePage_Unloaded;
             _pageScope.Dispose();

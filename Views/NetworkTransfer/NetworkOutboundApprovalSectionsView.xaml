@@ -9,7 +9,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../YearlyArchive/ArchiveRegisterResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -18,55 +17,16 @@
         ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
         ShowTitleChrome="False"
         ShowBodyChrome="True"
-        ShowFooterChrome="True">
+        ShowFooterChrome="True"
+        FirstWorkflowCardNumber="3">
         <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
             <nt:NetworkOutboundApprovalApplicationSectionsView/>
         </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-            <StackPanel>
-                <DockPanel Margin="0,0,0,6" LastChildFill="False">
-                    <Button DockPanel.Dock="Right" Content="回填默认审批信息"
-                            Command="{Binding FillDefaultApprovalInfoCommand}"
-                            Padding="10,4"
-                            ToolTip="按当前用户与业务规则回填审批签字及资料交接默认值"/>
-                </DockPanel>
-                <viewShared:ApprovalSignatureCardsControl
-                    ShowApprovalOpinion="False"
-                    SignatureHintText="各节点仅需签字人与日期，无需签署具体意见。"/>
-            </StackPanel>
+            <viewShared:ApprovalSignatureCardsControl
+                SignatureHintText="各节点仅需签字人与日期，签字即表示同意。"/>
         </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-
-        <viewShared:ApprovalHandoverWorkspaceShell.SignatureExtraContent>
-            <Border Padding="8,6" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="3"
-                    Visibility="{Binding CanEditApprovalPaths, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <StackPanel>
-                    <TextBlock Text="审批通过前可补录本单生产网来源服务器路径；出网资料所在具体路径由系统按规范自动生成。电子介质目录与数据量须在审批通过后、确认实物交接前补录。"
-                               Foreground="#92400E" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                    <DockPanel LastChildFill="True" Margin="0,0,0,4">
-                        <TextBlock DockPanel.Dock="Left" Text="服务器路径：" Width="84" VerticalAlignment="Center"
-                                   HorizontalAlignment="Right" TextAlignment="Right"
-                                   Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                        <ComboBox Width="280" HorizontalAlignment="Left"
-                                  Style="{StaticResource NetworkInboundApprovalPathComboBoxStyle}"
-                                  ItemsSource="{Binding ApplicantServerPathOptions}"
-                                  DisplayMemberPath="PathName"
-                                  SelectedItem="{Binding SelectedServerPath, UpdateSourceTrigger=PropertyChanged}"/>
-                    </DockPanel>
-                    <TextBlock Margin="84,0,0,6" Text="{Binding SelectedServerPathInfo, Mode=OneWay}"
-                               Foreground="#475569" FontSize="11" TextWrapping="Wrap"/>
-                    <DockPanel LastChildFill="True">
-                        <TextBlock DockPanel.Dock="Left" Text="出网资料所在具体路径：" Width="160" VerticalAlignment="Top"
-                                   HorizontalAlignment="Right" TextAlignment="Right"
-                                   Margin="0,2,0,0"
-                                   Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                        <TextBlock Text="{Binding MaterialPathDisplay, Mode=OneWay}"
-                                   TextWrapping="Wrap"
-                                   Foreground="#1E293B"/>
-                    </DockPanel>
-                </StackPanel>
-            </Border>
-        </viewShared:ApprovalHandoverWorkspaceShell.SignatureExtraContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>
             <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"

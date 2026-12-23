@@ -123,6 +123,7 @@ public sealed partial class NetworkInboundEditDialogViewModel
 
         _electronicMediaEditor.UseRegisterMaterialGroups = isExternal;
         _electronicMediaEditor.AllowElectronicContentScan = isExternal;
+        _electronicMediaEditor.AllowElectronicContentScanWhenFormReadOnly = false;
         _electronicMediaEditor.ResolveCommittedProject = () => (Year, ProjectName);
         _electronicMediaEditor.ApplyScannedProjectWhenUnset = ApplyScannedYearAndProject;
         if (isExternal)

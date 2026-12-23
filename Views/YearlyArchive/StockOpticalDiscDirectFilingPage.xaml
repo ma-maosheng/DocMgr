@@ -4,7 +4,7 @@
       xmlns:viewShared="clr-namespace:DocMgr.Views.Shared"
       xmlns:ya="clr-namespace:DocMgr.Models.YearlyArchive"
       Title="存量光盘资料直办立档"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
     <Page.Resources>
         <viewShared:InverseBoolRadioConverter x:Key="InverseBoolRadioConverter"/>
         <viewShared:StringMatchRadioConverter x:Key="StringMatchRadioConverter"/>

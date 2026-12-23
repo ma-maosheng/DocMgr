@@ -50,6 +50,14 @@ namespace DocMgr.Services.YearlyArchive
             return await _archiveFilingRepository.GetPendingElectronicRecordsAsync(ParseYear(year));
         }
 
+        /// <summary>
+        /// 待立档申请的申请年度，按创建日期年份去重，新年度在前。
+        /// </summary>
+        public Task<List<int>> GetPendingApplicationYearsAsync()
+        {
+            return _archiveFilingRepository.GetDistinctPendingCreatedYearsAsync();
+        }
+
         public Task<int> GetFiledSimulatedRecordCountAsync(string? year = null)
         {
             return _archiveFilingRepository.GetFiledSimulatedRecordCountAsync(ParseYear(year));

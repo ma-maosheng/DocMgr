@@ -13,7 +13,7 @@ alwaysApply: true
 4. 同步命令：`dotnet run --project tools/SchemaDictionarySync`
 5. **勿直接改本 mdc 文件**；请改 `.cursor/schema/SchemaDictionary.yaml`，或在「高级数据管理」保存显示名后再重置 DB。
 
-> 生成时间（UTC）：2026-12-02T03:48:56Z
+> 生成时间（UTC）：2026-12-23T08:27:12Z
 
 ## 表索引
 
@@ -1152,6 +1152,7 @@ alwaysApply: true
 | 待办刷新秒数 | `ToDoRefreshSeconds` | `Int32` | 否 |
 | 待办显示条数 | `ToDoTopN` | `Int32` | 否 |
 | 确认后全部标记已读 | `MarkAllAsReadOnAcknowledge` | `Boolean` | 否 |
+| 界面色系 | `UiThemeKey` | `String` | 否 |
 | 更新时间 | `UpdatedAt` | `DateTime` | 否 |
 
 ### UserSession（用户会话）

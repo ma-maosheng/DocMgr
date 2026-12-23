@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:nt="clr-namespace:DocMgr.Views.NetworkTransfer"
       Title="在网数据台账"
-      Background="#F0F2F5">
+      Background="{DynamicResource ThemeCanvasBrush}">
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -79,8 +79,8 @@
     <Border Grid.Row="1"
             Margin="0,12,0,12"
             Padding="0"
-            Background="#FFFDF7"
-            BorderBrush="#E2C98F"
+            Background="White"
+            BorderBrush="{DynamicResource ThemeLineBrush}"
             BorderThickness="1">
       <Grid>
         <Grid.RowDefinitions>
@@ -89,30 +89,29 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" Background="#B98A2E"/>
+        <Border Grid.Row="0" Background="{DynamicResource ThemePrimaryBrush}"/>
         <TextBlock Grid.Row="1"
                    Text="在网数据台账"
                    Margin="0,12,0,4"
                    FontSize="22"
                    FontWeight="Bold"
-                   Foreground="#6F4A00"
-                   HorizontalAlignment="Center"
-                   TextDecorations="Underline"/>
+                   Foreground="{DynamicResource ThemeInkBrush}"
+                   HorizontalAlignment="Center"/>
         <TextBlock Grid.Row="2"
                    Text="Production-Network On-Net Asset Ledger"
                    Margin="0,0,0,8"
                    FontSize="12"
-                   Foreground="#9A7B3F"
+                   Foreground="{DynamicResource ThemeMutedBrush}"
                    HorizontalAlignment="Center"/>
         <Border Grid.Row="3"
                 Margin="16,0,16,12"
                 Padding="12,10"
-                Background="#FFFBEB"
-                BorderBrush="#E2C98F"
+                Background="{DynamicResource ThemeAltRowBrush}"
+                BorderBrush="{DynamicResource ThemeLineBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
           <TextBlock Text="展示已入生产网的在网资产当前态（来源、路径、密级、生命周期等）。入网办结写入、出网办结可标记曾出网；注销或销毁请使用「在网数据处置」。"
-                     Foreground="#6F4A00"
+                     Foreground="{DynamicResource ThemeInkBrush}"
                      TextWrapping="Wrap"
                      HorizontalAlignment="Center"/>
         </Border>

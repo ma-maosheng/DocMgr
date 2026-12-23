@@ -25,6 +25,11 @@ namespace DocMgr.Services.Interfaces
         Task<List<YearlyArchiveRegisterRecord>> GetPendingElectronicRecordsAsync(string? year = null);
 
         /// <summary>
+        /// 待立档申请的申请年度，按创建日期年份去重，新年度在前。
+        /// </summary>
+        Task<List<int>> GetPendingApplicationYearsAsync();
+
+        /// <summary>
         /// 统计指定年度内已办结且模拟介质轨已全部立档的登记单数量。
         /// </summary>
         Task<int> GetFiledSimulatedRecordCountAsync(string? year = null);

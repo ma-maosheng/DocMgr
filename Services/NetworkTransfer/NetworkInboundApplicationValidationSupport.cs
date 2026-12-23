@@ -102,41 +102,13 @@ public static class NetworkInboundApplicationValidationSupport
     /// </summary>
     public static IReadOnlyList<string> ValidateForComplete(
         NetworkInboundRecord record,
-        IReadOnlyList<SystemAttachment> attachments)
+        IReadOnlyList<SystemAttachment> attachments,
+        ApprovalChainResolution? approvalChain = null)
     {
         ArgumentNullException.ThrowIfNull(record);
 
         var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(record.DeptHead))
-        {
-            errors.Add($"• {ApprovalWorkflowDomainValues.DisplayDeptHead}签字缺失");
-        }
-
-        if (string.IsNullOrWhiteSpace(record.ProductionHead))
-        {
-            errors.Add($"• {ApprovalWorkflowDomainValues.DisplayProductionHead}签字缺失");
-        }
-
-        if (string.IsNullOrWhiteSpace(record.ArchiveRoomHead))
-        {
-            errors.Add($"• {ApprovalWorkflowDomainValues.DisplayArchiveRoomHead}签字缺失");
-        }
-
-        if (string.IsNullOrWhiteSpace(record.ArchiveDeputyPresident))
-        {
-            errors.Add($"• {ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident}签字缺失");
-        }
-
-        if (string.IsNullOrWhiteSpace(record.Deliverer))
-        {
-            errors.Add("• 移交人签字缺失");
-        }
-
-        if (string.IsNullOrWhiteSpace(record.Administrator))
-        {
-            errors.Add("• 资料员签字缺失");
-        }
-
+        CollectCompleteSignerErrors(record, errors, approvalChain);
         CollectInboundPathErrors(record, errors);
         CollectMandatoryAttachmentErrors(record, attachments ?? Array.Empty<SystemAttachment>(), errors);
         return errors;
@@ -201,6 +173,51 @@ public static class NetworkInboundApplicationValidationSupport
         }
 
         if (string.IsNullOrWhiteSpace(handoverInput.Administrator))
+        {
+            errors.Add("• 资料员签字缺失");
+        }
+    }
+
+    private static void CollectCompleteSignerErrors(
+        NetworkInboundRecord record,
+        List<string> errors,
+        ApprovalChainResolution? approvalChain)
+    {
+        if (approvalChain != null)
+        {
+            errors.AddRange(ApprovalChainApplySupport.CollectMissingSignerErrors(
+                approvalChain,
+                nodeKey => ApprovalChainApplySupport.ReadNetworkInboundSigner(record, nodeKey)));
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(record.DeptHead))
+            {
+                errors.Add($"• {ApprovalWorkflowDomainValues.DisplayDeptHead}签字缺失");
+            }
+
+            if (string.IsNullOrWhiteSpace(record.ProductionHead))
+            {
+                errors.Add($"• {ApprovalWorkflowDomainValues.DisplayProductionHead}签字缺失");
+            }
+
+            if (string.IsNullOrWhiteSpace(record.ArchiveRoomHead))
+            {
+                errors.Add($"• {ApprovalWorkflowDomainValues.DisplayArchiveRoomHead}签字缺失");
+            }
+
+            if (string.IsNullOrWhiteSpace(record.ArchiveDeputyPresident))
+            {
+                errors.Add($"• {ApprovalWorkflowDomainValues.DisplayArchiveDeputyPresident}签字缺失");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(record.Deliverer))
+        {
+            errors.Add("• 移交人签字缺失");
+        }
+
+        if (string.IsNullOrWhiteSpace(record.Administrator))
         {
             errors.Add("• 资料员签字缺失");
         }

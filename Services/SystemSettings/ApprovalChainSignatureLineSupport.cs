@@ -104,6 +104,8 @@ namespace DocMgr.Services.SystemSettings
             "生产管理科负责人" => ApprovalWorkflowDomainValues.NodeProductionHead,
             "分管资料副院长" => ApprovalWorkflowDomainValues.NodeArchiveDeputyPresident,
             "分管生产副院长" => ApprovalWorkflowDomainValues.NodeProductionVicePresident,
+            "分管资料院长签字" => ApprovalWorkflowDomainValues.NodeArchiveDeputyPresident,
+            "分管生产院长签字" => ApprovalWorkflowDomainValues.NodeProductionVicePresident,
             _ => string.Empty
         };
     }

@@ -59,8 +59,7 @@ namespace DocMgr.Infrastructure.DebugUi
             Add<LoginWindow>("APP-LOGIN", "登录窗口");
 
             // YA Pages
-            Add<ArchiveRegisterApplicationPage>("YA-REG-APP", "建档申请");
-            Add<ArchiveRegisterApprovalPage>("YA-REG-APV", "申请审批");
+            Add<ArchiveRegisterWorkbenchPage>("YA-REG", "建档申请/建档办理");
             Add<ArchiveFilingPage>("YA-FIL", "资料立档");
             Add<StockOpticalDiscDirectFilingPage>("YA-FIL-SOD", "存量光盘资料直办立档");
             Add<StockHardDiskDirectFilingPage>("YA-FIL-STK", "存量硬盘资料直办立档");
@@ -73,8 +72,7 @@ namespace DocMgr.Infrastructure.DebugUi
             Add<StockContainerOverviewPage>("YA-STK-OVW", "库管资料总览");
             Add<ArchiveDetailPage>("YA-DTL", "资料查看");
             Add<ArchiveSearchPage>("YA-SCH", "资料检索(综合模式)");
-            Add<ArchiveOutboundApplyPage>("YA-OB-APP", "借出申请");
-            Add<ArchiveOutboundApprovalPage>("YA-OB-APV", "审批出库");
+            Add<ArchiveOutboundWorkbenchPage>("YA-OB", "借出申请/借出办理");
             Add<ArchiveOutboundHandoverPage>("YA-OB-HND", "出库交接");
             Add<ArchiveReturnWorkbenchPage>("YA-RTN", "归还申请/审批入库");
             Add<ArchiveCirculationLedgerPage>("YA-CIR-LDG", "流转台账");
@@ -118,8 +116,7 @@ namespace DocMgr.Infrastructure.DebugUi
             // HD / OD Pages
             Add<HardDiskMediaPage>("HD-MED", "概览");
             Add<HardDiskMediumLedgerPage>("HD-LDG", "初始登记");
-            Add<HardDiskMediaOutboundApplicationPage>("HD-OB-APP", "出库申请");
-            Add<HardDiskMediaApprovalPage>("HD-OB-APV", "出库办理");
+            Add<HardDiskMediaOutboundWorkbenchPage>("HD-OB", "出库申请/出库办理");
             Add<HardDiskMediaReturnRegistrationPage>("HD-RTN", "归还申请/归还办理");
             Add<HardDiskMediaTransactionPage>("HD-TXN", "硬盘台账");
             Add<HardDiskDisposalPage>("HD-DSP", "离库处置");

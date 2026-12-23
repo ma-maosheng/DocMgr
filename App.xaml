@@ -5,7 +5,8 @@
              xmlns:config="clr-namespace:DocMgr.Config"
              xmlns:viewShared="clr-namespace:DocMgr.Views.Shared">
     <Application.Resources>
-        <ResourceDictionary>
+        <ResourceDictionary xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
+                            po:Freeze="False">
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Views/Shared/FormResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
@@ -25,7 +26,8 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4">
+                                CornerRadius="5"
+                                SnapsToDevicePixels="True">
                             <ContentPresenter x:Name="ButtonContent"
                                               Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="Center"
@@ -34,16 +36,16 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.92"/>
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.94"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82"/>
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.84"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#E5E7EB"/>
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#CBD5E1"/>
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource ThemeButtonDisabledFillBrush}"/>
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource ThemeButtonDisabledBorderBrush}"/>
                                 <Setter TargetName="ButtonBorder" Property="Opacity" Value="1"/>
-                                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="#FF8C8585"/>
+                                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource ThemeDisabledInkBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -52,21 +54,21 @@
         </Style>
 
         <Style x:Key="ButtonNormalStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
-            <Setter Property="Background" Value="#607D8B"/>
-            <Setter Property="BorderBrush" Value="#546E7A"/>
+            <Setter Property="Background" Value="{DynamicResource ThemePrimaryButtonBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemePrimaryDarkBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
 
         <Style x:Key="ButtonCautionStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
-            <Setter Property="Background" Value="#A86B6B"/>
-            <Setter Property="BorderBrush" Value="#8F5555"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeDangerButtonBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeDangerDarkBrush}"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
 
         <Style x:Key="ButtonSecondaryStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
-            <Setter Property="Background" Value="#607D8B"/>
-            <Setter Property="BorderBrush" Value="#546E7A"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeSecondaryFillBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeSecondaryBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemePrimaryDarkBrush}"/>
         </Style>
 
         <Style x:Key="FormInlineButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonNormalStyle}">
@@ -119,15 +121,20 @@
 
         <Style x:Key="ToolbarCardBorderStyle" TargetType="Border">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="15"/>
             <Setter Property="Margin" Value="0,0,0,15"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
         </Style>
 
         <Style TargetType="{x:Type Window}">
             <Setter Property="Title" Value="{x:Static config:DocMgrBranding.ApplicationTitle}"/>
             <Setter Property="MaxWidth" Value="1400"/>
             <Setter Property="MaxHeight" Value="900"/>
+            <Setter Property="FontFamily" Value="{StaticResource ThemeFontFamily}"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeCanvasBrush}"/>
         </Style>
 
         <Style TargetType="ScrollViewer">
@@ -140,26 +147,29 @@
 
         <Style x:Key="StandardDataGridRowStyle" TargetType="DataGridRow">
             <Setter Property="Background" Value="White"/>
-            <Setter Property="Foreground" Value="#212121"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
             <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ThemeRowHoverBrush}"/>
+                </Trigger>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#F5EDCF"/>
-                    <Setter Property="Foreground" Value="#212121"/>
+                    <Setter Property="Background" Value="{DynamicResource ThemeSelectBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
                 </Trigger>
                 <MultiTrigger>
                     <MultiTrigger.Conditions>
                         <Condition Property="IsSelected" Value="True"/>
                         <Condition Property="Selector.IsSelectionActive" Value="False"/>
                     </MultiTrigger.Conditions>
-                    <Setter Property="Background" Value="#FAF3E0"/>
-                    <Setter Property="Foreground" Value="#212121"/>
+                    <Setter Property="Background" Value="{DynamicResource ThemeSelectInactiveBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
                 </MultiTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="StandardDataGridCellStyle" TargetType="DataGridCell">
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="#212121"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -176,8 +186,8 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#F5EDCF"/>
-                    <Setter Property="Foreground" Value="#212121"/>
+                    <Setter Property="Background" Value="{DynamicResource ThemeSelectBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
                     <Setter Property="BorderBrush" Value="Transparent"/>
                 </Trigger>
                 <MultiTrigger>
@@ -185,10 +195,23 @@
                         <Condition Property="IsSelected" Value="True"/>
                         <Condition Property="Selector.IsSelectionActive" Value="False"/>
                     </MultiTrigger.Conditions>
-                    <Setter Property="Background" Value="#FAF3E0"/>
-                    <Setter Property="Foreground" Value="#212121"/>
+                    <Setter Property="Background" Value="{DynamicResource ThemeSelectInactiveBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource ThemeInkBrush}"/>
                 </MultiTrigger>
             </Style.Triggers>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource ThemeGridHeaderBrush}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemePrimaryDarkBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+            <Setter Property="SeparatorBrush" Value="{DynamicResource ThemePrimaryDarkBrush}"/>
         </Style>
 
         <Style TargetType="DataGrid">
@@ -202,6 +225,12 @@
             <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
             <Setter Property="RowStyle" Value="{StaticResource StandardDataGridRowStyle}"/>
             <Setter Property="CellStyle" Value="{StaticResource StandardDataGridCellStyle}"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource ThemeGridLineBrush}"/>
+            <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource ThemeGridLineBrush}"/>
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource ThemeAltRowBrush}"/>
+            <Setter Property="RowBackground" Value="White"/>
         </Style>
 
         <Style TargetType="ListView">
@@ -217,6 +246,8 @@
         </Style>
 
         <Style TargetType="Page">
+            <Setter Property="FontFamily" Value="{StaticResource ThemeFontFamily}"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeCanvasBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Page">
@@ -245,7 +276,7 @@
 
         <!-- 垂直分隔线样式 (VerticalSeparatorStyle) -->
         <Style x:Key="VerticalSeparatorStyle" TargetType="Separator">
-            <Setter Property="Background" Value="#E8E8E8"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeLineBrush}"/>
             <Setter Property="Margin" Value="8,4"/>
             <Setter Property="Width" Value="1"/>
             <Setter Property="Template">
@@ -260,14 +291,7 @@
         </Style>
 
         <!-- [New] DataGrid Header Style for Global Use -->
-        <Style TargetType="DataGridColumnHeader" x:Key="DataGridHeaderStyle">
-            <Setter Property="Background" Value="#FF397E7A"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Padding" Value="10,12"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-        </Style>
+        <Style TargetType="DataGridColumnHeader" x:Key="DataGridHeaderStyle" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}"/>
 
         <Style TargetType="Label" BasedOn="{StaticResource FormLabelStyle}"/>
 
@@ -287,11 +311,49 @@
 
         <Style TargetType="DatePicker" BasedOn="{StaticResource FormDatePickerStyle}"/>
 
+        <Style TargetType="DatePickerTextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DatePickerTextBox">
+                        <Grid Background="Transparent">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"/>
+                            <TextBlock x:Name="PART_Watermark"
+                                       Text="选择日期"
+                                       Foreground="{DynamicResource ThemeDisabledInkBrush}"
+                                       Margin="{TemplateBinding Padding}"
+                                       VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       IsHitTestVisible="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="PART_Watermark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="Text" Value="{x:Null}">
+                                <Setter TargetName="PART_Watermark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style TargetType="PasswordBox">
             <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
             <Setter Property="Padding" Value="6,0"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeInputFillBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource ThemePrimaryBrush}"/>
+            <Setter Property="Template" Value="{StaticResource ThemePasswordBoxTemplate}"/>
         </Style>
 
         </ResourceDictionary>

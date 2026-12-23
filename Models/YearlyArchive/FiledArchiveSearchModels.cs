@@ -286,6 +286,9 @@ namespace DocMgr.Models.YearlyArchive
         public int? ProjectId { get; init; }
 
         public string ProjectName { get; init; } = string.Empty;
+
+        /// <summary>项目实施年度。同名项目需要区分时用于下拉显示。</summary>
+        public string ImplementYear { get; init; } = string.Empty;
     }
 
     /// <summary>
@@ -322,10 +325,6 @@ namespace DocMgr.Models.YearlyArchive
 
         /// <summary>空表示全部；<see cref="FilingFactArchiveCopyRole.Original"/> 或 <see cref="FilingFactArchiveCopyRole.Backup"/>。</summary>
         public string ArchiveCopyRole { get; set; } = string.Empty;
-
-        public DateTime? FiledFrom { get; set; }
-
-        public DateTime? FiledTo { get; set; }
 
         /// <summary>指定立档事实 Id 时精确跳转定位（忽略其他筛选）。</summary>
         public int? FilingFactId { get; set; }

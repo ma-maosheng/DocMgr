@@ -95,6 +95,9 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public int DataSimulatedMediaCount => MediaEntries.Count(m => IsDataSimulated(m));
 
+        /// <summary>模拟介质处置固定为介质留存，工具条以标签显示。</summary>
+        public string SimulatedDispositionDisplay => ArchiveRegisterDomainValues.SimulatedDispositionRetain;
+
         private string _selectedSimulatedMediaType = string.Empty;
         public string SelectedSimulatedMediaType
         {
@@ -491,7 +494,20 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         private void RemoveRegisterMaterial(MediaMaterialGroupViewModel? group)
         {
-            group?.Owner.RemoveMaterialGroup(group);
+            MediaEntryViewModel? media = group?.Owner;
+            media?.RemoveMaterialGroup(group);
+            RemoveMediaEntryWhenMaterialsCleared(media);
+        }
+
+        /// <summary>最后一份资料名称删除后，资料明细卡片已空，从页面移除该介质。</summary>
+        private void RemoveMediaEntryWhenMaterialsCleared(MediaEntryViewModel? media)
+        {
+            if (media == null || !media.UsesRegisterMaterialGroups || media.Materials.Count > 0)
+            {
+                return;
+            }
+
+            RemoveMediaEntry(media);
         }
 
         private void RemoveMediaItem(MediaItemViewModel? i)

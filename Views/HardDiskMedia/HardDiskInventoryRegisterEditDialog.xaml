@@ -10,7 +10,7 @@
         MinHeight="720"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
-        Background="#F0F2F5">
+        Background="{DynamicResource ThemeCanvasBrush}">
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -33,7 +33,8 @@
                                              ShellKind="{x:Static models:ApprovalWorkflowShellKind.DisposalUnlockUpload}"
                                              StretchHeaderToViewport="True"
                                              SubmitButtonText="{x:Static models:ApprovalWorkflowShellCopySupport.SubmitInventoryRegisterButtonText}"
-                                             ConfirmMidStepButtonTextOverride="{x:Static models:ApprovalWorkflowShellCopySupport.ConfirmUploadAttachmentInfoButtonText}">
+                                             ConfirmMidStepButtonTextOverride="{x:Static models:ApprovalWorkflowShellCopySupport.ConfirmUploadAttachmentInfoButtonText}"
+                                             FirstWorkflowCardNumber="3">
     <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
       <!-- 撑满壳层业务头视口：基本信息固定，双列表吃剩余高度并整行对齐 -->
       <Grid VerticalAlignment="Stretch">
@@ -293,7 +294,7 @@
     </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
     <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-      <viewShared:ApprovalSignatureCardsControl ShowApprovalOpinion="False"/>
+      <viewShared:ApprovalSignatureCardsControl/>
     </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
 
     <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>

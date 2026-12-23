@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using DocMgr.Infrastructure.UiTheme;
 using DocMgr.Models.Shared;
 using DocMgr.Models.SystemSettings;
 using DocMgr.ViewModels.HardDiskMedia;
@@ -447,6 +448,15 @@ internal static class Program
         Assert(
             "B·横幅含确认可上传",
             ApprovalWorkflowShellCopySupport.GetWorkspaceBannerText(b).Contains("确认可上传", StringComparison.Ordinal));
+        Assert("A·中间卡片=交接信息",
+            ApprovalWorkflowShellCopySupport.GetMidStepCardTitle(a)
+            == ApprovalWorkflowShellCopySupport.SectionTitleHandover);
+        Assert("B·中间卡片=确认可上传",
+            ApprovalWorkflowShellCopySupport.GetMidStepCardTitle(b)
+            == ApprovalWorkflowShellCopySupport.SectionTitleConfirmUpload);
+        Assert("卡片标题·续编",
+            ApprovalWorkflowShellCopySupport.FormatCardTitle(3, ApprovalWorkflowShellCopySupport.SectionTitleApproval)
+            == "3. 审批信息");
 
         Console.WriteLine();
     }
@@ -627,7 +637,86 @@ internal static class Program
                 text.Contains("ApplicationHandover", StringComparison.Ordinal));
             Assert($"{code} · ApprovalSignatureCardsControl",
                 text.Contains("ApprovalSignatureCardsControl", StringComparison.Ordinal));
+            Assert($"{code} · 卡片续编 3",
+                text.Contains("FirstWorkflowCardNumber=\"3\"", StringComparison.Ordinal));
         }
+
+        (string Code, string RelPath, string Card2Title)[] headerCards =
+        [
+            ("HD-OB-APV", @"Views\HardDiskMedia\HardDiskMediaApprovalEditDialog.xaml", "2. 关联介质"),
+            ("YA-OB", @"Views\YearlyArchive\ArchiveOutboundApprovalPanel.xaml", "2. 拟领用资料"),
+            ("NT-IB-HDR", @"Views\NetworkTransfer\NetworkInboundApprovalApplicationSectionsView.xaml", "2. 资料信息"),
+            ("NT-OB-HDR", @"Views\NetworkTransfer\NetworkOutboundApprovalApplicationSectionsView.xaml", "2. 资料信息"),
+            ("YA-REG-HDR", @"Views\YearlyArchive\ArchiveRegisterApprovalApplicationSectionsView.xaml", "2. 资料信息"),
+            ("YA-RTN", @"Views\YearlyArchive\ArchiveReturnWorkbenchPage.xaml", "2. 归还明细"),
+            ("HD-RTN", @"Views\HardDiskMedia\HardDiskMediaReturnRegistrationPage.xaml", "2. 归还介质")
+        ];
+
+        foreach (var (code, rel, card2Title) in headerCards)
+        {
+            var path = Path.Combine(root, rel);
+            var text = File.ReadAllText(path);
+            Assert($"{code} · 1. 申请信息",
+                text.Contains("Header=\"1. 申请信息\"", StringComparison.Ordinal));
+            Assert($"{code} · {card2Title}",
+                text.Contains($"Header=\"{card2Title}\"", StringComparison.Ordinal));
+            Assert($"{code} · 申请人信息",
+                text.Contains("申请人信息：", StringComparison.Ordinal));
+        }
+
+        var hdOutbound = File.ReadAllText(Path.Combine(root, @"Views\HardDiskMedia\HardDiskMediaApprovalEditDialog.xaml"));
+        Assert("HD-OB-APV · 卡片续编 3",
+            hdOutbound.Contains("FirstWorkflowCardNumber=\"3\"", StringComparison.Ordinal));
+        var yaReturn = File.ReadAllText(Path.Combine(root, @"Views\YearlyArchive\ArchiveReturnWorkbenchPage.xaml"));
+        Assert("YA-RTN · 卡片续编 3",
+            yaReturn.Contains("FirstWorkflowCardNumber=\"3\"", StringComparison.Ordinal));
+        var hdReturn = File.ReadAllText(Path.Combine(root, @"Views\HardDiskMedia\HardDiskMediaReturnRegistrationPage.xaml"));
+        Assert("HD-RTN · 卡片续编 3",
+            hdReturn.Contains("FirstWorkflowCardNumber=\"3\"", StringComparison.Ordinal));
+        var yaOutbound = File.ReadAllText(Path.Combine(root, @"Views\YearlyArchive\ArchiveOutboundApprovalPanel.xaml"));
+        Assert("YA-OB · 已去掉出库明细标题",
+            !yaOutbound.Contains("2. 出库明细", StringComparison.Ordinal));
+
+        var inboundHeader = File.ReadAllText(Path.Combine(root, @"Views\NetworkTransfer\NetworkInboundApprovalApplicationSectionsView.xaml"));
+        var inboundApproval = File.ReadAllText(Path.Combine(root, @"Views\NetworkTransfer\NetworkInboundApprovalSectionsView.xaml"));
+        Assert("NT-IB · 资料信息保留路径补录",
+            inboundHeader.Contains("FillDefaultMaterialPathCommand", StringComparison.Ordinal)
+            && inboundHeader.Contains("CanEditApprovalPaths", StringComparison.Ordinal));
+        Assert("NT-IB · 审批信息不重复路径补录",
+            !inboundApproval.Contains("FillDefaultMaterialPathCommand", StringComparison.Ordinal)
+            && inboundApproval.Contains("借出硬盘归位", StringComparison.Ordinal));
+
+        var outboundHeader = File.ReadAllText(Path.Combine(root, @"Views\NetworkTransfer\NetworkOutboundApprovalApplicationSectionsView.xaml"));
+        var outboundApproval = File.ReadAllText(Path.Combine(root, @"Views\NetworkTransfer\NetworkOutboundApprovalSectionsView.xaml"));
+        Assert("NT-OB · 资料信息保留路径补录",
+            outboundHeader.Contains("CanEditApprovalPaths", StringComparison.Ordinal)
+            && outboundHeader.Contains("SelectedServerPath", StringComparison.Ordinal));
+        Assert("NT-OB · 审批信息不重复路径补录",
+            !outboundApproval.Contains("CanEditApprovalPaths", StringComparison.Ordinal)
+            && !outboundApproval.Contains("SelectedServerPath", StringComparison.Ordinal));
+        Assert("NT-IB · 审批信息无回填按钮",
+            !inboundApproval.Contains("回填默认审批信息", StringComparison.Ordinal)
+            && !inboundApproval.Contains("FillDefaultApprovalInfoCommand", StringComparison.Ordinal));
+        var inboundMediaHost = File.ReadAllText(Path.Combine(root, @"ViewModels\NetworkTransfer\NetworkInboundEditDialogViewModel.ElectronicMediaHost.cs"));
+        Assert("NT-IB · 办理页锁定后禁止改写电子明细",
+            inboundMediaHost.Contains("AllowElectronicContentScanWhenFormReadOnly = false", StringComparison.Ordinal));
+        var electronicMediaVm = File.ReadAllText(Path.Combine(root, @"ViewModels\YearlyArchive\ElectronicMediaEditingViewModel.cs"));
+        Assert("NT-IB · 办理页查看明细不依赖改写权限",
+            electronicMediaVm.Contains("CanViewElectronicContentEntries()", StringComparison.Ordinal)
+            && electronicMediaVm.Contains("CanMutateElectronicContentScan", StringComparison.Ordinal));
+        Assert("NT-OB · 审批信息无回填按钮",
+            !outboundApproval.Contains("回填默认审批信息", StringComparison.Ordinal)
+            && !outboundApproval.Contains("FillDefaultApprovalInfoCommand", StringComparison.Ordinal));
+
+        var shellXaml = File.ReadAllText(Path.Combine(root, @"Views\Shared\ApprovalHandoverWorkspaceShell.xaml"));
+        Assert("壳 · 审批卡片标题绑定",
+            shellXaml.Contains("ApprovalCardTitle", StringComparison.Ordinal));
+        Assert("壳 · 中间卡片标题绑定",
+            shellXaml.Contains("MidStepCardTitle", StringComparison.Ordinal));
+        Assert("壳 · 附件卡片标题绑定",
+            shellXaml.Contains("AttachmentCardTitle", StringComparison.Ordinal));
+        Assert("壳 · 已去掉蓝卡总标题",
+            !shellXaml.Contains("审批与交接信息", StringComparison.Ordinal));
 
         Console.WriteLine();
     }
@@ -683,6 +772,7 @@ internal static class Program
                 Source = new Uri("pack://application:,,,/DocMgr;component/Views/Shared/FormResources.xaml", UriKind.Absolute)
             });
             Assert("加载 FormResources", true);
+            VerifyUiThemeApply();
         }
         catch (Exception ex)
         {
@@ -723,6 +813,52 @@ internal static class Program
         app.Resources["ToolbarActionButtonStyle"] = new Style(typeof(Button)) { BasedOn = normal };
     }
 
+    private static void VerifyUiThemeApply()
+    {
+        var canvas = new Border();
+        canvas.SetResourceReference(Border.BackgroundProperty, "ThemeCanvasBrush");
+        var window = new Window
+        {
+            Width = 120,
+            Height = 80,
+            ShowInTaskbar = false,
+            WindowStyle = WindowStyle.None,
+            Opacity = 0,
+            Content = canvas
+        };
+
+        try
+        {
+            window.Show();
+            UiThemeApplySupport.Apply(UiThemeKeys.InkBlue);
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+
+            Assert(
+                "墨蓝主色写入主题画刷",
+                Application.Current.TryFindResource("ThemePrimaryBrush") is SolidColorBrush primary
+                    && primary.Color == (Color)ColorConverter.ConvertFromString("#2C5F8A")!);
+            Assert(
+                "墨蓝画布刷新已加载界面",
+                canvas.Background is SolidColorBrush canvasBrush
+                    && canvasBrush.Color == (Color)ColorConverter.ConvertFromString("#F2F5F8")!);
+
+            UiThemeApplySupport.ApplyDefault();
+            window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert(
+                "恢复雾灰画布",
+                canvas.Background is SolidColorBrush restored
+                    && restored.Color == (Color)ColorConverter.ConvertFromString("#F5F6F7")!);
+        }
+        catch (Exception ex)
+        {
+            Assert("界面色系切换", false, ex.Message);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void SmokeShellControl()
     {
         try
@@ -736,12 +872,28 @@ internal static class Program
                 shell.ConfirmMidStepButtonText == ApprovalWorkflowShellCopySupport.ConfirmPhysicalHandoverButtonText);
             Assert("壳·A 打印文案",
                 shell.PrintButtonText == ApprovalWorkflowShellCopySupport.PrintHandoverSheetButtonText);
+            Assert("壳·A 审批卡片",
+                shell.ApprovalCardTitle == "1. 审批信息");
+            Assert("壳·A 交接卡片",
+                shell.MidStepCardTitle == "2. 交接信息");
+            Assert("壳·A 附件卡片",
+                shell.AttachmentCardTitle == "3. 附件材料");
+
+            shell.FirstWorkflowCardNumber = 3;
+            Assert("壳·续编审批卡片",
+                shell.ApprovalCardTitle == "3. 审批信息");
+            Assert("壳·续编交接卡片",
+                shell.MidStepCardTitle == "4. 交接信息");
+            Assert("壳·续编附件卡片",
+                shell.AttachmentCardTitle == "5. 附件材料");
 
             shell.ShellKind = ApprovalWorkflowShellKind.DisposalUnlockUpload;
             Assert("壳·切换 B 中间文案",
                 shell.ConfirmMidStepButtonText == ApprovalWorkflowShellCopySupport.ConfirmUploadButtonText);
             Assert("壳·切换 B 打印文案",
                 shell.PrintButtonText == ApprovalWorkflowShellCopySupport.PrintApprovalFormButtonText);
+            Assert("壳·切换 B 中间卡片",
+                shell.MidStepCardTitle == "4. 确认可上传");
         }
         catch (Exception ex)
         {

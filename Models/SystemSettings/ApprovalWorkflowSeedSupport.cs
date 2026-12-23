@@ -60,7 +60,20 @@ namespace DocMgr.Models.SystemSettings
                 enableProductionVp: false,
                 now));
 
-            // 入网：同建档
+            // 入网：文档类、软件类仅部门审核；其余同建档
+            rules.Add(Create(
+                ApprovalWorkflowBusinessTypes.NetworkInbound,
+                "文档类、软件类",
+                priority: 10,
+                enableDept: true,
+                enableArchiveRoom: false,
+                enableProduction: false,
+                enableArchiveVp: false,
+                enableProductionVp: false,
+                now,
+                field1: ApprovalWorkflowDomainValues.FieldAllDocumentOrSoftware,
+                value1: ApprovalWorkflowDomainValues.Yes));
+
             rules.Add(Create(
                 ApprovalWorkflowBusinessTypes.NetworkInbound,
                 "默认（年度资料出入网管理·入网申请）",
@@ -72,7 +85,22 @@ namespace DocMgr.Models.SystemSettings
                 enableProductionVp: false,
                 now));
 
-            // 出网：资料室存档 → 分管资料；其余（含院内/院外）→ 分管生产
+            // 出网：文档类、软件类且非资料室存档仅部门审核；资料室存档 → 分管资料；其余 → 分管生产
+            rules.Add(Create(
+                ApprovalWorkflowBusinessTypes.NetworkOutbound,
+                "文档类、软件类（非资料室存档）",
+                priority: 10,
+                enableDept: true,
+                enableArchiveRoom: false,
+                enableProduction: false,
+                enableArchiveVp: false,
+                enableProductionVp: false,
+                now,
+                field1: ApprovalWorkflowDomainValues.FieldAllDocumentOrSoftware,
+                value1: ApprovalWorkflowDomainValues.Yes,
+                field2: ApprovalWorkflowDomainValues.FieldNotArchiveFilingDestination,
+                value2: ApprovalWorkflowDomainValues.Yes));
+
             rules.Add(Create(
                 ApprovalWorkflowBusinessTypes.NetworkOutbound,
                 "资料室存档",

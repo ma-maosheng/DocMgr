@@ -2,34 +2,31 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:nt="clr-namespace:DocMgr.Views.NetworkTransfer"
-      Title="入网申请" Background="#F0F2F5">
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-    </Grid.RowDefinitions>
-    <Border Style="{StaticResource ToolbarCardBorderStyle}" Padding="16,12">
-      <StackPanel Orientation="Horizontal">
-        <Button Content="新增入网" ToolTip="选择档外资料或存档资料入网，系统自动决定关联任务"
-                Command="{Binding AddCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
-        <Button Content="打开办理" Command="{Binding OpenCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
-        <Button Content="撤回作废" Command="{Binding WithdrawCommand}" Style="{StaticResource ToolbarDangerButtonStyle}" Width="96" Margin="0,0,16,0"/>
-        <TextBlock Text="业务状态：" VerticalAlignment="Center" Margin="0,0,0,0"/>
-        <ComboBox Width="200" Style="{StaticResource ToolbarFilterComboBoxStyle}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                  ToolTip="可按业务状态筛选；选【全部】列出各状态申请（含未提交）"/>
-        <TextBlock Text="年度：" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        <ComboBox Width="90" Style="{StaticResource ToolbarFilterComboBoxStyle}" ItemsSource="{Binding ApplyYears}" SelectedItem="{Binding ApplyYear}"/>
-        <TextBlock Text="关键词：" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        <TextBox Width="160" Height="32" VerticalContentAlignment="Center" Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
-                 ToolTip="入网单号、申请人、项目名称、明细资料名称/表单号"/>
-        <Button Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="72" Margin="10,0,0,0"/>
-        <Button Content="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="72" Margin="8,0,0,0"/>
-      </StackPanel>
-    </Border>
-    <nt:NetworkInboundRecordGrid Grid.Row="1" Margin="12"
-                                ItemsSource="{Binding Records}"
-                                SelectedItem="{Binding SelectedRecord}"
-                                ShowItemCount="True"
-                                MouseDoubleClick="DgRecords_MouseDoubleClick"/>
-  </Grid>
+      xmlns:shared="clr-namespace:DocMgr.Views.Shared"
+      Title="入网申请"
+      Background="{DynamicResource ThemeCanvasBrush}">
+    <shared:ApplicationListWorkspaceView WorkspaceMode="Application"
+                                     PageTitle="{Binding PageTitle, Mode=OneWay}"
+                                     PageSubtitle="提交入网申请。审批与办结由资料管理员办理。"
+                                     AddCommand="{Binding AddCommand}"
+                                     OpenCommand="{Binding OpenCommand}"
+                                     WithdrawCommand="{Binding WithdrawCommand}"
+                                     ShowApplicantFilter="{Binding ShowApplicantFilter, Mode=OneWay}"
+                                     ApplicantOptions="{Binding ApplicantOptions}"
+                                     SelectedApplicantSummary="{Binding SelectedApplicantSummary, Mode=OneWay}"
+                                     IsApplicantPopupOpen="{Binding IsApplicantPopupOpen, Mode=TwoWay}"
+                                     IsAllApplicantsSelected="{Binding IsAllApplicantsSelected, Mode=TwoWay}"
+                                     StatusItems="{Binding StatusOptions}"
+                                     SelectedStatus="{Binding SelectedStatus, Mode=TwoWay}"
+                                     YearItems="{Binding ApplyYears}"
+                                     SelectedYear="{Binding ApplyYear, Mode=TwoWay}"
+                                     Keyword="{Binding SearchKeyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     KeywordToolTip="入网单号、申请人、项目名称、明细资料名称、表单号"
+                                     SearchCommand="{Binding SearchCommand}"
+                                     RefreshCommand="{Binding RefreshCommand}">
+        <nt:NetworkInboundRecordGrid ItemsSource="{Binding Records}"
+                                     SelectedItem="{Binding SelectedRecord}"
+                                     ShowItemCount="True"
+                                     MouseDoubleClick="DgRecords_MouseDoubleClick"/>
+    </shared:ApplicationListWorkspaceView>
 </Page>

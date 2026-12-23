@@ -18,66 +18,18 @@
         ShellKind="{x:Static models:ApprovalWorkflowShellKind.ApplicationHandover}"
         ShowTitleChrome="False"
         ShowBodyChrome="True"
-        ShowFooterChrome="True">
+        ShowFooterChrome="True"
+        FirstWorkflowCardNumber="3">
         <viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
             <nt:NetworkInboundApprovalApplicationSectionsView/>
         </viewShared:ApprovalHandoverWorkspaceShell.HeaderContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
-            <StackPanel>
-                <DockPanel Margin="0,0,0,6" LastChildFill="False">
-                    <Button DockPanel.Dock="Right" Content="回填默认审批信息"
-                            Command="{Binding FillDefaultApprovalInfoCommand}"
-                            Padding="10,4"
-                            ToolTip="按当前用户与业务规则回填审批签字及资料交接默认值"/>
-                </DockPanel>
-                <viewShared:ApprovalSignatureCardsControl
-                    ShowApprovalOpinion="False"
-                    SignatureHintText="各节点仅需签字人与日期，无需签署具体意见。"/>
-            </StackPanel>
+            <viewShared:ApprovalSignatureCardsControl
+                SignatureHintText="各节点仅需签字人与日期，签字即表示同意。"/>
         </viewShared:ApprovalHandoverWorkspaceShell.SignatureContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.SignatureExtraContent>
-            <StackPanel>
-                <Border Margin="0,0,0,8" Padding="8,6" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="3"
-                        Visibility="{Binding CanEditApprovalPaths, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <StackPanel>
-                        <TextBlock Text="审批通过前可补录本单统一服务器路径与资料路径（全部明细共用同一路径设置）。"
-                                   Foreground="#92400E" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                        <DockPanel LastChildFill="True" Margin="0,0,0,4">
-                            <TextBlock DockPanel.Dock="Left" Text="服务器路径：" Width="84" VerticalAlignment="Center"
-                                       HorizontalAlignment="Right" TextAlignment="Right"
-                                       Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                            <ComboBox Width="280" HorizontalAlignment="Left"
-                                      Style="{StaticResource NetworkInboundApprovalPathComboBoxStyle}"
-                                      ItemsSource="{Binding ApplicantServerPathOptions}"
-                                      DisplayMemberPath="PathName"
-                                      SelectedItem="{Binding SelectedServerPath, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-                        <TextBlock Margin="84,0,0,6" Text="{Binding SelectedServerPathInfo, Mode=OneWay}"
-                                   Foreground="#475569" FontSize="11" TextWrapping="Wrap"/>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="84"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="资料路径：" VerticalAlignment="Center"
-                                       HorizontalAlignment="Right" TextAlignment="Right"
-                                       Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                            <TextBox Grid.Column="1" Margin="0,0,8,0"
-                                     Style="{StaticResource NetworkInboundApprovalPathTextBoxStyle}"
-                                     VerticalContentAlignment="Center"
-                                     Text="{Binding CurrentRecord.MaterialPath, UpdateSourceTrigger=PropertyChanged}"/>
-                            <Button Grid.Column="2" Padding="8,2"
-                                    Content="填入默认资料路径"
-                                    Command="{Binding FillDefaultMaterialPathCommand}"/>
-                        </Grid>
-                        <TextBlock Margin="84,4,0,0" Foreground="#92400E" FontSize="11" TextWrapping="Wrap"
-                                   Text="{Binding MaterialPathHint, Mode=OneWay}"/>
-                    </StackPanel>
-                </Border>
-
                 <GroupBox Header="借出硬盘归位（资料入网后）" Margin="0,0,0,0" Padding="8"
                           Visibility="{Binding ShowReturnHardDiskApprovalSection, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel>
@@ -121,7 +73,6 @@
                         </DataGrid>
                     </StackPanel>
                 </GroupBox>
-            </StackPanel>
         </viewShared:ApprovalHandoverWorkspaceShell.SignatureExtraContent>
 
         <viewShared:ApprovalHandoverWorkspaceShell.MidStepExtraContent>

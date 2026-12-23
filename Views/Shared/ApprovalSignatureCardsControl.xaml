@@ -10,68 +10,85 @@
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         </ResourceDictionary>
     </UserControl.Resources>
-    <StackPanel>
-        <TextBlock Text="{Binding SignatureHintText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+    <Grid x:Name="SignatureLayoutGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Grid.ColumnSpan="2"
+                   Text="{Binding SignatureHintText, RelativeSource={RelativeSource AncestorType=UserControl}}"
                    Foreground="#64748B"
                    FontSize="11"
                    TextWrapping="Wrap"
                    Margin="0,0,0,6"/>
 
-        <TextBlock Text="审核"
+        <TextBlock Grid.Row="1"
+                   Grid.ColumnSpan="2"
+                   Text="审核"
                    Style="{StaticResource ArchiveRegisterApprovalCompactSectionTitleStyle}"
                    Visibility="{Binding ShowReviewSignerSection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        <UniformGrid Columns="2"
-                     Margin="0,0,0,6"
-                     Visibility="{Binding ShowReviewSignerSection, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
-                    Visibility="{Binding ShowDeptHead, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    IsEnabled="{Binding CanEditSigners}">
-                <DockPanel LastChildFill="True">
-                    <TextBlock DockPanel.Dock="Left"
-                               Text="部门审核"
-                               Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                        <TextBox Width="90"
-                                 Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                 IsEnabled="{Binding CanEditSigners}"
-                                 Text="{Binding DeptHead, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="日期："
-                                   Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"
-                                   Margin="10,0,0,0"/>
-                        <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
-                                    IsEnabled="{Binding CanEditSigners}"
-                                    DisplayDateStart="{Binding SignatureDateMin, Mode=OneWay, TargetNullValue={x:Static sys:DateTime.MinValue}}"
-                                    SelectedDate="{Binding DeptHeadDate, Mode=TwoWay}"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
 
-            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
-                    Visibility="{Binding ShowArchiveRoomHead, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    IsEnabled="{Binding CanEditSigners}">
-                <DockPanel LastChildFill="True">
-                    <TextBlock DockPanel.Dock="Left"
-                               Text="资料室负责人"
-                               Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
-                        <TextBox Width="90"
-                                 Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
-                                 IsEnabled="{Binding CanEditSigners}"
-                                 Text="{Binding ArchiveRoomHead, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="日期："
-                                   Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"
-                                   Margin="10,0,0,0"/>
-                        <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
-                                    IsEnabled="{Binding CanEditSigners}"
-                                    DisplayDateStart="{Binding SignatureDateMin, Mode=OneWay, TargetNullValue={x:Static sys:DateTime.MinValue}}"
-                                    SelectedDate="{Binding ArchiveRoomHeadDate, Mode=TwoWay}"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
+        <Border x:Name="DeptHeadRow"
+                Grid.Row="2"
+                Grid.Column="0"
+                Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+                Visibility="{Binding ShowDeptHead, Converter={StaticResource BooleanToVisibilityConverter}}"
+                IsEnabled="{Binding CanEditSigners}">
+            <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Left"
+                           Text="部门审核"
+                           Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                    <TextBox Width="90"
+                             Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
+                             IsEnabled="{Binding CanEditSigners}"
+                             Text="{Binding DeptHead, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="日期："
+                               Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"
+                               Margin="10,0,0,0"/>
+                    <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
+                                IsEnabled="{Binding CanEditSigners}"
+                                DisplayDateStart="{Binding SignatureDateMin, Mode=OneWay, TargetNullValue={x:Static sys:DateTime.MinValue}}"
+                                SelectedDate="{Binding DeptHeadDate, Mode=TwoWay}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+        <Grid x:Name="ReviewPairRow" Grid.Row="3" Grid.Column="0" Margin="0,0,0,0">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowProductionHead}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ShowArchiveRoomHead}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="ProductionHeadCard"
+                    Grid.Column="0"
+                    Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
                     Visibility="{Binding ShowProductionHead, Converter={StaticResource BooleanToVisibilityConverter}}"
                     IsEnabled="{Binding CanEditSigners}">
                 <DockPanel LastChildFill="True">
@@ -94,20 +111,68 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-        </UniformGrid>
 
-        <TextBlock Text="审批"
+            <Border x:Name="ArchiveRoomHeadCard"
+                    Grid.Column="2"
+                    Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+                    Visibility="{Binding ShowArchiveRoomHead, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    IsEnabled="{Binding CanEditSigners}">
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="资料室负责人"
+                               Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
+                        <TextBox Width="90"
+                                 Style="{StaticResource ArchiveRegisterApprovalCompactTextBoxStyle}"
+                                 IsEnabled="{Binding CanEditSigners}"
+                                 Text="{Binding ArchiveRoomHead, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Text="日期："
+                                   Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"
+                                   Margin="10,0,0,0"/>
+                        <DatePicker Style="{StaticResource ArchiveRegisterApprovalCompactDatePickerStyle}"
+                                    IsEnabled="{Binding CanEditSigners}"
+                                    DisplayDateStart="{Binding SignatureDateMin, Mode=OneWay, TargetNullValue={x:Static sys:DateTime.MinValue}}"
+                                    SelectedDate="{Binding ArchiveRoomHeadDate, Mode=TwoWay}"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock Grid.Row="4"
+                   Grid.ColumnSpan="2"
+                   Text="审批"
                    Style="{StaticResource ArchiveRegisterApprovalCompactSectionTitleStyle}"
                    Visibility="{Binding ShowApproveSignerSection, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-        <UniformGrid Columns="2"
-                     Margin="0,0,0,8"
-                     Visibility="{Binding ShowApproveSignerSection, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+
+        <Grid x:Name="VicePresidentRow" Grid.Row="5" Grid.Column="0">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowArchiveDeputyPresident}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ShowProductionVicePresident}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="ArchiveDeputyPresidentCard"
+                    Grid.Column="0"
+                    Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
                     Visibility="{Binding ShowArchiveDeputyPresident, Converter={StaticResource BooleanToVisibilityConverter}}"
                     IsEnabled="{Binding CanEditSigners}">
                 <DockPanel LastChildFill="True">
                     <TextBlock DockPanel.Dock="Left"
-                               Text="分管资料院长签字"
+                               Text="分管资料院长"
                                Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
@@ -126,12 +191,14 @@
                 </DockPanel>
             </Border>
 
-            <Border Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
+            <Border x:Name="ProductionVicePresidentCard"
+                    Grid.Column="2"
+                    Style="{StaticResource ArchiveRegisterApprovalCompactStepCardStyle}"
                     Visibility="{Binding ShowProductionVicePresident, Converter={StaticResource BooleanToVisibilityConverter}}"
                     IsEnabled="{Binding CanEditSigners}">
                 <DockPanel LastChildFill="True">
                     <TextBlock DockPanel.Dock="Left"
-                               Text="分管生产院长签字"
+                               Text="分管生产院长"
                                Style="{StaticResource ArchiveRegisterApprovalCompactStepTitleStyle}"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="签字：" Style="{StaticResource ArchiveRegisterApprovalInlineLabelStyle}"/>
@@ -149,32 +216,26 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-        </UniformGrid>
+        </Grid>
 
-        <StackPanel Orientation="Horizontal"
-                    Margin="0,0,0,8"
-                    Visibility="{Binding ShowApprovalOpinion, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <TextBlock Text="审批意见"
-                       Width="72"
-                       VerticalAlignment="Center"
-                       Foreground="#64748B"
-                       FontSize="12"/>
-            <!-- 未显示意见时不绑定 ApprovalOpinion，避免入网等无该属性的页面在刷新时刷绑定错误。 -->
-            <TextBox Width="280"
-                     Height="{StaticResource DialogFormControlHeight}"
-                     Padding="8,0"
-                     VerticalContentAlignment="Center"
-                     IsEnabled="{Binding CanEditSigners}">
-                <TextBox.Style>
-                    <Style TargetType="TextBox">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding ShowApprovalOpinion, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                <Setter Property="Text" Value="{Binding ApprovalOpinion, UpdateSourceTrigger=PropertyChanged}"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBox.Style>
-            </TextBox>
-        </StackPanel>
-    </StackPanel>
+        <Border x:Name="ApproveFallbackRow"
+                Grid.Row="6"
+                Grid.Column="0"
+                Height="0"
+                Visibility="Collapsed"/>
+
+        <Button x:Name="ApproveButton"
+                Grid.Row="6"
+                Grid.Column="1"
+                Content="审批通过"
+                Command="{Binding ApproveCommand}"
+                ToolTip="{Binding ApproveHintText, Mode=OneWay}"
+                MinWidth="112"
+                Height="30"
+                Margin="8,0,0,4"
+                Padding="12,0"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Right"
+                Style="{StaticResource FormInlineButtonStyle}"/>
+    </Grid>
 </UserControl>
