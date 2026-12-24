@@ -7,7 +7,12 @@
       d:DesignHeight="800"
       Title="HardDiskMediumLedgerPage"
       Background="{DynamicResource ThemeCanvasBrush}">
-    <Grid Margin="0">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="0"
+          MinWidth="1280"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+          Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -92,6 +97,8 @@
                       ColumnHeaderHeight="40"
                       GridLinesVisibility="Horizontal"
                       BorderThickness="0"
+                      EnableColumnVirtualization="False"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       ItemsSource="{Binding MediaItems}"
                       SelectedItem="{Binding SelectedMedium}"
                       MouseDoubleClick="DgMedia_MouseDoubleClick">
@@ -107,10 +114,11 @@
                     <DataGridTextColumn Header="登记人" Binding="{Binding RegisterPerson}" Width="90"/>
                     <DataGridTextColumn Header="登记日期" Binding="{Binding RegisterDate, StringFormat=yyyy-MM-dd}" Width="110"/>
                     <DataGridTextColumn Header="出厂日期" Binding="{Binding FactoryDate, StringFormat=yyyy-MM-dd}" Width="110"/>
-                    <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
+                    <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="160"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
     </Grid>
+    </ScrollViewer>
 </Page>
 

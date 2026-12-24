@@ -168,4 +168,54 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeLineBrush}"/>
     </Style>
 
+    <!-- 左右推拉条：与资料立档页一致（8px 浅灰轨道 + 3×48 握把） -->
+    <Style x:Key="PaneColumnGridSplitterStyle" TargetType="GridSplitter">
+        <Setter Property="Width" Value="8"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="#E2E8F0"/>
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+        <Setter Property="ResizeDirection" Value="Columns"/>
+        <Setter Property="ShowsPreview" Value="True"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="SizeWE"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="2,8">
+                        <Border Width="3" Height="48" CornerRadius="1.5"
+                                Background="#94A3B8"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 上下推拉条：资料立档左右推拉条的纵向对应样式（8px 浅灰轨道 + 48×3 握把） -->
+    <Style x:Key="PaneRowGridSplitterStyle" TargetType="GridSplitter">
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Background" Value="#E2E8F0"/>
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+        <Setter Property="ResizeDirection" Value="Rows"/>
+        <Setter Property="ShowsPreview" Value="True"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="SizeNS"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="8,2">
+                        <Border Width="48" Height="3" CornerRadius="1.5"
+                                Background="#94A3B8"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

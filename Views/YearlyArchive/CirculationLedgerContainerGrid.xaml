@@ -31,7 +31,7 @@
             <DataGridTextColumn Header="容器状态" Binding="{Binding ContainerStatusDisplay, Mode=OneWay}" Width="72"/>
             <DataGridTextColumn Header="流转概况" Binding="{Binding ActivitySummary, Mode=OneWay}" Width="160"/>
             <DataGridTextColumn Header="最近活动" Binding="{Binding LatestOperatedAtDisplay, Mode=OneWay}" Width="128"/>
-            <DataGridTextColumn Header="最近摘要" Binding="{Binding LatestTransactionTypeDisplay, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="最近摘要" Binding="{Binding LatestTransactionTypeDisplay, Mode=OneWay}" Width="200"/>
         </DataGrid.Columns>
     </DataGrid>
 </local:LedgerGridHost>

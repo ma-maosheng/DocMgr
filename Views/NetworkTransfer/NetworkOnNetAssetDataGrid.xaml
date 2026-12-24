@@ -5,6 +5,7 @@
           CanUserAddRows="False"
           HeadersVisibility="Column"
           HorizontalScrollBarVisibility="Auto"
+          EnableColumnVirtualization="False"
           AlternatingRowBackground="#F8FAFC">
   <DataGrid.Resources>
     <DataTemplate x:Key="DisposalReasonCellTemplate">

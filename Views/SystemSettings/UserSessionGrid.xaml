@@ -25,7 +25,7 @@
                     <Binding Path="Data.ShowEndTime" Source="{StaticResource SelfProxy}" Converter="{StaticResource BooleanToVisibilityConverter}"/>
                 </DataGridTextColumn.Visibility>
             </DataGridTextColumn>
-            <DataGridTextColumn Header="状态" Binding="{Binding StatusDisplay, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="状态" Binding="{Binding StatusDisplay, Mode=OneWay}" Width="120"/>
         </DataGrid.Columns>
     </DataGrid>
 </local:LedgerGridHost>

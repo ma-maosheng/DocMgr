@@ -6,7 +6,12 @@
         WindowStartupLocation="CenterOwner"
         Background="#F5F7FA"
         Loaded="Window_Loaded">
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="700"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -23,7 +28,7 @@
                   AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" SelectionMode="Single">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="检索集编号" Binding="{Binding ResultSetNo}" Width="140"/>
-                <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" MinWidth="120"/>
                 <DataGridTextColumn Header="介质" Binding="{Binding MediaKind}" Width="70"/>
                 <DataGridTextColumn Header="业务状态" Binding="{Binding StatusDisplay}" Width="80" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
                 <DataGridTextColumn Header="明细数" Binding="{Binding ItemCount}" Width="70"/>
@@ -37,4 +42,5 @@
             <Button Content="取消" Command="{Binding CancelCommand}" Padding="16,6"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

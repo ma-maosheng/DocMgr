@@ -43,30 +43,6 @@
             <Setter Property="LineHeight" Value="22"/>
             <Setter Property="VerticalAlignment" Value="Top"/>
         </Style>
-        <Style x:Key="ArchiveFilingPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="#E2E8F0"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Columns"/>
-            <Setter Property="ShowsPreview" Value="True"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="SizeWE"/>
-            <Setter Property="ToolTip" Value="左右拖动以调整待立档池与立档操作台宽度"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridSplitter">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="2,8">
-                            <Border Width="3" Height="48" CornerRadius="1.5"
-                                    Background="#94A3B8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </Page.Resources>
 
     <Grid Background="#F5F7FA">
@@ -117,7 +93,7 @@
                                           BorderThickness="0"
                                           SelectionMode="Extended"
                                           ScrollViewer.CanContentScroll="True"
-                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                                           ItemsSource="{Binding SimulatedPendingRecords}"
                                           SelectionChanged="LvSimulatedPendingRecords_SelectionChanged"
@@ -142,11 +118,15 @@
                         </Grid>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" Style="{StaticResource ArchiveFilingPaneGridSplitterStyle}"/>
+                    <GridSplitter Grid.Column="1"
+                                  Style="{StaticResource PaneColumnGridSplitterStyle}"
+                                  ToolTip="左右拖动以调整待立档池与立档操作台宽度"/>
 
                     <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                            <Border Padding="24">
+                        <ScrollViewer x:Name="SimulatedWorkbenchScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <Border Padding="24"
+                                    MinWidth="720"
+                                    Width="{Binding ViewportWidth, ElementName=SimulatedWorkbenchScrollViewer}">
                                 <StackPanel>
                                     <TextBlock Text="模拟介质立档操作台"
                                                FontSize="20"
@@ -240,7 +220,7 @@
                                                         </DataGridTemplateColumn.CellTemplate>
                                                     </DataGridTemplateColumn>
                                                     <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="160" IsReadOnly="True"/>
-                                                    <DataGridTextColumn Header="资料子项" Binding="{Binding ContentDesc}" Width="*" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="资料子项" Binding="{Binding ContentDesc}" Width="*" IsReadOnly="True" MinWidth="120"/>
                                                     <DataGridTextColumn Header="拟立档编号" Binding="{Binding ProposedFilingFactNo, Mode=OneWay}" Width="176" IsReadOnly="True"/>
                                                     <DataGridTextColumn Header="资料类型" Binding="{Binding MaterialCategory}" Width="80" IsReadOnly="True"/>
                                                     <DataGridTextColumn Header="所属子类" Binding="{Binding SubCategory}" Width="90" IsReadOnly="True"/>
@@ -282,7 +262,7 @@
                                                     <DataGridTextColumn Header="档案盒编号" Binding="{Binding ArchiveSequenceNo}" Width="100"/>
                                                     <DataGridTextColumn Header="位置编号" Binding="{Binding BoxLocationCode}" Width="120"/>
                                                     <DataGridTextColumn Header="规格" Binding="{Binding Specs}" Width="60"/>
-                                                    <DataGridTextColumn Header="备注" Binding="{Binding Remarks}" Width="*"/>
+                                                    <DataGridTextColumn Header="备注" Binding="{Binding Remarks}" Width="160"/>
                                                 </DataGrid.Columns>
                                             </DataGrid>
 
@@ -483,7 +463,7 @@
                                           PreviewMouseLeftButtonUp="LvPendingRecords_PreviewMouseLeftButtonUp"
                                           SelectionMode="Extended"
                                           ScrollViewer.CanContentScroll="True"
-                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                           ScrollViewer.VerticalScrollBarVisibility="Auto"
                                           ItemsSource="{Binding ElectronicPendingRecords}"
                                           SelectionChanged="LvElectronicPendingRecords_SelectionChanged">
@@ -507,11 +487,15 @@
                         </Grid>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" Style="{StaticResource ArchiveFilingPaneGridSplitterStyle}"/>
+                    <GridSplitter Grid.Column="1"
+                                  Style="{StaticResource PaneColumnGridSplitterStyle}"
+                                  ToolTip="左右拖动以调整待立档池与立档操作台宽度"/>
 
                     <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                            <Border Padding="24">
+                        <ScrollViewer x:Name="ElectronicWorkbenchScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <Border Padding="24"
+                                    MinWidth="720"
+                                    Width="{Binding ViewportWidth, ElementName=ElectronicWorkbenchScrollViewer}">
                                 <StackPanel>
                                     <TextBlock Text="电子介质立档操作台"
                                                FontSize="20"
@@ -699,7 +683,7 @@
                                                             </DataTemplate>
                                                         </DataGridTemplateColumn.CellTemplate>
                                                     </DataGridTemplateColumn>
-                                                    <DataGridTemplateColumn Header="子项名称" Width="*" IsReadOnly="True">
+                                                    <DataGridTemplateColumn Header="子项名称" Width="*" IsReadOnly="True" MinWidth="120">
                                                         <DataGridTemplateColumn.CellTemplate>
                                                             <DataTemplate>
                                                                 <TextBlock Text="{Binding ItemName, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="4,2"/>

@@ -97,7 +97,7 @@
                 <DataGridTextColumn Header="表名" Binding="{Binding TableName}" Width="180"/>
                 <DataGridTextColumn Header="实体" Binding="{Binding EntityType}" Width="160"/>
                 <DataGridTextColumn Header="主键/标识" Binding="{Binding EntityKey}" Width="160"/>
-                <DataGridTextColumn Header="摘要" Binding="{Binding Summary}" Width="*"/>
+                <DataGridTextColumn Header="摘要" Binding="{Binding Summary}" Width="200"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

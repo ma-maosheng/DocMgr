@@ -7,7 +7,12 @@
         Height="520"
         WindowStartupLocation="CenterOwner"
         Background="#F5F7FA">
-    <Grid Margin="20">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="20"
+          MinWidth="1000"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -105,7 +110,7 @@
                 </DataGridTextColumn>
                 <DataGridTextColumn Header="可用容量" Binding="{Binding AvailableCapacityText, Mode=OneWay}" Width="110"/>
                 <DataGridTextColumn Header="存放位置" Binding="{Binding StorageLocation, Mode=OneWay}" Width="140"/>
-                <DataGridTextColumn Header="备注" Binding="{Binding Remarks, Mode=OneWay}" Width="*"/>
+                <DataGridTextColumn Header="备注" Binding="{Binding Remarks, Mode=OneWay}" Width="160"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -114,4 +119,5 @@
             <Button Content="取消" Style="{StaticResource DialogSecondaryActionButtonStyle}" Margin="10,0,0,0" Command="{Binding CancelCommand}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

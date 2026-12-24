@@ -29,7 +29,7 @@
                 BorderThickness="1"
                 CornerRadius="4">
             <ScrollViewer VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
+                          HorizontalScrollBarVisibility="Auto"
                           Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="业务范围"

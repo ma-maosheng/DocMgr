@@ -11,6 +11,7 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="16,12">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <StackPanel Orientation="Horizontal">
                 <Button Content="新增处置" Command="{Binding AddCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
                 <Button Content="打开办理" Command="{Binding OpenCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
@@ -37,6 +38,7 @@
                 <Button Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
                 <Button Content="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <Border Grid.Row="1" Margin="0,12,0,12" Padding="0" Background="White" BorderBrush="{DynamicResource ThemeLineBrush}" BorderThickness="1">
@@ -86,7 +88,7 @@
                     <DataGridTextColumn Header="申请日期" Binding="{Binding ApplyTime, StringFormat=yyyy-MM-dd, Mode=OneWay}" Width="110"/>
                     <DataGridCheckBoxColumn Header="已传签批单" Binding="{Binding SignedAttachmentUploaded, Mode=OneWay}" Width="90"/>
                     <DataGridCheckBoxColumn Header="已传照片" Binding="{Binding ScenePhotoUploaded, Mode=OneWay}" Width="80"/>
-                    <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="*"/>
+                    <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="160"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

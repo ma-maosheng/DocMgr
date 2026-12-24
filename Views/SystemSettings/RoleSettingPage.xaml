@@ -9,78 +9,12 @@
       Title="角色概览" Background="White"
       d:DataContext="{d:DesignInstance Type=vm:RoleSettingViewModel}">
 
-    <Page.Resources>
-        <Style x:Key="RoleOverviewPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Height" Value="10"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Rows"/>
-            <Setter Property="ShowsPreview" Value="False"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="SizeNS"/>
-            <Setter Property="ToolTip" Value="拖动以调整角色列表与权限矩阵高度"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridSplitter">
-                        <Grid Margin="0,1">
-                            <Border Background="#D1D5DB" Margin="0,0,0,1"/>
-                            <Border BorderThickness="0,1,0,1">
-                                <Border.BorderBrush>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#9CA3AF" Offset="0"/>
-                                        <GradientStop Color="#F9FAFB" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.BorderBrush>
-                                <Border x:Name="SplitterGroove"
-                                        Margin="0,1,0,1"
-                                        Background="#E5E7EB">
-                                    <Border x:Name="SplitterHandle"
-                                            Height="8"
-                                            VerticalAlignment="Center"
-                                            HorizontalAlignment="Center"
-                                            MinWidth="72"
-                                            MaxWidth="160"
-                                            Margin="24,0"
-                                            CornerRadius="3"
-                                            BorderThickness="1">
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#F9FAFB" Offset="0"/>
-                                                <GradientStop Color="#D1D5DB" Offset="0.55"/>
-                                                <GradientStop Color="#9CA3AF" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                        <Border.BorderBrush>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#FFFFFF" Offset="0"/>
-                                                <GradientStop Color="#6B7280" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.BorderBrush>
-                                        <StackPanel Orientation="Vertical"
-                                                    VerticalAlignment="Center"
-                                                    HorizontalAlignment="Center">
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Border>
-                            </Border>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SplitterGroove" Property="Background" Value="#ECEFF1"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Page.Resources>
-
-    <Grid Margin="16">
+    <ScrollViewer Margin="16"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid MinWidth="960"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+          Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -96,7 +30,7 @@
         <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="0.38*" MinHeight="100"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
                 <RowDefinition Height="0.62*" MinHeight="140"/>
             </Grid.RowDefinitions>
 
@@ -127,7 +61,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="56"/>
                         <DataGridTextColumn Header="角色名称" Binding="{Binding Name}" Width="160"/>
-                        <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="*">
+                        <DataGridTextColumn Header="描述" Binding="{Binding Description}" Width="200">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -139,7 +73,9 @@
                 </DataGrid>
             </Grid>
 
-            <GridSplitter Grid.Row="1" Style="{StaticResource RoleOverviewPaneGridSplitterStyle}"/>
+            <GridSplitter Grid.Row="1"
+                          Style="{StaticResource PaneRowGridSplitterStyle}"
+                          ToolTip="上下拖动以调整角色列表与权限矩阵高度"/>
 
             <!-- 下：权限矩阵 -->
             <Grid Grid.Row="2">
@@ -162,7 +98,7 @@
                           ItemsSource="{Binding PermissionRows, Mode=OneWay}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="业务分组" Binding="{Binding GroupName}" Width="120"/>
-                        <DataGridTextColumn Header="菜单范围" Binding="{Binding MenuSummary}" Width="*">
+                        <DataGridTextColumn Header="菜单范围" Binding="{Binding MenuSummary}" Width="*" MinWidth="120">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="TextWrapping" Value="Wrap"/>
@@ -216,4 +152,5 @@
             </Grid>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

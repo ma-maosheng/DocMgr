@@ -242,7 +242,7 @@
                               RowHeight="36">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="36"/>
-                            <DataGridTextColumn Header="名称" Binding="{Binding DisplayTitle, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="名称" Binding="{Binding DisplayTitle, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
                             <DataGridTextColumn Header="盘库类型" Binding="{Binding SourceRegisterKind, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="位置" Binding="{Binding BeforeStorageLocation, Mode=OneWay}" Width="120" IsReadOnly="True"/>
                         </DataGrid.Columns>
@@ -262,7 +262,7 @@
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="36"/>
                             <DataGridTextColumn Header="序号" Binding="{Binding SortOrder, Mode=OneWay}" Width="40" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="名称" Binding="{Binding DisplayTitle, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="名称" Binding="{Binding DisplayTitle, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
                             <DataGridTextColumn Header="盘库类型" Binding="{Binding SourceRegisterKind, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="原位置" Binding="{Binding BeforeStorageLocation, Mode=OneWay}" Width="100" IsReadOnly="True"/>
                             <DataGridTextColumn Header="处置方式" Binding="{Binding DispositionMethod, Mode=OneWay}" Width="80" IsReadOnly="True"/>

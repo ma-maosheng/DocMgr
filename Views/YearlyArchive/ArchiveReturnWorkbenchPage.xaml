@@ -147,7 +147,11 @@
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
-                <Grid Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Disabled"
+                              Visibility="{Binding IsEditing, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid MinWidth="720"
+                      Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
@@ -239,7 +243,7 @@
                         <DataGridTextColumn Header="介质" Binding="{Binding MediaKind}" Width="56" IsReadOnly="True"/>
                         <DataGridTextColumn Header="载体类型" Binding="{Binding MediaType}" Width="72" IsReadOnly="True"/>
                         <DataGridTextColumn Header="用途" Binding="{Binding UsageModeDisplay}" Width="56" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*" IsReadOnly="True" MinWidth="120"/>
                         <DataGridTextColumn Header="子项" Binding="{Binding ItemName}" Width="100" IsReadOnly="True"/>
                         <DataGridTextColumn Header="范围" Binding="{Binding SelectionScopeDisplay}" Width="100" IsReadOnly="True"/>
                         <DataGridTextColumn Header="借出盒号" Binding="{Binding ContainerCode}" Width="80" IsReadOnly="True"/>
@@ -377,6 +381,7 @@
                     </StackPanel>
                 </Grid>
                 </Grid>
+                </ScrollViewer>
             </Grid>
         </viewShared:ReturnWorkbenchWorkspaceView.EditorContent>
     </viewShared:ReturnWorkbenchWorkspaceView>

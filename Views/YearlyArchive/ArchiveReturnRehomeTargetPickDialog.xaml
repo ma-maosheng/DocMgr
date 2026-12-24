@@ -5,7 +5,12 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="#F8FAFC">
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="560"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -26,4 +31,5 @@
                     Style="{StaticResource FormInlineButtonStyle}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

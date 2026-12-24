@@ -152,7 +152,7 @@
                              Background="Transparent"
                              Padding="4,0,4,10"
                              ItemContainerStyle="{StaticResource HelpTocItemStyle}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              HorizontalContentAlignment="Stretch">
                         <ListBox.ItemTemplate>

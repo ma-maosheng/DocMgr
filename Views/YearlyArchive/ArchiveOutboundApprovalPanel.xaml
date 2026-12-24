@@ -84,7 +84,9 @@
                         <TextBlock Text="{Binding ContainerUnitsSummary, Mode=OneWay}"
                                    Foreground="#64748B" FontSize="12" TextWrapping="Wrap"
                                    Margin="{StaticResource YaRegFormRowMargin}"/>
-                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer MaxHeight="320"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding ContainerUnits}"
                                           ItemTemplate="{StaticResource OutboundReadOnlyDetailCardTemplate}"/>
                         </ScrollViewer>

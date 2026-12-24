@@ -240,7 +240,12 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Margin="10">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="10"
+          MinWidth="1180"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -356,7 +361,9 @@
                     </TextBlock.Style>
                 </TextBlock>
                 <Grid>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="SimulatedResultScrollViewer"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto">
                         <ScrollViewer.Style>
                             <Style TargetType="ScrollViewer">
                                 <Setter Property="Visibility" Value="Visible"/>
@@ -367,7 +374,9 @@
                                 </Style.Triggers>
                             </Style>
                         </ScrollViewer.Style>
-                        <ItemsControl ItemsSource="{Binding SearchResultBoxGroups}">
+                        <ItemsControl ItemsSource="{Binding SearchResultBoxGroups}"
+                                      MinWidth="1100"
+                                      Width="{Binding ViewportWidth, ElementName=SimulatedResultScrollViewer}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Margin="0,0,0,8" Padding="10,8" BorderBrush="#B2DFDB" BorderThickness="1" CornerRadius="4" Background="#FAFFFE">
@@ -432,7 +441,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     </ScrollViewer>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="ElectronicResultScrollViewer"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto">
                         <ScrollViewer.Style>
                             <Style TargetType="ScrollViewer">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -443,7 +454,9 @@
                                 </Style.Triggers>
                             </Style>
                         </ScrollViewer.Style>
-                        <ItemsControl ItemsSource="{Binding SearchResultBagGroups}">
+                        <ItemsControl ItemsSource="{Binding SearchResultBagGroups}"
+                                      MinWidth="1100"
+                                      Width="{Binding ViewportWidth, ElementName=ElectronicResultScrollViewer}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Margin="0,0,0,8" Padding="10,8" BorderBrush="#B2DFDB" BorderThickness="1" CornerRadius="4" Background="#FAFFFE">
@@ -543,4 +556,5 @@
             </StackPanel>
         </Border>
     </Grid>
+    </ScrollViewer>
 </Page>

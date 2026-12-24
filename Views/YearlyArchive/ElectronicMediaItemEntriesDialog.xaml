@@ -19,7 +19,12 @@
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
     </Window.Resources>
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="720"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -74,7 +79,7 @@
                       BorderThickness="0">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="类型" Binding="{Binding EntryKind, Mode=OneWay}" Width="64"/>
-                    <DataGridTextColumn Header="名称" Binding="{Binding EntryName, Mode=OneWay}" Width="*"/>
+                    <DataGridTextColumn Header="名称" Binding="{Binding EntryName, Mode=OneWay}" Width="*" MinWidth="120"/>
                     <DataGridTextColumn Header="创建日期" Binding="{Binding CreatedDateText, Mode=OneWay}" Width="128"/>
                     <DataGridTextColumn Header="修改日期" Binding="{Binding ModifiedDateText, Mode=OneWay}" Width="128"/>
                     <DataGridTextColumn Header="大小(MB)" Binding="{Binding SizeMbText, Mode=OneWay}" Width="88"/>
@@ -109,4 +114,5 @@
                        Text="{Binding PageInfo, Mode=OneWay}"/>
         </DockPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

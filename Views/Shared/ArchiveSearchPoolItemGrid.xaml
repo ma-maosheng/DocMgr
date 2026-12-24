@@ -42,7 +42,7 @@
             <DataGridTextColumn Header="表单号" Binding="{Binding FormNo, Mode=OneWay}" Width="150" IsReadOnly="True"/>
             <DataGridTextColumn Header="项目年度" Binding="{Binding ProjectYear, Mode=OneWay}" Width="70" IsReadOnly="True"/>
             <DataGridTextColumn Header="所属项目" Binding="{Binding ProjectName, Mode=OneWay}" Width="140" IsReadOnly="True"/>
-            <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+            <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
             <DataGridTextColumn Header="子项名称" Binding="{Binding ItemName, Mode=OneWay}" Width="140" IsReadOnly="True"/>
             <DataGridTextColumn Header="库管模式" Binding="{Binding ArchivePurpose, Mode=OneWay}" Width="88" IsReadOnly="True"/>
             <DataGridTemplateColumn Header="密级" Width="70"

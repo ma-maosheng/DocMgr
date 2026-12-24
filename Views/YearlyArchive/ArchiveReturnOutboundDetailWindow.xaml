@@ -7,7 +7,12 @@
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
         Background="#F5F7FA">
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="820"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -45,7 +50,7 @@
                         <DataGridTextColumn Header="介质" Binding="{Binding MediaKind}" Width="56"/>
                         <DataGridTextColumn Header="载体类型" Binding="{Binding MediaType}" Width="72"/>
                         <DataGridTextColumn Header="用途" Binding="{Binding UsageModeDisplay}" Width="72"/>
-                        <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*"/>
+                        <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*" MinWidth="120"/>
                         <DataGridTextColumn Header="子项" Binding="{Binding ItemName}" Width="100"/>
                         <DataGridTextColumn Header="范围" Binding="{Binding SelectionScopeDisplay}" Width="120"/>
                         <DataGridTextColumn Header="盒/袋号" Binding="{Binding ContainerCode}" Width="80"/>
@@ -64,4 +69,5 @@
             <Button Content="关闭" Command="{Binding CloseCommand}" Padding="16,8"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

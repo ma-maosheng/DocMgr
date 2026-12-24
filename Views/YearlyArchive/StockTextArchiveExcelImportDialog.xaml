@@ -10,7 +10,12 @@
         ShowInTaskbar="False"
         Loaded="Window_Loaded"
         Background="#F5F7FA">
-    <Grid Margin="12">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="12"
+          MinWidth="960"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -134,4 +139,5 @@
         </DockPanel>
 
     </Grid>
+    </ScrollViewer>
 </Window>

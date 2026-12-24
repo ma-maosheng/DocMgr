@@ -124,7 +124,7 @@
                     <DataGridTextColumn Header="资产编号" Binding="{Binding Medium.AssetNumber}" Width="100"/>
                     <DataGridTextColumn Header="归还人" Binding="{Binding ApplicantName}" Width="70"/>
                     <DataGridTextColumn Header="登记类型" Binding="{Binding ReturnRegistrationKindText}" Width="80"/>
-                    <DataGridTextColumn Header="业务状态" Binding="{Binding ReturnRegistrationStageText}" Width="*" MinWidth="120" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
+                    <DataGridTextColumn Header="业务状态" Binding="{Binding ReturnRegistrationStageText}" Width="120" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </viewShared:ReturnWorkbenchWorkspaceView.ReturnListContent>
@@ -145,9 +145,11 @@
 
                     <ScrollViewer Grid.Row="0"
                                   VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled"
+                                  HorizontalScrollBarVisibility="Auto"
                                   VerticalAlignment="Stretch">
-                        <StackPanel VerticalAlignment="Top">
+                        <StackPanel VerticalAlignment="Top"
+                                    MinWidth="720"
+                                    Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                             <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}">
                                 <StackPanel>
                                     <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">

@@ -184,7 +184,7 @@
                 <DataGridTextColumn Header="介质编号" Binding="{Binding MediumCodeDisplay, Mode=OneWay}" Width="100" IsReadOnly="True"/>
                 <DataGridTextColumn Header="电子袋" Binding="{Binding ElectronicArchiveNo}" Width="120" IsReadOnly="True"/>
                 <DataGridTextColumn Header="状态" Binding="{Binding MediaStatus}" Width="80" IsReadOnly="True"/>
-                <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="180" IsReadOnly="True"/>
               </DataGrid.Columns>
             </DataGrid>
 
@@ -218,7 +218,7 @@
                 <DataGridTextColumn Header="电子袋" Binding="{Binding ElectronicArchiveNo}" Width="120" IsReadOnly="True"/>
                 <DataGridTextColumn Header="状态" Binding="{Binding BeforeMediaStatus}" Width="80" IsReadOnly="True"/>
                 <DataGridTextColumn Header="档口" Binding="{Binding BeforeStorageLocation}" Width="90" IsReadOnly="True"/>
-                <DataGridTextColumn Header="登记类型" Binding="{Binding DataContext.RegisterKind, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="登记类型" Binding="{Binding DataContext.RegisterKind, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Width="120" IsReadOnly="True"/>
               </DataGrid.Columns>
             </DataGrid>
           </Grid>

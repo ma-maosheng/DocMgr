@@ -12,7 +12,12 @@
     <Page.Resources>
         <conv:BoolToVisConverter x:Key="BoolToVisibilityConverter"/>
     </Page.Resources>
-    <Grid Margin="15">
+    <ScrollViewer Margin="15"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid MinWidth="1180"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+          Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -120,6 +125,8 @@
                               ColumnHeaderHeight="40"
                               GridLinesVisibility="Horizontal"
                               BorderThickness="0"
+                              EnableColumnVirtualization="False"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ItemsSource="{Binding MediaItems}"
                               SelectedItem="{Binding SelectedMedium}">
                         <DataGrid.Columns>
@@ -151,7 +158,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="征用详情" Binding="{Binding RegisterLockDisplayText}" Width="180"/>
-                            <DataGridTextColumn Header="台账备注" Binding="{Binding Ledger.Remark}" Width="*"/>
+                            <DataGridTextColumn Header="台账备注" Binding="{Binding Ledger.Remark}" Width="160"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>
@@ -222,6 +229,8 @@
                               ColumnHeaderHeight="38"
                               GridLinesVisibility="Horizontal"
                               BorderThickness="0"
+                              EnableColumnVirtualization="False"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ItemsSource="{Binding SelectedMediumTransactions}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="办理时间" Binding="{Binding OperateTime, StringFormat=yyyy-MM-dd HH:mm}" Width="130"/>
@@ -249,11 +258,12 @@
                             <DataGridTextColumn Header="相关批次" Binding="{Binding RelatedBatch}" Width="120"/>
                             <DataGridTextColumn Header="相关资料标题" Binding="{Binding RelatedArchiveTitle}" Width="160"/>
                             <DataGridTextColumn Header="业务说明" Binding="{Binding Description}" Width="180"/>
-                            <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
+                            <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="160"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
             </Border>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

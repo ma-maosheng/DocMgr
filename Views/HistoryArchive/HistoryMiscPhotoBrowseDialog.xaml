@@ -50,7 +50,7 @@
                 BorderBrush="#E5E7EB"
                 BorderThickness="1">
         <DataGrid.Columns>
-          <DataGridTextColumn Header="照片" Binding="{Binding DisplayName, Mode=OneWay}" Width="*"/>
+          <DataGridTextColumn Header="照片" Binding="{Binding DisplayName, Mode=OneWay}" Width="220"/>
         </DataGrid.Columns>
       </DataGrid>
       <Border Grid.Column="2"

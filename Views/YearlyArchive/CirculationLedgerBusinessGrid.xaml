@@ -26,7 +26,7 @@
             <DataGridTextColumn Header="业务状态" Binding="{Binding OutboundStatusDisplay, Mode=OneWay}" Width="88"
                                 ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
             <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName, Mode=OneWay}" Width="72"/>
-            <DataGridTextColumn Header="最近摘要" Binding="{Binding LatestSummary, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="最近摘要" Binding="{Binding LatestSummary, Mode=OneWay}" Width="200"/>
         </DataGrid.Columns>
     </DataGrid>
 </local:LedgerGridHost>

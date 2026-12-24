@@ -53,8 +53,12 @@
 
             <!-- 左侧：1. 申请信息 -->
             <GroupBox Grid.Column="0" Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}" Padding="10">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel IsEnabled="{Binding CanEditApplicationForm}">
+                <ScrollViewer x:Name="HardDiskOutboundFormScrollViewer"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Auto">
+                    <StackPanel IsEnabled="{Binding CanEditApplicationForm}"
+                                MinWidth="360"
+                                Width="{Binding ViewportWidth, ElementName=HardDiskOutboundFormScrollViewer}">
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -319,7 +323,7 @@
                                                 IsReadOnly="True"/>
                             <DataGridTextColumn Header="备注"
                                                 Binding="{Binding Remark, Mode=OneWay}"
-                                                Width="*"
+                                                Width="160"
                                                 MinWidth="80"
                                                 IsReadOnly="True"/>
                         </DataGrid.Columns>

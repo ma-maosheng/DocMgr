@@ -176,95 +176,6 @@
             <Setter Property="Margin" Value="0,0,0,4"/>
         </Style>
 
-        <Style x:Key="LedgerPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Height" Value="10"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Rows"/>
-            <Setter Property="ShowsPreview" Value="False"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="SizeNS"/>
-            <Setter Property="ToolTip" Value="拖动以调整列表与详情区域高度"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridSplitter">
-                        <Grid Margin="0,1">
-                            <Border Background="#D1D5DB" Margin="0,0,0,1"/>
-
-                            <Border BorderThickness="0,1,0,1">
-                                <Border.BorderBrush>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#9CA3AF" Offset="0"/>
-                                        <GradientStop Color="#F9FAFB" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.BorderBrush>
-                                <Border x:Name="SplitterGroove"
-                                        Margin="0,1,0,1"
-                                        Background="#E5E7EB">
-                                    <Border x:Name="SplitterHandle"
-                                            Height="8"
-                                            VerticalAlignment="Center"
-                                            HorizontalAlignment="Center"
-                                            MinWidth="72"
-                                            MaxWidth="160"
-                                            Margin="24,0"
-                                            CornerRadius="3"
-                                            BorderThickness="1">
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#F9FAFB" Offset="0"/>
-                                                <GradientStop Color="#D1D5DB" Offset="0.55"/>
-                                                <GradientStop Color="#9CA3AF" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
-                                        <Border.BorderBrush>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                <GradientStop Color="#FFFFFF" Offset="0"/>
-                                                <GradientStop Color="#6B7280" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.BorderBrush>
-                                        <StackPanel Orientation="Vertical"
-                                                    VerticalAlignment="Center"
-                                                    HorizontalAlignment="Center">
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                            <Rectangle Width="24" Height="2" RadiusX="1" RadiusY="1" Fill="#6B7280" Margin="0,1"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Border>
-                            </Border>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SplitterGroove" Property="Background" Value="#ECEFF1"/>
-                                <Setter TargetName="SplitterHandle" Property="Background">
-                                    <Setter.Value>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#FFFFFF" Offset="0"/>
-                                            <GradientStop Color="#E5E7EB" Offset="0.55"/>
-                                            <GradientStop Color="#9CA3AF" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Setter.Value>
-                                </Setter>
-                            </Trigger>
-                            <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="SplitterHandle" Property="Background">
-                                    <Setter.Value>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#D1D5DB" Offset="0"/>
-                                            <GradientStop Color="#9CA3AF" Offset="0.55"/>
-                                            <GradientStop Color="#6B7280" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Setter.Value>
-                                </Setter>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="DetailSectionExpanderStyle" TargetType="Expander">
             <Setter Property="Margin" Value="0,0,0,12"/>
             <Setter Property="Background" Value="White"/>
@@ -312,7 +223,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="1.6*" MinHeight="140"/>
-            <RowDefinition Height="10"/>
+            <RowDefinition Height="8"/>
             <RowDefinition Height="*" MinHeight="120"/>
         </Grid.RowDefinitions>
 
@@ -693,7 +604,8 @@
                         BorderThickness="0,1,0,0"
                         Padding="12,8"
                         Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <DockPanel LastChildFill="False">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <DockPanel LastChildFill="False" MinWidth="720">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
                             <ComboBox Width="80"
@@ -727,11 +639,14 @@
                                     Command="{Binding LastPageCommand}"/>
                         </StackPanel>
                     </DockPanel>
+                    </ScrollViewer>
                 </Border>
             </Grid>
         </Border>
 
-        <GridSplitter Grid.Row="4" Style="{StaticResource LedgerPaneGridSplitterStyle}"/>
+        <GridSplitter Grid.Row="4"
+                      Style="{StaticResource PaneRowGridSplitterStyle}"
+                      ToolTip="上下拖动以调整列表与详情区域高度"/>
 
         <!-- 详情区 -->
         <Border Grid.Row="5" Style="{StaticResource ContentCardStyle}">
@@ -1032,7 +947,7 @@
                                         <DataGridTextColumn Header="位置变化" Binding="{Binding LocationChangeDisplay, Mode=OneWay}" Width="160"/>
                                         <DataGridTextColumn Header="状态变化" Binding="{Binding LifecycleChangeDisplay, Mode=OneWay}" Width="100"/>
                                         <DataGridTextColumn Header="经办人" Binding="{Binding OperatorName, Mode=OneWay}" Width="72"/>
-                                        <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="*"/>
+                                        <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="160"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -1066,7 +981,7 @@
                                         <DataGridTextColumn Header="用途" Binding="{Binding UsageModeDisplay, Mode=OneWay}" Width="56"/>
                                         <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName, Mode=OneWay}" Width="72"/>
                                         <DataGridTextColumn Header="经办人" Binding="{Binding OperatorName, Mode=OneWay}" Width="72"/>
-                                        <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="*"/>
+                                        <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="160"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
@@ -1107,7 +1022,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="类型" Binding="{Binding EntryKind, Mode=OneWay}" Width="80"/>
                                     <DataGridTextColumn Header="名称" Binding="{Binding EntryName, Mode=OneWay}" Width="200"/>
-                                    <DataGridTextColumn Header="立档路径" Binding="{Binding FilingPath, Mode=OneWay}" Width="*"/>
+                                    <DataGridTextColumn Header="立档路径" Binding="{Binding FilingPath, Mode=OneWay}" Width="*" MinWidth="120"/>
                                     <DataGridTextColumn Header="创建日期" Binding="{Binding CreatedDateText, Mode=OneWay}" Width="130"/>
                                     <DataGridTextColumn Header="修改日期" Binding="{Binding ModifiedDateText, Mode=OneWay}" Width="130"/>
                                     <DataGridTextColumn Header="大小" Binding="{Binding SizeText, Mode=OneWay}" Width="90"/>

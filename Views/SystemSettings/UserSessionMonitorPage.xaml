@@ -39,6 +39,7 @@
                             BorderThickness="0,0,0,1"
                             Padding="0,0,0,10"
                             Margin="0,0,0,8">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                         <StackPanel Orientation="Horizontal">
                             <Button Content="刷新"
                                     Command="{Binding RefreshOnlineCommand}"
@@ -50,6 +51,7 @@
                                        Foreground="#666"
                                        FontSize="12"/>
                         </StackPanel>
+                        </ScrollViewer>
                     </Border>
 
                     <TextBlock Grid.Row="1"

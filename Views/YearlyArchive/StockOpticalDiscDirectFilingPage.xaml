@@ -36,7 +36,12 @@
         </Style>
     </Page.Resources>
 
-    <DockPanel Margin="12">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <DockPanel Margin="12"
+               MinWidth="1200"
+               Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Border DockPanel.Dock="Top"
                 Background="White"
                 BorderBrush="#E0E0E0"
@@ -298,13 +303,13 @@
                                   CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
                                   MaxHeight="264" SelectionUnit="Cell"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn Header="纳入" Binding="{Binding Include, UpdateSourceTrigger=PropertyChanged}" Width="52"/>
                                 <DataGridTextColumn Header="后缀" Binding="{Binding ItemName, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="{x:Static ya:ElectronicContentEntryStatsSupport.FilePlusFolderTitle}" Binding="{Binding FileFolderCountText, Mode=OneWay}" Width="168" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="数据量" Binding="{Binding DataSizeText, Mode=OneWay}" Width="90" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}" Width="220"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -443,8 +448,8 @@
                             <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, UpdateSourceTrigger=PropertyChanged}" Width="140"/>
                             <DataGridTextColumn Header="子项" Binding="{Binding ItemName, UpdateSourceTrigger=PropertyChanged}" Width="120"/>
                             <DataGridTextColumn Header="拟立档编号" Binding="{Binding ProposedFilingFactNo, Mode=OneWay}" Width="176" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="盘上目录" Binding="{Binding PhysicalPath, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="编目路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="盘上目录" Binding="{Binding PhysicalPath, Mode=OneWay}" Width="2*" IsReadOnly="True" MinWidth="120"/>
+                            <DataGridTextColumn Header="编目路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="2*" IsReadOnly="True" MinWidth="120"/>
                             <DataGridTemplateColumn Header="来源" Width="72">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -526,4 +531,5 @@
             </GroupBox>
         </Grid>
     </DockPanel>
+    </ScrollViewer>
 </Page>

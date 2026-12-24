@@ -32,7 +32,12 @@
         </Style>
     </Page.Resources>
 
-    <DockPanel Margin="12">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <DockPanel Margin="12"
+               MinWidth="1100"
+               Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Border DockPanel.Dock="Top"
                 Background="White"
                 BorderBrush="#E0E0E0"
@@ -308,8 +313,8 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="年度" Binding="{Binding Year, Mode=OneWay}" Width="70" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="项目" Binding="{Binding ProjectName, Mode=OneWay}" Width="140" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="子项" Binding="{Binding ItemName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
+                                <DataGridTextColumn Header="子项" Binding="{Binding ItemName, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
                                 <DataGridTextColumn Header="拟立档编号" Binding="{Binding ProposedFilingFactNo, Mode=OneWay}" Width="176" IsReadOnly="True"/>
                                 <DataGridTemplateColumn Header="来源" Width="72">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -388,11 +393,12 @@
                                 <DataGridTextColumn Header="组织形式" Binding="{Binding OrganizationForm, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="数据量" Binding="{Binding DataSizeText, Mode=OneWay}" Width="90" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="{x:Static ya:ElectronicContentEntryStatsSupport.FilePlusFolderTitle}" Binding="{Binding FileFolderCountText, Mode=OneWay}" Width="168" IsReadOnly="True"/>
-                                <DataGridTextColumn Header="立档路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="2*" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="立档路径" Binding="{Binding FilingStoragePath, Mode=OneWay}" Width="280" IsReadOnly="True"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
                 </GroupBox>
             </Grid>
-        </DockPanel>
+    </DockPanel>
+    </ScrollViewer>
 </Page>

@@ -75,8 +75,11 @@
             <Button Content="确认立档" Command="{Binding ConfirmCommand}" Padding="16,6" MinHeight="28" FontWeight="SemiBold"/>
         </StackPanel>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+        <ScrollViewer x:Name="FormScrollViewer"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel MinWidth="1000"
+                        Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
                 <!-- 1. 年度 / 项目 -->
                 <GroupBox Header="1. 年度 / 项目" Padding="8,5" Margin="0,0,0,4">
                     <StackPanel>

@@ -177,7 +177,7 @@
                 <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="120" IsReadOnly="True"/>
                 <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="120" IsReadOnly="True"/>
                 <DataGridTextColumn Header="明细" Binding="{Binding ItemName}" Width="100" IsReadOnly="True"/>
-                <DataGridTextColumn Header="可用份数" Binding="{Binding AvailableCopyCount}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="可用份数" Binding="{Binding AvailableCopyCount}" Width="120" IsReadOnly="True"/>
               </DataGrid.Columns>
             </DataGrid>
 
@@ -206,7 +206,7 @@
                 <DataGridTextColumn Header="登记类型" Binding="{Binding DataContext.RegisterKind, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}" Width="100" IsReadOnly="True"/>
                 <DataGridTextColumn Header="丢失份数"
                                     Binding="{Binding LostCopyCountDisplay, UpdateSourceTrigger=PropertyChanged}"
-                                    Width="*"
+                                    Width="120"
                                     IsReadOnly="{Binding DataContext.IsScrapRegisterKind, ElementName=RootWindow, Mode=OneWay}"/>
               </DataGrid.Columns>
             </DataGrid>

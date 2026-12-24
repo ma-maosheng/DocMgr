@@ -5,32 +5,6 @@
       xmlns:shared="clr-namespace:DocMgr.Views.Shared"
       Title="借出申请"
       Background="{DynamicResource ThemeCanvasBrush}">
-    <Page.Resources>
-        <Style x:Key="OutboundApprovalPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="#E2E8F0"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Columns"/>
-            <Setter Property="ShowsPreview" Value="True"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="SizeWE"/>
-            <Setter Property="ToolTip" Value="左右拖动以调整申请单列表与办理区宽度"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridSplitter">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="2,8">
-                            <Border Width="3" Height="48" CornerRadius="1.5"
-                                    Background="#94A3B8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Page.Resources>
     <shared:ApplicationListWorkspaceView x:Name="OutboundWorkspace"
                                      ListPadding="0"
                                      PageTitle="{Binding PageTitle, Mode=OneWay}"
@@ -92,7 +66,8 @@
             </Border>
 
             <GridSplitter Grid.Column="1"
-                          Style="{StaticResource OutboundApprovalPaneGridSplitterStyle}"
+                          Style="{StaticResource PaneColumnGridSplitterStyle}"
+                          ToolTip="左右拖动以调整申请单列表与办理区宽度"
                           Visibility="Collapsed"/>
 
             <Border Grid.Column="2"

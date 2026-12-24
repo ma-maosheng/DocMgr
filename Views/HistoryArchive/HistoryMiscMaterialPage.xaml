@@ -11,7 +11,8 @@
     </Grid.RowDefinitions>
 
     <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="12,10">
-      <DockPanel LastChildFill="True">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <DockPanel LastChildFill="True" MinWidth="1100">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="浏览照片"
                   Command="{Binding BrowsePhotosCommand}"
@@ -59,6 +60,7 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
+      </ScrollViewer>
     </Border>
 
     <TextBlock Grid.Row="1" Margin="4,8,4,8" Foreground="#546E7A" Text="{Binding MaintainHint, Mode=OneWay}" TextWrapping="Wrap"/>
@@ -75,6 +77,8 @@
                 ColumnHeaderHeight="36"
                 GridLinesVisibility="Horizontal"
                 BorderThickness="0"
+                EnableColumnVirtualization="False"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
                 AlternatingRowBackground="#F8FAFC">
         <DataGrid.Columns>
           <DataGridTextColumn Header="资料大类" Binding="{Binding MajorCategory, Mode=OneWay}" Width="110"/>
@@ -83,7 +87,7 @@
           <DataGridTextColumn Header="容器编号" Binding="{Binding ContainerCode, Mode=OneWay}" Width="100"/>
           <DataGridTextColumn Header="存放位置" Binding="{Binding LocationDisplay, Mode=OneWay}" Width="140"/>
           <DataGridTextColumn Header="状态" Binding="{Binding LifecycleStatus, Mode=OneWay}" Width="80"/>
-          <DataGridTextColumn Header="资料详情" Binding="{Binding DetailSummary, Mode=OneWay}" Width="2*">
+          <DataGridTextColumn Header="资料详情" Binding="{Binding DetailSummary, Mode=OneWay}" Width="2*" MinWidth="120">
             <DataGridTextColumn.ElementStyle>
               <Style TargetType="TextBlock">
                 <Setter Property="TextWrapping" Value="NoWrap"/>

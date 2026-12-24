@@ -40,7 +40,7 @@
                 <DataGridTextColumn Header="真实姓名" Binding="{Binding RealName}" Width="120"/>
                 <DataGridTextColumn Header="所属部门" Binding="{Binding Department}" Width="120"/>
                 <DataGridTextColumn Header="用户角色" Binding="{Binding Role}" Width="120"/>
-                <DataGridTextColumn Header="开通日期" Binding="{Binding CreatedDate, StringFormat={}{0:yyyy-MM-dd}}" Width="*"/>
+                <DataGridTextColumn Header="开通日期" Binding="{Binding CreatedDate, StringFormat={}{0:yyyy-MM-dd}}" Width="120"/>
             </DataGrid.Columns>
         </DataGrid>
 

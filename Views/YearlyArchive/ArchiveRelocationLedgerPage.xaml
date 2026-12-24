@@ -180,6 +180,8 @@
                       ColumnHeaderHeight="36"
                       GridLinesVisibility="Horizontal"
                       BorderThickness="0"
+                      EnableColumnVirtualization="False"
+                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       ItemsSource="{Binding LedgerRows}"
                       SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                       MouseDoubleClick="LedgerGrid_MouseDoubleClick">
@@ -199,7 +201,7 @@
                     <DataGridTextColumn Header="生命周期" Binding="{Binding LifecycleChangeDisplay}" Width="120"/>
                     <DataGridTextColumn Header="操作人" Binding="{Binding OperatorName}" Width="80"/>
                     <DataGridTextColumn Header="摘要" Binding="{Binding Summary}" Width="160"/>
-                    <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
+                    <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="160"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

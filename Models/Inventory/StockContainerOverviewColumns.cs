@@ -95,7 +95,7 @@ public static class StockContainerOverviewColumns
         Text("原件/备份", nameof(StockContainerContentItem.ArchiveCopyRoleDisplay), 80),
         Text("介质编号", nameof(StockContainerContentItem.MediumCode), 110),
         Text("表单号", nameof(StockContainerContentItem.FormNo), 120),
-        Text("立档编号", nameof(StockContainerContentItem.ExtraInfo), 140, star: true)
+        Text("立档编号", nameof(StockContainerContentItem.ExtraInfo), 140)
     ];
 
     private static readonly StockContainerOverviewGridColumn[] ElectronicContentColumns =
@@ -110,7 +110,7 @@ public static class StockContainerOverviewColumns
         Text("原件/备份", nameof(StockContainerContentItem.ArchiveCopyRoleDisplay), 80),
         Text("表单号", nameof(StockContainerContentItem.FormNo), 120),
         Text("立档编号", nameof(StockContainerContentItem.ExtraInfo), 140),
-        Text("存储路径", nameof(StockContainerContentItem.PathText), 200, star: true)
+        Text("存储路径", nameof(StockContainerContentItem.PathText), 200)
     ];
 
     private static readonly StockContainerOverviewGridColumn[] TopoContentColumns =
@@ -123,7 +123,7 @@ public static class StockContainerOverviewColumns
         Text("成图日期", nameof(StockContainerContentItem.DateText), 100),
         Text("区域", nameof(StockContainerContentItem.AreaText), 140),
         Text("状态", nameof(StockContainerContentItem.LifecycleStatusDisplay), 80),
-        Text("备注", nameof(StockContainerContentItem.Remark), 160, star: true)
+        Text("备注", nameof(StockContainerContentItem.Remark), 160)
     ];
 
     private static readonly StockContainerOverviewGridColumn[] AerialContentColumns =

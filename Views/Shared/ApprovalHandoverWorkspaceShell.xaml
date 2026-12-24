@@ -67,9 +67,11 @@
                 </Style>
             </Border.Style>
             <ScrollViewer x:Name="BodyScrollViewer"
-                          HorizontalScrollBarVisibility="Disabled"
+                          HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Auto">
-                <Grid x:Name="BodyContentGrid">
+                <Grid x:Name="BodyContentGrid"
+                      MinWidth="960"
+                      Width="{Binding ViewportWidth, ElementName=BodyScrollViewer}">
                     <Grid.RowDefinitions>
                         <RowDefinition x:Name="HeaderRow" Height="Auto"/>
                         <RowDefinition Height="Auto"/>

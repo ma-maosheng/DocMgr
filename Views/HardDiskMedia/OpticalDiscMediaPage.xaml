@@ -26,8 +26,12 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
     </Page.Resources>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16"
+                    MinWidth="1000"
+                    Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
             <Border Padding="18,16" Margin="0,0,0,12" Background="White" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>

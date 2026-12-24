@@ -296,7 +296,7 @@
                             <DataGridTextColumn Header="接口" Binding="{Binding InterfaceType}" Width="70" IsReadOnly="True"/>
                             <DataGridTextColumn Header="出厂日期" Binding="{Binding FactoryDateText}" Width="90" IsReadOnly="True"/>
                             <DataGridTextColumn Header="状态" Binding="{Binding MediaStatus}" Width="90" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="位置" Binding="{Binding StorageLocation}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="位置" Binding="{Binding StorageLocation}" Width="180" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -320,7 +320,7 @@
                             <DataGridTextColumn Header="接口" Binding="{Binding InterfaceType}" Width="50" IsReadOnly="True"/>
                             <DataGridTextColumn Header="出厂日期" Binding="{Binding FactoryDateText}" Width="75" IsReadOnly="True"/>
                             <DataGridTextColumn Header="原状态" Binding="{Binding BeforeMediaStatus}" Width="70" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="原位置" Binding="{Binding BeforeStorageLocation}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="原位置" Binding="{Binding BeforeStorageLocation}" Width="*" IsReadOnly="True" MinWidth="120"/>
                             <DataGridTextColumn Header="离库原因" Binding="{Binding DisposalReason}" Width="60" IsReadOnly="True"/>
                             <DataGridTextColumn Header="处置方式" Binding="{Binding DispositionMethod}" Width="70" IsReadOnly="True"/>
                         </DataGrid.Columns>

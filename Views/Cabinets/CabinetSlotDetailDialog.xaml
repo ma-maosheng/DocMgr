@@ -9,7 +9,12 @@
         ResizeMode="CanResize"
         Background="#F5F7FA">
 
-    <Grid Margin="20">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="20"
+          MinWidth="860"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -68,7 +73,7 @@
                         <DataGridTextColumn Header="件数" Binding="{Binding CountText}" Width="70"/>
                         <DataGridTextColumn Header="放置方式" Binding="{Binding PlacementModeText}" Width="80"/>
                         <DataGridTextColumn Header="规格" Binding="{Binding BoxSpecification}" Width="80"/>
-                        <DataGridTextColumn Header="备注" Binding="{Binding StatusNote}" Width="*"/>
+                        <DataGridTextColumn Header="备注" Binding="{Binding StatusNote}" Width="160"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -100,7 +105,7 @@
                         <DataGridTextColumn Header="袋号" Binding="{Binding ElectronicArchiveNoText}" Width="110"/>
                         <DataGridTextColumn Header="袋位" Binding="{Binding ElectronicArchiveLocationText}" Width="120"/>
                         <DataGridTextColumn Header="类型" Binding="{Binding BadgeText}" Width="80"/>
-                        <DataGridTextColumn Header="摘要" Binding="{Binding DetailText}" Width="*"/>
+                        <DataGridTextColumn Header="摘要" Binding="{Binding DetailText}" Width="200"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
@@ -126,4 +131,5 @@
                     Style="{StaticResource DialogSecondaryActionButtonStyle}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

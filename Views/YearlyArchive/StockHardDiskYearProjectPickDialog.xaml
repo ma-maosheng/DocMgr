@@ -9,7 +9,12 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="#F8FAFC">
-    <Grid Margin="12">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="12"
+          MinWidth="520"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -32,11 +37,11 @@
                   SelectionMode="Single"
                   MouseDoubleClick="OnGridMouseDoubleClick">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="项目名称" Binding="{Binding ProjectName}" Width="*"/>
+                <DataGridTextColumn Header="项目名称" Binding="{Binding ProjectName}" Width="*" MinWidth="120"/>
                 <DataGridTextColumn Header="项目编号" Binding="{Binding ProjectCode}" Width="140"/>
                 <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear}" Width="80"/>
                 <DataGridTextColumn Header="资金管理部门" Binding="{Binding CapitalMgrDept}" Width="140"/>
-                <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
+                <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="160"/>
             </DataGrid.Columns>
         </DataGrid>
 
@@ -46,4 +51,5 @@
             <Button Content="关闭" Width="88" IsCancel="True" Style="{StaticResource FormInlineButtonStyle}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

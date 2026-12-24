@@ -131,7 +131,7 @@
                       CanUserAddRows="False"
                       SelectionMode="Single"
                       EnableRowVirtualization="True"
-                      EnableColumnVirtualization="True"
+                      EnableColumnVirtualization="False"
                       VirtualizingPanel.IsVirtualizing="True"
                       VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.ScrollUnit="Item"
@@ -141,7 +141,7 @@
                     <DataGridTextColumn Header="资料分类" Binding="{Binding MaterialCategory}" Width="120"/>
                     <DataGridTextColumn Header="起始年度" Binding="{Binding StartYear}" Width="80"/>
                     <DataGridTextColumn Header="截止年度" Binding="{Binding EndYear}" Width="80"/>
-                    <DataGridTextColumn Header="资料内容" Binding="{Binding MapName}" Width="*"/>
+                    <DataGridTextColumn Header="资料内容" Binding="{Binding MapName}" Width="*" MinWidth="120"/>
                     <DataGridTextColumn Header="档案盒编号" Binding="{Binding BoxNumber}" Width="140"/>
                     <DataGridTextColumn Header="档案盒规格" Binding="{Binding BoxSpecification}" Width="110"/>
                     <DataGridTextColumn Header="登记人" Binding="{Binding Registrant}" Width="90"/>
@@ -168,7 +168,8 @@
                 Padding="12,8"
                 Margin="0,10,0,0"
                 Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <DockPanel LastChildFill="False">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <DockPanel LastChildFill="False" MinWidth="720">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
                     <ComboBox Width="80"
@@ -203,6 +204,7 @@
                             Command="{Binding LastPageCommand}"/>
                 </StackPanel>
             </DockPanel>
+            </ScrollViewer>
         </Border>
     </Grid>
 </Page>

@@ -10,33 +10,14 @@
 
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-        <Style x:Key="SearchPoolPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="HorizontalAlignment" Value="Center"/>
-            <Setter Property="VerticalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="#E2E8F0"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Columns"/>
-            <Setter Property="ShowsPreview" Value="True"/>
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="SizeWE"/>
-            <Setter Property="ToolTip" Value="左右拖动以调整检索池列表与明细区宽度"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridSplitter">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="2" Margin="2,8">
-                            <Border Width="3" Height="48" CornerRadius="1.5"
-                                    Background="#94A3B8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </Page.Resources>
 
-    <Grid Margin="15">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="15"
+          MinWidth="1100"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -88,7 +69,7 @@
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.55*" MinWidth="240"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="*" MinWidth="480"/>
             </Grid.ColumnDefinitions>
 
@@ -101,7 +82,7 @@
                               BorderThickness="0" RowHeight="36">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="编号" Binding="{Binding ResultSetNo}" Width="130"/>
-                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" MinWidth="120"/>
                             <DataGridTextColumn Header="条数" Binding="{Binding ItemCount}" Width="50"/>
                             <DataGridTextColumn Header="业务状态" Binding="{Binding StatusDisplay}" Width="70" ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
                             <DataGridTextColumn Header="创建人" Binding="{Binding CreatedByName}" Width="80"/>
@@ -111,7 +92,9 @@
                 </DockPanel>
             </Border>
 
-            <GridSplitter Grid.Column="1" Style="{StaticResource SearchPoolPaneGridSplitterStyle}"/>
+            <GridSplitter Grid.Column="1"
+                          Style="{StaticResource PaneColumnGridSplitterStyle}"
+                          ToolTip="左右拖动以调整检索池列表与明细区宽度"/>
 
             <Border Grid.Column="2" Background="White" CornerRadius="4" Padding="10">
                 <DockPanel>
@@ -177,4 +160,5 @@
             </Border>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

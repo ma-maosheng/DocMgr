@@ -8,7 +8,12 @@
       Title="逾期设置" Background="White"
       d:DataContext="{d:DesignInstance Type=vm:BusinessLogicSettingsViewModel}">
 
-    <Grid Margin="20">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto">
+    <Grid Margin="20"
+          MinWidth="720"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -45,4 +50,5 @@
                     Command="{Binding SaveCommand}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Page>

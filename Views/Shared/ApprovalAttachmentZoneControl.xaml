@@ -81,7 +81,7 @@
                       HorizontalAlignment="Left"
                       VerticalAlignment="Top"
                       MinWidth="0"
-                      HorizontalScrollBarVisibility="Disabled"
+                      HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto"
                       BorderBrush="#EEE"
                       BorderThickness="1"
@@ -90,7 +90,7 @@
                     <DataGridTextColumn Header="文件名"
                                         Binding="{Binding FileName}"
                                         Width="*"
-                                        MinWidth="24"
+                                        MinWidth="120"
                                         IsReadOnly="True"/>
                     <DataGridTemplateColumn Header="操作" Width="72">
                         <DataGridTemplateColumn.CellTemplate>

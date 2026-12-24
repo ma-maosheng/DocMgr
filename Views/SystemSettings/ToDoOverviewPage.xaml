@@ -28,6 +28,7 @@
                 Padding="0,0,0,10"
                 Margin="0,0,0,8"
                 IsEnabled="{Binding CanView}">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <TextBlock Text="关键词："
@@ -54,6 +55,7 @@
                            Foreground="#666"
                            FontSize="12"/>
             </DockPanel>
+            </ScrollViewer>
         </Border>
 
         <DataGrid Grid.Row="2"
@@ -73,7 +75,7 @@
                 <DataGridTextColumn Header="优先级" Binding="{Binding Priority}" Width="70"/>
                 <DataGridTextColumn Header="阶段" Binding="{Binding Stage}" Width="160"/>
                 <DataGridTextColumn Header="单号" Binding="{Binding BizNo}" Width="140"/>
-                <DataGridTextColumn Header="待办标题" Binding="{Binding Title}" Width="*"/>
+                <DataGridTextColumn Header="待办标题" Binding="{Binding Title}" Width="*" MinWidth="120"/>
                 <DataGridTextColumn Header="业务类型" Binding="{Binding BizType}" Width="160"/>
                 <DataGridTextColumn Header="时间" Binding="{Binding CreatedTime, StringFormat=yyyy-MM-dd HH:mm}" Width="140"/>
             </DataGrid.Columns>

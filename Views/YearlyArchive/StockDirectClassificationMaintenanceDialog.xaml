@@ -11,7 +11,13 @@
         ResizeMode="CanResizeWithGrip"
         Loaded="Window_Loaded"
         Background="#F5F7FA">
-    <Grid Margin="12" IsEnabled="{Binding IsNotBusy, Mode=OneWay}">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="12"
+          MinWidth="760"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}"
+          IsEnabled="{Binding IsNotBusy, Mode=OneWay}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -84,7 +90,7 @@
                 <DataGridTextColumn Header="立档编号" Binding="{Binding FilingFactNo, Mode=OneWay}" Width="170" IsReadOnly="True"/>
                 <DataGridTextColumn Header="介质" Binding="{Binding MediaKind, Mode=OneWay}" Width="56" IsReadOnly="True"/>
                 <DataGridTextColumn Header="副本" Binding="{Binding ArchiveCopyRoleDisplay, Mode=OneWay}" Width="56" IsReadOnly="True"/>
-                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True"/>
+                <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" IsReadOnly="True" MinWidth="120"/>
                 <DataGridTextColumn Header="子项名称" Binding="{Binding ItemName, Mode=OneWay}" Width="140" IsReadOnly="True"/>
                 <DataGridTemplateColumn Header="资料类型" Width="110">
                     <DataGridTemplateColumn.CellTemplate>
@@ -116,4 +122,5 @@
                     Command="{Binding CancelCommand}" Style="{StaticResource FormInlineButtonStyle}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

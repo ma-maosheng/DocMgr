@@ -33,7 +33,8 @@
     </Grid.RowDefinitions>
 
     <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="16,12">
-      <DockPanel LastChildFill="True">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <DockPanel LastChildFill="True" MinWidth="1180">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="查看资料"
                   Command="{Binding ViewStoredMaterialCommand}"
@@ -107,6 +108,7 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
+      </ScrollViewer>
     </Border>
 
     <Border Grid.Row="1"
@@ -186,9 +188,11 @@
                 BorderThickness="0"
                 AlternatingRowBackground="#F8FAFC"
                 EnableRowVirtualization="True"
+                EnableColumnVirtualization="False"
                 VirtualizingPanel.IsVirtualizing="True"
                 VirtualizingPanel.VirtualizationMode="Recycling"
                 ScrollViewer.CanContentScroll="True"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
                 MouseDoubleClick="LedgerGrid_MouseDoubleClick"/>
     </Border>
 
@@ -200,7 +204,8 @@
             Padding="12,8"
             Margin="0,10,0,0"
             Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
-      <DockPanel LastChildFill="False">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <DockPanel LastChildFill="False" MinWidth="720">
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
           <ComboBox Width="80"
@@ -235,6 +240,7 @@
                   Command="{Binding LastPageCommand}"/>
         </StackPanel>
       </DockPanel>
+      </ScrollViewer>
     </Border>
   </Grid>
 </Page>

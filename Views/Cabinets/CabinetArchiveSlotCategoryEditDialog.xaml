@@ -40,7 +40,7 @@
                      DisplayMemberPath="DisplayName"
                      BorderThickness="0"
                      Background="Transparent"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
 
             <StackPanel Grid.Row="3"
                         Orientation="Horizontal"

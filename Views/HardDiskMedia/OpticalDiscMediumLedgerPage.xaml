@@ -8,7 +8,12 @@
       d:DesignWidth="1200"
       Title="OpticalDiscMediumLedgerPage"
       Background="{DynamicResource ThemeCanvasBrush}">
-    <Grid Margin="15">
+    <ScrollViewer Margin="15"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid MinWidth="1180"
+          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+          Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -107,6 +112,8 @@
                               ColumnHeaderHeight="40"
                               GridLinesVisibility="Horizontal"
                               BorderThickness="0"
+                              EnableColumnVirtualization="False"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ItemsSource="{Binding MediaItems}"
                               SelectedItem="{Binding SelectedMedium}">
                         <DataGrid.Columns>
@@ -124,7 +131,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="台账备注" Binding="{Binding Ledger.Remark}" Width="*"/>
+                            <DataGridTextColumn Header="台账备注" Binding="{Binding Ledger.Remark}" Width="160"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>
@@ -179,6 +186,7 @@
                     </DockPanel>
 
                     <StackPanel Grid.Row="1">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="光盘编号：" VerticalAlignment="Center" Margin="0,0,0,0"/>
                             <TextBox Width="140" VerticalContentAlignment="Center" Margin="0,0,16,0"
@@ -205,6 +213,7 @@
                             <Button Content="查询流转" Command="{Binding SearchTransactionsCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,8,0"/>
                             <Button Content="查看全部" Command="{Binding ShowAllTransactionsCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96"/>
                         </StackPanel>
+                        </ScrollViewer>
                         <TextBlock Margin="0,6,0,0"
                                    Text="{Binding TransactionScopeHint, Mode=OneWay}"
                                    Foreground="#6B7280"
@@ -220,6 +229,8 @@
                               ColumnHeaderHeight="38"
                               GridLinesVisibility="Horizontal"
                               BorderThickness="0"
+                              EnableColumnVirtualization="False"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               ItemsSource="{Binding Transactions}"
                               SelectedItem="{Binding SelectedTransaction}">
                         <DataGrid.Columns>
@@ -233,11 +244,12 @@
                             <DataGridTextColumn Header="流转后位置" Binding="{Binding AfterLocation}" Width="130"/>
                             <DataGridTextColumn Header="办理人" Binding="{Binding OperatorName}" Width="90"/>
                             <DataGridTextColumn Header="业务说明" Binding="{Binding Description}" Width="140"/>
-                            <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*"/>
+                            <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="160"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
             </Border>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

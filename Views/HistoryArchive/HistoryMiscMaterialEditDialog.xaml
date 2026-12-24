@@ -13,7 +13,12 @@
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
   </Window.Resources>
-  <Grid Margin="16,12">
+  <ScrollViewer x:Name="FormScrollViewer"
+                HorizontalScrollBarVisibility="Auto"
+                VerticalScrollBarVisibility="Disabled">
+  <Grid Margin="16,12"
+        MinWidth="760"
+        Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="1.4*" MinHeight="128"/>
@@ -128,7 +133,7 @@
                 BorderBrush="#E5E7EB"
                 BorderThickness="1"
                 Padding="6,4">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding DetailLines}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -262,7 +267,7 @@
                   BorderBrush="#E5E7EB"
                   BorderThickness="1">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="文件名" Binding="{Binding FileName, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="文件名" Binding="{Binding FileName, Mode=OneWay}" Width="220"/>
           </DataGrid.Columns>
         </DataGrid>
       </Grid>
@@ -291,4 +296,5 @@
       </StackPanel>
     </Grid>
   </Grid>
+  </ScrollViewer>
 </Window>

@@ -9,6 +9,7 @@
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         Background="#F5F5F5">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -62,4 +63,5 @@
                     Cursor="Hand"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

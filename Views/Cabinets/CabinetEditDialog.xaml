@@ -12,7 +12,7 @@
         Background="#F5F5F5"
         Loaded="CabinetEditDialog_Loaded">
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+    <ScrollViewer HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Auto">
         <Grid x:Name="ContentRoot" Margin="20">
             <Grid.RowDefinitions>

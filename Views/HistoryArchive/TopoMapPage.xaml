@@ -179,7 +179,8 @@
                 Padding="12,8"
                 Margin="0,10,0,0"
                 Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <DockPanel LastChildFill="False">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <DockPanel LastChildFill="False" MinWidth="720">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
                     <ComboBox Width="80"
@@ -214,6 +215,7 @@
                             Command="{Binding LastPageCommand}"/>
                 </StackPanel>
             </DockPanel>
+            </ScrollViewer>
         </Border>
     </Grid>
 </Page>

@@ -8,7 +8,12 @@
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
         Background="#F5F7FA">
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="980"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -65,7 +70,7 @@
                         <DataGridTextColumn Header="??" Binding="{Binding ApplicantDept}" Width="88"/>
                         <DataGridTextColumn Header="????" Binding="{Binding ApplyDateDisplay}" Width="88"/>
                         <DataGridTextColumn Header="????" Binding="{Binding FormNo}" Width="96"/>
-                        <DataGridTextColumn Header="????" Binding="{Binding MaterialName}" Width="*"/>
+                        <DataGridTextColumn Header="????" Binding="{Binding MaterialName}" Width="*" MinWidth="120"/>
                         <DataGridTextColumn Header="????" Binding="{Binding ItemName}" Width="120"/>
                         <DataGridTextColumn Header="????" Binding="{Binding MediaType}" Width="80"/>
                         <DataGridTextColumn Header="类别" Binding="{Binding ClassificationText}" Width="140"/>
@@ -83,4 +88,5 @@
             <Button Content="??" Command="{Binding CloseCommand}" Padding="16,8"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

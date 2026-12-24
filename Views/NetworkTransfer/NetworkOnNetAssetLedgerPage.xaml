@@ -12,7 +12,8 @@
     </Grid.RowDefinitions>
 
     <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="16,12">
-      <DockPanel LastChildFill="True">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <DockPanel LastChildFill="True" MinWidth="1180">
         <Button DockPanel.Dock="Right"
                 Content="台账简介"
                 Command="{Binding ShowIntroCommand}"
@@ -74,6 +75,7 @@
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
+      </ScrollViewer>
     </Border>
 
     <Border Grid.Row="1"

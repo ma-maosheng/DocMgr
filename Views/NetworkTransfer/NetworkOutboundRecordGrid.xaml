@@ -24,7 +24,7 @@
             <DataGridTextColumn Header="业务状态" Binding="{Binding StatusDisplay, Mode=OneWay}" Width="160"
                                 ElementStyle="{StaticResource WorkflowStatusColumnTextStyle}"/>
             <DataGridTextColumn Header="目的地" Binding="{Binding DestinationKind, Mode=OneWay}" Width="110"/>
-            <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName, Mode=OneWay}" Width="*" MinWidth="120"/>
             <DataGridTextColumn Header="明细数" Binding="{Binding ItemCount, Mode=OneWay}" Width="70">
                 <DataGridTextColumn.Visibility>
                     <Binding Path="Data.ShowItemCount" Source="{StaticResource SelfProxy}" Converter="{StaticResource BooleanToVisibilityConverter}"/>

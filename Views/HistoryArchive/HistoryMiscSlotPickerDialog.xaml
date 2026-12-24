@@ -8,7 +8,12 @@
         ResizeMode="CanResize"
         ShowInTaskbar="False"
         Background="#F5F5F5">
-  <Grid Margin="16">
+  <ScrollViewer x:Name="FormScrollViewer"
+                HorizontalScrollBarVisibility="Auto"
+                VerticalScrollBarVisibility="Disabled">
+  <Grid Margin="16"
+        MinWidth="560"
+        Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
@@ -29,7 +34,7 @@
         <DataGridTextColumn Header="柜型" Binding="{Binding CabinetTypeDisplay, Mode=OneWay}" Width="100"/>
         <DataGridTextColumn Header="档口" Binding="{Binding SlotKey, Mode=OneWay}" Width="120"/>
         <DataGridTextColumn Header="建议位置" Binding="{Binding SuggestedLocation, Mode=OneWay}" Width="140"/>
-        <DataGridTextColumn Header="占用提示" Binding="{Binding OccupiedHint, Mode=OneWay}" Width="*"/>
+        <DataGridTextColumn Header="占用提示" Binding="{Binding OccupiedHint, Mode=OneWay}" Width="180"/>
       </DataGrid.Columns>
     </DataGrid>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
@@ -37,4 +42,5 @@
       <Button Content="使用此档口" Width="110" Style="{StaticResource DialogPrimaryActionButtonStyle}" Command="{Binding ConfirmCommand}"/>
     </StackPanel>
   </Grid>
+  </ScrollViewer>
 </Window>

@@ -7,7 +7,12 @@
         MinHeight="520"
         WindowStartupLocation="CenterOwner"
         Background="#F5F7FA">
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="720"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -24,7 +29,7 @@
         </Border>
 
         <Border Grid.Row="1" Margin="0,12,0,12" Padding="12" Background="White" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding GroupedItems}">
                     <ItemsControl.GroupStyle>
                         <GroupStyle>
@@ -55,4 +60,5 @@
             <Button Content="关闭" Command="{Binding CloseCommand}" Padding="16,8"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

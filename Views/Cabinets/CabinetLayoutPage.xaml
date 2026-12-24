@@ -19,6 +19,7 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Margin="10" Padding="10" Background="#FAFAFA" BorderBrush="#EEE" BorderThickness="1" CornerRadius="4">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <StackPanel Orientation="Horizontal">
                 <Button Content="➕ 新增柜子"
                         Command="{Binding AddCommand}"
@@ -48,6 +49,7 @@
                            Foreground="Gray"
                            Visibility="{Binding CanMaintainLayout, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <local:CabinetRoomMapControl Grid.Row="1"/>

@@ -20,7 +20,12 @@
         </Style>
     </Page.Resources>
 
-    <Grid Margin="16">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="16"
+          MinWidth="1100"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -98,15 +103,19 @@
                         <DataGridTextColumn Header="优先级" Binding="{Binding Priority}" Width="60"/>
                         <DataGridTextColumn Header="规则名称" Binding="{Binding RuleName}" Width="140"/>
                         <DataGridTextColumn Header="状态" Binding="{Binding EnabledDisplay}" Width="50"/>
-                        <DataGridTextColumn Header="条件" Binding="{Binding ConditionSummary}" Width="*"/>
+                        <DataGridTextColumn Header="条件" Binding="{Binding ConditionSummary}" Width="*" MinWidth="120"/>
                         <DataGridTextColumn Header="签批节点" Binding="{Binding NodesSummary}" Width="180"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
 
             <Border Grid.Column="4" BorderBrush="#DDD" BorderThickness="1" CornerRadius="4" Padding="10">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel IsEnabled="{Binding IsEditing}">
+                <ScrollViewer x:Name="RuleEditorScrollViewer"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel IsEnabled="{Binding IsEditing}"
+                                MinWidth="320"
+                                Width="{Binding ViewportWidth, ElementName=RuleEditorScrollViewer}">
                         <TextBlock Text="规则编辑" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <TextBlock Text="规则名称" Margin="0,0,0,4"/>
                         <TextBox Text="{Binding EditRuleName, UpdateSourceTrigger=PropertyChanged}" Height="28" Margin="0,0,0,8"/>
@@ -225,4 +234,5 @@
                     Command="{Binding ExportWordCommand}"/>
         </DockPanel>
     </Grid>
+    </ScrollViewer>
 </Page>

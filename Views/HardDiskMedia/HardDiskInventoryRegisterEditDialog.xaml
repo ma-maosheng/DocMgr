@@ -206,7 +206,7 @@
                   <DataGridTextColumn Header="容量" Binding="{Binding Capacity}" Width="60" IsReadOnly="True"/>
                   <DataGridTextColumn Header="生产日期" Binding="{Binding FactoryDateText}" Width="90" IsReadOnly="True"/>
                   <DataGridTextColumn Header="状态" Binding="{Binding MediaStatus}" Width="80" IsReadOnly="True"/>
-                  <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="*" IsReadOnly="True"/>
+                  <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="180" IsReadOnly="True"/>
                 </DataGrid.Columns>
               </DataGrid>
 
@@ -236,7 +236,7 @@
                                       Binding="{Binding DataContext.RegisterKind, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                       Width="90"
                                       IsReadOnly="True"/>
-                  <DataGridTemplateColumn Header="目标档口" Width="*">
+                  <DataGridTemplateColumn Header="目标档口" Width="*" MinWidth="120">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <ComboBox ItemsSource="{Binding DataContext.DamagedLocationOptions, RelativeSource={RelativeSource AncestorType=Window}}"

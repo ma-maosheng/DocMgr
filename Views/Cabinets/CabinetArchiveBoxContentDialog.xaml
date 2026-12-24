@@ -9,7 +9,12 @@
         ResizeMode="CanResize"
         Background="#F5F7FA">
 
-    <Grid Margin="20">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="20"
+          MinWidth="860"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -68,7 +73,7 @@
                         <DataGridTextColumn Header="盘库丢失份数" Binding="{Binding InventoryLostCopyCountDisplay, Mode=OneWay}" Width="96"/>
                         <DataGridTextColumn Header="盘库拟销份数" Binding="{Binding InventoryScrapCopyCountDisplay, Mode=OneWay}" Width="96"/>
                         <DataGridTextColumn Header="介质盘库状态" Binding="{Binding ElectronicStatusDisplay, Mode=OneWay}" Width="96"/>
-                        <DataGridTextColumn Header="详细信息" Binding="{Binding DetailText}" Width="*"/>
+                        <DataGridTextColumn Header="详细信息" Binding="{Binding DetailText}" Width="*" MinWidth="120"/>
                         <DataGridTextColumn Header="立档日期" Binding="{Binding DateText}" Width="100"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -118,7 +123,7 @@
                             <DataGridTextColumn Header="涉及省市县" Binding="{Binding HistoryFields.Region}" Width="140"/>
                             <DataGridTextColumn Header="登记人" Binding="{Binding HistoryFields.Registrant}" Width="80"/>
                             <DataGridTextColumn Header="登记日期" Binding="{Binding HistoryFields.RegistrationDate}" Width="110"/>
-                            <DataGridTextColumn Header="备注" Binding="{Binding HistoryFields.Remark}" Width="*"/>
+                            <DataGridTextColumn Header="备注" Binding="{Binding HistoryFields.Remark}" Width="160"/>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -146,7 +151,7 @@
                             <DataGridTextColumn Header="测区名称" Binding="{Binding HistoryFields.SurveyArea}" Width="140"/>
                             <DataGridTextColumn Header="比例尺" Binding="{Binding HistoryFields.Scale}" Width="80"/>
                             <DataGridTextColumn Header="航摄日期" Binding="{Binding HistoryFields.PhotographyDate}" Width="100"/>
-                            <DataGridTextColumn Header="档案盒内物品" Binding="{Binding HistoryFields.BoxContents}" Width="*"/>
+                            <DataGridTextColumn Header="档案盒内物品" Binding="{Binding HistoryFields.BoxContents}" Width="*" MinWidth="120"/>
                             <DataGridTextColumn Header="相片张数" Binding="{Binding HistoryFields.PhotoCount}" Width="80"/>
                             <DataGridTextColumn Header="档案盒规格" Binding="{Binding HistoryFields.BoxSpecification}" Width="100"/>
                             <DataGridTextColumn Header="登记人" Binding="{Binding HistoryFields.Registrant}" Width="80"/>
@@ -179,7 +184,7 @@
                             <DataGridTextColumn Header="资料分类" Binding="{Binding HistoryFields.MaterialCategory}" Width="120"/>
                             <DataGridTextColumn Header="起始年度" Binding="{Binding HistoryFields.StartYear}" Width="80"/>
                             <DataGridTextColumn Header="截止年度" Binding="{Binding HistoryFields.EndYear}" Width="80"/>
-                            <DataGridTextColumn Header="资料内容" Binding="{Binding HistoryFields.MapName}" Width="*"/>
+                            <DataGridTextColumn Header="资料内容" Binding="{Binding HistoryFields.MapName}" Width="*" MinWidth="120"/>
                             <DataGridTextColumn Header="档案盒规格" Binding="{Binding HistoryFields.BoxSpecification}" Width="110"/>
                             <DataGridTextColumn Header="登记人" Binding="{Binding HistoryFields.Registrant}" Width="90"/>
                             <DataGridTextColumn Header="登记日期" Binding="{Binding HistoryFields.RegistrationDate}" Width="120"/>
@@ -211,7 +216,7 @@
                             <DataGridTextColumn Header="容器编号" Binding="{Binding HistoryFields.ContainerCode}" Width="90"/>
                             <DataGridTextColumn Header="资料大类" Binding="{Binding HistoryFields.MajorCategory}" Width="110"/>
                             <DataGridTextColumn Header="资料子类" Binding="{Binding HistoryFields.SubCategory}" Width="110"/>
-                            <DataGridTextColumn Header="资料详情" Binding="{Binding HistoryFields.DetailText}" Width="*"/>
+                            <DataGridTextColumn Header="资料详情" Binding="{Binding HistoryFields.DetailText}" Width="*" MinWidth="120"/>
                             <DataGridTextColumn Header="登记人" Binding="{Binding HistoryFields.Registrant}" Width="80"/>
                             <DataGridTextColumn Header="登记日期" Binding="{Binding HistoryFields.RegistrationDate}" Width="110"/>
                             <DataGridTextColumn Header="备注" Binding="{Binding HistoryFields.Remark}" Width="140"/>
@@ -252,4 +257,5 @@
                     Margin="0"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

@@ -61,7 +61,7 @@
                 <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="70"/>
                 <DataGridTextColumn Header="部门" Binding="{Binding DepartmentName}" Width="160"/>
                 <DataGridTextColumn Header="路径名称" Binding="{Binding PathName}" Width="180"/>
-                <DataGridTextColumn Header="物理地址" Binding="{Binding PhysicalPath}" Width="*"/>
+                <DataGridTextColumn Header="物理地址" Binding="{Binding PhysicalPath}" Width="*" MinWidth="120"/>
                 <DataGridTextColumn Header="权限" Binding="{Binding Permission}" Width="100"/>
                 <DataGridTextColumn Header="容量(TB)" Binding="{Binding CapacityTb}" Width="120"/>
             </DataGrid.Columns>

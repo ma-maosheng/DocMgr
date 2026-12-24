@@ -3,7 +3,12 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Title="个人设置" Background="{DynamicResource ThemeCanvasBrush}">
 
-    <Grid Margin="20">
+    <ScrollViewer x:Name="FormScrollViewer"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto">
+    <Grid Margin="20"
+          MinWidth="720"
+          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -73,4 +78,5 @@
                     Command="{Binding SaveCommand}"/>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Page>

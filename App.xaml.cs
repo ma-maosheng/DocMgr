@@ -72,6 +72,7 @@ namespace DocMgr
 #endif
 
             ScrollViewerWheelRoutingSupport.Register();
+            DataGridEmptyHorizontalScrollSupport.Register();
 
             DocMgrDatabaseOptions databaseOptions;
             try

@@ -106,6 +106,8 @@
                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                   Background="White" BorderThickness="0"
                   CanUserAddRows="False"
+                  EnableColumnVirtualization="False"
+                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                   ItemsSource="{Binding SearchResults}"
                   SelectedItem="{Binding SelectedResult}"
                   MouseDoubleClick="DgRecords_MouseDoubleClick"
@@ -125,7 +127,7 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="档案编号 (表单号)" Binding="{Binding FormNo}" Width="180" Foreground="#00695C"/>
 
-                    <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*"/>
+                    <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="*" MinWidth="120"/>
                     <DataGridTextColumn Header="所属项目" Binding="{Binding ProjectName}" Width="200"/>
                     <DataGridTextColumn Header="实施年度" Binding="{Binding ImplementYear, Mode=OneWay}" Width="90"/>
                     <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName}" Width="100"/>

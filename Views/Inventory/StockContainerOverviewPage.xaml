@@ -60,15 +60,6 @@
             <Setter Property="Margin" Value="0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-
-        <Style x:Key="OverviewPaneGridSplitterStyle" TargetType="GridSplitter">
-            <Setter Property="Height" Value="8"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="Background" Value="#E5E7EB"/>
-            <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
-            <Setter Property="ResizeDirection" Value="Rows"/>
-            <Setter Property="Cursor" Value="SizeNS"/>
-        </Style>
     </Page.Resources>
 
     <Grid Margin="16">
@@ -264,7 +255,8 @@
                             BorderThickness="0,1,0,0"
                             Padding="12,8"
                             Visibility="{Binding ShowPaginationBar, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <DockPanel LastChildFill="False">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <DockPanel LastChildFill="False" MinWidth="720">
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="每页条数：" VerticalAlignment="Center" FontWeight="Bold"/>
                                 <ComboBox Width="80"
@@ -298,11 +290,14 @@
                                         Command="{Binding LastPageCommand}"/>
                             </StackPanel>
                         </DockPanel>
+                        </ScrollViewer>
                     </Border>
                 </Grid>
             </Border>
 
-            <GridSplitter Grid.Row="1" Style="{StaticResource OverviewPaneGridSplitterStyle}"/>
+            <GridSplitter Grid.Row="1"
+                          Style="{StaticResource PaneRowGridSplitterStyle}"
+                          ToolTip="上下拖动以调整列表与详情区域高度"/>
 
             <Border Grid.Row="2" Style="{StaticResource ContentCardStyle}">
                 <Grid>

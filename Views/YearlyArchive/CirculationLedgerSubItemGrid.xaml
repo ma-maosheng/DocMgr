@@ -32,7 +32,7 @@
             <DataGridTextColumn Header="使用方式" Binding="{Binding UsageModeDisplay, Mode=OneWay}" Width="72"/>
             <DataGridTextColumn Header="申请人" Binding="{Binding ApplicantName, Mode=OneWay}" Width="72"/>
             <DataGridTextColumn Header="操作人" Binding="{Binding OperatorName, Mode=OneWay}" Width="72"/>
-            <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="*"/>
+            <DataGridTextColumn Header="备注" Binding="{Binding Remark, Mode=OneWay}" Width="160"/>
         </DataGrid.Columns>
     </DataGrid>
 </local:LedgerGridHost>

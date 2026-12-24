@@ -11,6 +11,7 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource ToolbarCardBorderStyle}" Margin="0" CornerRadius="0" Padding="16,12">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <StackPanel Orientation="Horizontal">
                 <Button Content="新增登记" Command="{Binding AddCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
                 <Button Content="打开办理" Command="{Binding OpenCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="96" Margin="0,0,10,0"/>
@@ -37,6 +38,7 @@
                 <Button Content="查询" Command="{Binding SearchCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
                 <Button Content="刷新" Command="{Binding RefreshCommand}" Style="{StaticResource ToolbarActionButtonStyle}" Width="80" Margin="10,0,0,0"/>
             </StackPanel>
+            </ScrollViewer>
         </Border>
 
         <Border Grid.Row="1"
@@ -89,7 +91,7 @@
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.35*"/>
-                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -115,17 +117,14 @@
                         <DataGridTextColumn Header="登记人" Binding="{Binding ApplicantName}" Width="70"/>
                         <DataGridTextColumn Header="登记日期" Binding="{Binding ApplyTime, StringFormat=yyyy-MM-dd}" Width="95"/>
                         <DataGridTextColumn Header="办结人" Binding="{Binding CompletedBy}" Width="70"/>
-                        <DataGridTextColumn Header="登记说明" Binding="{Binding Reason}" Width="*"/>
+                        <DataGridTextColumn Header="登记说明" Binding="{Binding Reason}" Width="200"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </Border>
 
             <GridSplitter Grid.Column="1"
-                          Width="6"
-                          HorizontalAlignment="Stretch"
-                          VerticalAlignment="Stretch"
-                          Background="#D1D5DB"
-                          ShowsPreview="True"/>
+                          Style="{StaticResource PaneColumnGridSplitterStyle}"
+                          ToolTip="左右拖动以调整登记列表与详情区宽度"/>
 
             <!-- 右侧：摘要 + 明细表 -->
             <Border Grid.Column="2" Background="White" BorderBrush="#E5E7EB" BorderThickness="1,0,0,0" Padding="12">
@@ -192,7 +191,7 @@
                                 <DataGridTextColumn Header="资料名称" Binding="{Binding MaterialName}" Width="110"/>
                                 <DataGridTextColumn Header="明细" Binding="{Binding ItemName}" Width="90"/>
                                 <DataGridTextColumn Header="可用份数" Binding="{Binding AvailableCopyCountDisplay, Mode=OneWay}" Width="70"/>
-                                <DataGridTextColumn Header="丢失份数" Binding="{Binding LostCopyCountDisplay, Mode=OneWay}" Width="*"/>
+                                <DataGridTextColumn Header="丢失份数" Binding="{Binding LostCopyCountDisplay, Mode=OneWay}" Width="120"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -216,7 +215,7 @@
                                 <DataGridTextColumn Header="介质编号" Binding="{Binding MediumCodeDisplay, Mode=OneWay}" Width="100"/>
                                 <DataGridTextColumn Header="电子袋" Binding="{Binding ElectronicArchiveNo}" Width="110"/>
                                 <DataGridTextColumn Header="介质状态" Binding="{Binding MediaStatus}" Width="90"/>
-                                <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="*"/>
+                                <DataGridTextColumn Header="档口" Binding="{Binding StorageLocation}" Width="180"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
