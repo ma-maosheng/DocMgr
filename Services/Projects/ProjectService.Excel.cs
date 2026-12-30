@@ -92,11 +92,9 @@ public partial class ProjectService
         List<string> problems = new();
         List<ProjectInfo> toAdd = new();
         int skippedSameCount = 0;
-        Dictionary<(string Name, string Year), List<ProjectInfo>> existingByKey = _dbContext.ProjectInfos
+        List<ProjectInfo> library = _dbContext.ProjectInfos
             .AsNoTracking()
-            .AsEnumerable()
-            .GroupBy(project => ProjectKey(project.ProjectName, project.ImplementYear))
-            .ToDictionary(group => group.Key, group => group.ToList());
+            .ToList();
 
         foreach (IGrouping<(string Name, string Year), ProjectExcelRow> group in rows
             .GroupBy(row => ProjectKey(row.Name, row.Year))
@@ -110,7 +108,8 @@ public partial class ProjectService
             }
 
             ProjectExcelRow row = groupRows[0];
-            if (!existingByKey.TryGetValue(group.Key, out List<ProjectInfo>? matches))
+            List<ProjectInfo> matches = ProjectLibraryMatchSupport.FindExisting(library, row.Year, row.Name);
+            if (matches.Count == 0)
             {
                 toAdd.Add(new ProjectInfo
                 {
@@ -218,9 +217,11 @@ public partial class ProjectService
                     continue;
                 }
 
-                string name = CollapseLineBreaks(ReadCell(row, headers, ExcelColumnName, formatter, mergedValues));
+                string name = ProjectLibraryMatchSupport.NormalizeProjectName(
+                    CollapseLineBreaks(ReadCell(row, headers, ExcelColumnName, formatter, mergedValues)));
                 string code = ReadCell(row, headers, ExcelColumnCode, formatter, mergedValues);
-                string year = NormalizeYear(CollapseLineBreaks(ReadCell(row, headers, ExcelColumnYear, formatter, mergedValues)));
+                string year = ProjectLibraryMatchSupport.NormalizeYear(
+                    CollapseLineBreaks(ReadCell(row, headers, ExcelColumnYear, formatter, mergedValues)));
                 string dept = ReadCell(row, headers, ExcelColumnDept, formatter, mergedValues);
                 string remark = ReadCell(row, headers, ExcelColumnRemark, formatter, mergedValues);
                 if (string.IsNullOrWhiteSpace(name)
@@ -404,21 +405,8 @@ public partial class ProjectService
         return text;
     }
 
-    /// <summary>Excel 把年度存成数字时，去掉末尾的 .0。</summary>
-    private static string NormalizeYear(string year)
-    {
-        if (year.EndsWith(".0", StringComparison.Ordinal)
-            && year.Length > 2
-            && year[..^2].All(char.IsDigit))
-        {
-            return year[..^2];
-        }
-
-        return year;
-    }
-
     private static (string Name, string Year) ProjectKey(string? name, string? year) =>
-        (name?.Trim() ?? string.Empty, year?.Trim() ?? string.Empty);
+        (ProjectLibraryMatchSupport.NormalizeProjectName(name), ProjectLibraryMatchSupport.NormalizeYear(year));
 
     private static (string Code, string Dept, string Remark) PayloadKey(ProjectExcelRow row) =>
         (row.Code, row.Dept, row.Remark);

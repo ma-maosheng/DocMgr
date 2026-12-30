@@ -42,7 +42,8 @@ namespace DocMgr.Services.Interfaces
         IReadOnlyList<string> GetProjectExcelSheetNames(string filePath);
 
         /// <summary>
-        /// 从 Excel 新增项目。同一实施年度下已有同名项目时不重复写入，也不修改库内记录。
+        /// 从 Excel 新增项目。库内是否已有该项目，按实施年度和项目名称同时判断。
+        /// 同一实施年度下已有同名项目时不重复写入，也不修改库内记录。
         /// 实施年度列若为合并单元格，合并区域内各行使用该单元格的年度。
         /// 返回给界面的结果说明。
         /// </summary>
