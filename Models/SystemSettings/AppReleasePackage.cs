@@ -3,7 +3,7 @@ using System;
 namespace DocMgr.Models.SystemSettings;
 
 /// <summary>
-/// 软件升级包。库内只保留最新一包，供各终端登录时按版本号自动安装。
+/// 软件升级包。库内只保留最新一包，供所有终端（含数据库服务器本机）按版本号自动安装。
 /// </summary>
 public class AppReleasePackage
 {

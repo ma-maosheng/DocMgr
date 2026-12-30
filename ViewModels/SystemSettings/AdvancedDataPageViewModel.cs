@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using DocMgr.Infrastructure;
 using DocMgr.Infrastructure.Schema;
 using DocMgr.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ namespace DocMgr.ViewModels.SystemSettings
         private readonly IDatabaseBackupService _databaseBackupService;
         private readonly ISqlServerLanSetupService _sqlServerLanSetupService;
         private readonly IUserContextService _userContext;
+        private readonly IUserService _userService;
         private readonly IDialogService _dialogService;
         private readonly IAppReleaseService _appReleaseService;
         private readonly PageDbOperationQueue _pageDb = new();
@@ -70,6 +72,7 @@ namespace DocMgr.ViewModels.SystemSettings
             IDatabaseBackupService databaseBackupService,
             ISqlServerLanSetupService sqlServerLanSetupService,
             IUserContextService userContext,
+            IUserService userService,
             IDialogService dialogService,
             IAppReleaseService appReleaseService)
         {
@@ -78,6 +81,7 @@ namespace DocMgr.ViewModels.SystemSettings
             _databaseBackupService = databaseBackupService;
             _sqlServerLanSetupService = sqlServerLanSetupService;
             _userContext = userContext;
+            _userService = userService;
             _dialogService = dialogService;
             _appReleaseService = appReleaseService;
             IsSystemAdministrator = ArchiveRegisterBusinessRules.IsSystemAdministrator(_userContext.CurrentUser);
@@ -807,7 +811,7 @@ namespace DocMgr.ViewModels.SystemSettings
                     return;
                 }
 
-                PublishedReleaseText = published?.DisplayText ?? "尚未发布安装包。其他终端登录时不会升级。";
+                PublishedReleaseText = published?.DisplayText ?? "尚未发布安装包。各终端不会自动升级。";
             }
             catch (Exception ex)
             {
@@ -833,7 +837,7 @@ namespace DocMgr.ViewModels.SystemSettings
             }
 
             if (!_dialogService.ShowConfirm(
-                    "将用该安装包替换库内已发布的安装包。其他用户下次登录时，若版本更高会自动安装并重新打开。是否继续？",
+                    "将用该安装包替换库内已发布的安装包。所有终端（含数据库服务器本机）若版本更高会自动安装并重新打开。是否继续？",
                     "上传安装包"))
             {
                 return;
@@ -852,6 +856,7 @@ namespace DocMgr.ViewModels.SystemSettings
 
                 await LoadPublishedReleaseAsync();
                 _dialogService.ShowMessage(result.Message, "上传安装包");
+                await TryUpgradeCurrentMachineAfterPublishAsync();
             }
             catch (Exception ex)
             {
@@ -862,6 +867,53 @@ namespace DocMgr.ViewModels.SystemSettings
                 _dialogService.SetBusyState(false);
                 IsBusy = false;
                 RaiseCommandStateChanged();
+            }
+        }
+
+        /// <summary>
+        /// 上传成功后，若本机版本低于刚发布的安装包，立即下载并静默安装。数据库服务器本机同样执行。
+        /// </summary>
+        private async Task TryUpgradeCurrentMachineAfterPublishAsync()
+        {
+            AppReleasePackageSummary? published = await _appReleaseService.GetPublishedAsync();
+            if (published == null || !AppReleaseClientUpgradeSupport.NeedsUpgrade(published.Version))
+            {
+                return;
+            }
+
+            if (!AppReleaseClientUpgradeSupport.TryBeginUpgrade())
+            {
+                return;
+            }
+
+            try
+            {
+                _dialogService.ShowMessage(
+                    AppReleaseClientUpgradeSupport.BuildUpgradePrompt(published.Version),
+                    "软件升级");
+                _dialogService.SetBusyState(true);
+
+                AppReleaseUpgradeStartResult started = await _appReleaseService.DownloadAndStartInstallerAsync(published.Id);
+                if (!started.Started)
+                {
+                    AppReleaseClientUpgradeSupport.ClearUpgradeMark();
+                    _dialogService.ShowError(started.Message, "软件升级");
+                    return;
+                }
+
+                string? sessionId = _userContext.CurrentSessionId;
+                if (!string.IsNullOrWhiteSpace(sessionId))
+                {
+                    _userService.Logout(sessionId);
+                }
+
+                _userContext.Clear();
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                AppReleaseClientUpgradeSupport.ClearUpgradeMark();
+                _dialogService.ShowError("准备安装失败：" + ex.Message, "软件升级");
             }
         }
 

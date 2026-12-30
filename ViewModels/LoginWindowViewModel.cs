@@ -190,27 +190,42 @@ namespace DocMgr.ViewModels
         }
 
         /// <summary>
-        /// 库内版本更高时注销刚建立的会话、下载安装包并退出。返回 true 表示不应进入主窗口。
+        /// 任意终端（含数据库服务器本机）登录时，若库内版本更高则注销刚建立的会话、下载安装包并退出。
+        /// 返回 true 表示不应进入主窗口。
         /// </summary>
         private async Task<bool> TryUpgradeBeforeEnterAsync(string sessionId)
         {
             AppReleasePackageSummary? published = await _appReleaseService.GetPublishedAsync();
-            if (published == null
-                || !AppReleaseVersionSupport.IsNewer(published.Version, AppVersionInfo.DisplayVersion))
+            if (published == null || !AppReleaseClientUpgradeSupport.NeedsUpgrade(published.Version))
             {
                 return false;
             }
 
+            if (!AppReleaseClientUpgradeSupport.TryBeginUpgrade())
+            {
+                return true;
+            }
+
             _userService.Logout(sessionId);
             _dialogService.ShowMessage(
-                $"检测到新版本 {published.Version}（当前 {AppVersionInfo.DisplayVersion}）。\n\n将下载安装包并自动安装，完成后重新打开。请稍候，不要关闭计算机。",
+                AppReleaseClientUpgradeSupport.BuildUpgradePrompt(published.Version),
                 "软件升级");
             _upgradeStatusText = "正在下载安装包…";
             OnPropertyChanged(nameof(LoginStatusText));
 
-            AppReleaseUpgradeStartResult started = await _appReleaseService.DownloadAndStartInstallerAsync(published.Id);
+            var progress = new Progress<AppReleaseDownloadProgress>(item =>
+            {
+                _upgradeStatusText = item.TotalBytes > 0
+                    ? $"正在下载安装包… {item.Percent}%"
+                    : "正在下载安装包…";
+                OnPropertyChanged(nameof(LoginStatusText));
+            });
+            AppReleaseUpgradeStartResult started = await _appReleaseService.DownloadAndStartInstallerAsync(
+                published.Id,
+                progress);
             if (!started.Started)
             {
+                AppReleaseClientUpgradeSupport.ClearUpgradeMark();
                 _upgradeStatusText = string.Empty;
                 OnPropertyChanged(nameof(LoginStatusText));
                 _dialogService.ShowError(started.Message, "软件升级");

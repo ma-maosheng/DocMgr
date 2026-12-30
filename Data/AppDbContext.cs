@@ -105,7 +105,7 @@ namespace DocMgr.Data
         // === 通用附件表 ===
         public DbSet<SystemAttachment> SystemAttachments { get; set; }
 
-        /// <summary>软件升级包。库内只保留最新一包。</summary>
+        /// <summary>软件升级包。库内只保留最新一包，供所有终端（含数据库服务器本机）自动安装。</summary>
         public DbSet<AppReleasePackage> AppReleasePackages { get; set; }
 
         // 待办事项相关表

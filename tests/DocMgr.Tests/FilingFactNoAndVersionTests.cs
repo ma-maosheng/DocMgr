@@ -1,6 +1,7 @@
 using DocMgr.Infrastructure;
 using DocMgr.Models.HardDiskMedia;
 using DocMgr.Models.YearlyArchive;
+using DocMgr.Services.Interfaces;
 
 namespace DocMgr.Tests;
 
@@ -77,5 +78,24 @@ public class FilingFactNoAndVersionTests
         Assert.False(AppReleaseVersionSupport.IsNewer("1.1.4", "1.1.4"));
         Assert.False(AppReleaseVersionSupport.IsNewer("1.1.3", "1.1.4"));
         Assert.False(AppReleaseVersionSupport.IsNewer("坏版本", "1.1.4"));
+    }
+
+    [Fact]
+    public void 库内版本更高时各终端都需要升级()
+    {
+        Assert.True(AppReleaseClientUpgradeSupport.NeedsUpgrade("99.0.0"));
+        Assert.False(AppReleaseClientUpgradeSupport.NeedsUpgrade(AppVersionInfo.DisplayVersion));
+        Assert.Contains("重新打开", AppReleaseClientUpgradeSupport.BuildUpgradePrompt("99.0.0"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(0, 100, 0)]
+    [InlineData(50, 100, 50)]
+    [InlineData(100, 100, 100)]
+    [InlineData(150, 100, 100)]
+    public void 安装包下载进度百分比不超过一百(long copied, long total, int percent)
+    {
+        Assert.Equal(percent, new AppReleaseDownloadProgress(copied, total).Percent);
     }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DocMgr.Infrastructure;
 using DocMgr.Infrastructure.UiTheme;
 using DocMgr.Services.Interfaces;
 using DocMgr.ViewModels;
@@ -16,6 +17,7 @@ namespace DocMgr.Views
     {
         private readonly IServiceScope _viewScope;
         private readonly LoginWindowViewModel _viewModel;
+        private bool _allowCloseDuringUpgrade;
 
         public LoginWindow()
         {
@@ -31,12 +33,21 @@ namespace DocMgr.Views
             EnterAsTabNavigationSupport.Attach(this);
 
             Loaded += LoginWindow_Loaded;
+            Closing += LoginWindow_Closing;
             Closed += (_, _) =>
             {
                 _viewModel.LoginSucceeded -= OnLoginSucceeded;
                 _viewModel.RequestShutdown -= OnRequestShutdown;
                 _viewScope.Dispose();
             };
+        }
+
+        private void LoginWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (AppReleaseClientUpgradeSupport.IsUpgradeInProgress && !_allowCloseDuringUpgrade)
+            {
+                e.Cancel = true;
+            }
         }
 
         private void LoginWindow_Loaded(object sender, RoutedEventArgs e)
@@ -108,6 +119,7 @@ namespace DocMgr.Views
 
         private void OnRequestShutdown()
         {
+            _allowCloseDuringUpgrade = true;
             Application.Current.Shutdown();
         }
     }

@@ -171,7 +171,7 @@
                            FontWeight="Bold"
                            Foreground="#1565C0"
                            Margin="0,0,0,4"/>
-                <TextBlock Text="仅系统管理员可上传。版本号取自安装包文件版本。其他用户下次登录时，若库内版本更高，会退出并自动安装，本机 appsettings.json 保持不变。相同版本会替换安装包内容，已是该版本的终端不会重装。"
+                <TextBlock Text="仅系统管理员可上传。版本号取自安装包文件版本。所有终端（含数据库服务器本机）若库内版本更高，会退出并自动安装，本机 appsettings.json 保持不变。相同版本会替换安装包内容，已是该版本的终端不会重装。"
                            FontSize="11"
                            Foreground="#455A64"
                            TextWrapping="Wrap"

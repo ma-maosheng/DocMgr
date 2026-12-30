@@ -1,15 +1,17 @@
+using System.Data;
 using System.IO;
 using DocMgr.Data;
 using DocMgr.Infrastructure;
 using DocMgr.Models.SystemSettings;
 using DocMgr.Services.Interfaces;
 using DocMgr.Services.YearlyArchive;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DocMgr.Services.SystemSettings;
 
 /// <summary>
-/// 将安装包存入 SQL Server，并在登录时把更高版本写到临时目录后静默安装。
+/// 将安装包存入 SQL Server，并在各终端（含数据库服务器本机）发现更高版本时写到临时目录后静默安装。
 /// </summary>
 public sealed class AppReleaseService : IAppReleaseService
 {
@@ -124,47 +126,101 @@ public sealed class AppReleaseService : IAppReleaseService
             && string.Equals(current, version, StringComparison.Ordinal)
             ? "已替换同版本安装包。"
             : "已发布新版本。";
-        return AppReleaseUploadResult.Ok($"{sameVersionNote}版本 {version}。其他终端下次登录时，若低于该版本将自动安装。");
+        return AppReleaseUploadResult.Ok($"{sameVersionNote}版本 {version}。所有终端（含数据库服务器本机）若低于该版本将自动安装。");
     }
 
     /// <inheritdoc />
-    public async Task<AppReleaseUpgradeStartResult> DownloadAndStartInstallerAsync(
+    public Task<AppReleaseUpgradeStartResult> DownloadAndStartInstallerAsync(
         int packageId,
+        IProgress<AppReleaseDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        int? previousTimeout = _dbContext.Database.GetCommandTimeout();
-        _dbContext.Database.SetCommandTimeout(CommandTimeout);
+        // Microsoft.Data.SqlClient 异步读取大 varbinary(max) 会极慢甚至看似卡死；改在后台线程同步流式写出。
+        string? connectionString = _dbContext.Database.GetDbConnection().ConnectionString;
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return Task.FromResult(AppReleaseUpgradeStartResult.Fail("无法读取数据库连接，不能下载安装包。"));
+        }
+
+        return Task.Run(
+            () => DownloadAndStartInstaller(connectionString, packageId, progress, cancellationToken),
+            cancellationToken);
+    }
+
+    /// <summary>同步流式下载安装包并启动静默升级。仅在后台线程调用。</summary>
+    private static AppReleaseUpgradeStartResult DownloadAndStartInstaller(
+        string connectionString,
+        int packageId,
+        IProgress<AppReleaseDownloadProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        string? setupPath = null;
         try
         {
-            var row = await _dbContext.AppReleasePackages
-                .AsNoTracking()
-                .Where(item => item.Id == packageId)
-                .Select(item => new { item.Version, item.FileSize, item.FileContent })
-                .FirstOrDefaultAsync(cancellationToken);
-            if (row?.FileContent == null || row.FileContent.Length == 0)
+            var builder = new SqlConnectionStringBuilder(connectionString)
+            {
+                MultipleActiveResultSets = false
+            };
+
+            using var connection = new SqlConnection(builder.ConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandTimeout = (int)CommandTimeout.TotalSeconds;
+            command.CommandText = """
+                SELECT [Version], [FileSize], [FileContent]
+                FROM [AppReleasePackages]
+                WHERE [Id] = @packageId
+                """;
+            command.Parameters.Add(new SqlParameter("@packageId", SqlDbType.Int) { Value = packageId });
+
+            using var reader = command.ExecuteReader(CommandBehavior.SequentialAccess | CommandBehavior.SingleRow);
+            if (!reader.Read())
             {
                 return AppReleaseUpgradeStartResult.Fail("库内安装包内容为空，请联系系统管理员重新上传。");
             }
 
-            if (row.FileContent.LongLength != row.FileSize)
+            string versionText = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+            long fileSize = reader.IsDBNull(1) ? 0 : reader.GetInt64(1);
+            if (reader.IsDBNull(2) || fileSize <= 0)
             {
-                return AppReleaseUpgradeStartResult.Fail("库内安装包大小与记录不一致，请联系系统管理员重新上传。");
-            }
-
-            if (row.FileContent.Length < 2
-                || row.FileContent[0] != (byte)'M'
-                || row.FileContent[1] != (byte)'Z')
-            {
-                return AppReleaseUpgradeStartResult.Fail("库内安装包不是可执行文件，请联系系统管理员重新上传。");
+                return AppReleaseUpgradeStartResult.Fail("库内安装包内容为空，请联系系统管理员重新上传。");
             }
 
             string directory = Path.Combine(Path.GetTempPath(), "DocMgrUpgrade");
             Directory.CreateDirectory(directory);
-            string version = AppReleaseVersionSupport.TryNormalize(row.Version, out string canonical)
+            string version = AppReleaseVersionSupport.TryNormalize(versionText, out string canonical)
                 ? canonical
                 : "package";
-            string setupPath = Path.Combine(directory, "DocMgr-Setup-" + version + ".exe");
-            await File.WriteAllBytesAsync(setupPath, row.FileContent, cancellationToken);
+            setupPath = Path.Combine(directory, "DocMgr-Setup-" + version + ".exe");
+            progress?.Report(new AppReleaseDownloadProgress(0, fileSize));
+
+            using (Stream blob = reader.GetStream(2))
+            using (var output = new FileStream(setupPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920))
+            {
+                byte[] buffer = new byte[81920];
+                long copied = 0;
+                int read;
+                while ((read = blob.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    output.Write(buffer, 0, read);
+                    copied += read;
+                    progress?.Report(new AppReleaseDownloadProgress(copied, fileSize));
+                }
+
+                if (copied != fileSize)
+                {
+                    TryDeleteUpgradeFile(setupPath);
+                    return AppReleaseUpgradeStartResult.Fail("库内安装包大小与记录不一致，请联系系统管理员重新上传。");
+                }
+            }
+
+            if (!IsWindowsExecutableFile(setupPath))
+            {
+                TryDeleteUpgradeFile(setupPath);
+                return AppReleaseUpgradeStartResult.Fail("库内安装包不是可执行文件，请联系系统管理员重新上传。");
+            }
+
             if (!AppReleaseVersionSupport.TryReadPackageVersion(setupPath, out string fileVersion)
                 || !string.Equals(fileVersion, version, StringComparison.Ordinal))
             {
@@ -175,13 +231,14 @@ public sealed class AppReleaseService : IAppReleaseService
             AppReleaseVersionSupport.StartSilentUpgrade(setupPath);
             return AppReleaseUpgradeStartResult.Ok();
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or SqlException)
         {
+            if (!string.IsNullOrWhiteSpace(setupPath))
+            {
+                TryDeleteUpgradeFile(setupPath);
+            }
+
             return AppReleaseUpgradeStartResult.Fail("准备安装失败：" + ex.Message);
-        }
-        finally
-        {
-            _dbContext.Database.SetCommandTimeout(previousTimeout);
         }
     }
 
@@ -204,6 +261,14 @@ public sealed class AppReleaseService : IAppReleaseService
         byte[] header = new byte[2];
         await using var stream = File.OpenRead(filePath);
         int read = await stream.ReadAsync(header.AsMemory(0, 2), cancellationToken);
+        return read == 2 && header[0] == (byte)'M' && header[1] == (byte)'Z';
+    }
+
+    private static bool IsWindowsExecutableFile(string filePath)
+    {
+        byte[] header = new byte[2];
+        using var stream = File.OpenRead(filePath);
+        int read = stream.Read(header, 0, 2);
         return read == 2 && header[0] == (byte)'M' && header[1] == (byte)'Z';
     }
 }

@@ -37,10 +37,13 @@ namespace DocMgr.Views
         private IToDoCenterService? _toDoCenter;
         private readonly IToDoNotificationPresenter _toDoNotificationPresenter;
         private DispatcherTimer? _sessionHeartbeatTimer;
+        private DispatcherTimer? _upgradeCheckTimer;
         private DateTime _lastSessionCheckUtc = DateTime.MinValue;
         private static readonly TimeSpan SessionCheckInterval = TimeSpan.FromSeconds(8);
+        private static readonly TimeSpan UpgradeCheckInterval = TimeSpan.FromSeconds(20);
         private bool _isHandlingSessionInvalidation;
         private bool _isSessionInvalid;
+        private bool _isCheckingUpgrade;
         private Button? _activeNavButton;
 
         public MainWindow(User user)
@@ -109,7 +112,9 @@ namespace DocMgr.Views
 
             UpdateToDoBadge();
             StartSessionHeartbeat();
+            StartUpgradeCheck();
             _ = InitializeAfterLoginAsync();
+            _ = TryUpgradeIfPublishedNewerAsync();
         }
 
         private async Task InitializeAfterLoginAsync()
@@ -147,6 +152,7 @@ namespace DocMgr.Views
         private void MainWindow_Closed(object? sender, EventArgs e)
         {
             StopSessionHeartbeat();
+            StopUpgradeCheck();
             Activated -= MainWindow_Activated;
             MainContentFrame.Navigated -= MainContentFrame_Navigated;
             MainContentFrame.NavigationFailed -= MainContentFrame_NavigationFailed;
@@ -193,12 +199,136 @@ namespace DocMgr.Views
 
         private void SessionHeartbeatTimer_Tick(object? sender, EventArgs e)
         {
-            if (_isHandlingSessionInvalidation || _isSessionInvalid)
+            if (_isHandlingSessionInvalidation || _isSessionInvalid || AppReleaseClientUpgradeSupport.IsUpgradeInProgress)
             {
                 return;
             }
 
             EnsureSessionIsValid(force: true);
+        }
+
+        private void StartUpgradeCheck()
+        {
+            if (_upgradeCheckTimer != null)
+            {
+                return;
+            }
+
+            _upgradeCheckTimer = new DispatcherTimer
+            {
+                Interval = UpgradeCheckInterval
+            };
+            _upgradeCheckTimer.Tick += UpgradeCheckTimer_Tick;
+            _upgradeCheckTimer.Start();
+        }
+
+        private void StopUpgradeCheck()
+        {
+            if (_upgradeCheckTimer == null)
+            {
+                return;
+            }
+
+            _upgradeCheckTimer.Tick -= UpgradeCheckTimer_Tick;
+            _upgradeCheckTimer.Stop();
+            _upgradeCheckTimer = null;
+        }
+
+        private void UpgradeCheckTimer_Tick(object? sender, EventArgs e)
+        {
+            _ = TryUpgradeIfPublishedNewerAsync();
+        }
+
+        /// <summary>
+        /// 已打开的主窗口也检查库内安装包。数据库服务器本机与其他终端一样，发现更高版本后自动安装。
+        /// </summary>
+        private async Task TryUpgradeIfPublishedNewerAsync()
+        {
+            if (_isCheckingUpgrade
+                || _isHandlingSessionInvalidation
+                || _isSessionInvalid
+                || AppReleaseClientUpgradeSupport.IsUpgradeInProgress)
+            {
+                return;
+            }
+
+            _isCheckingUpgrade = true;
+            bool beganUpgrade = false;
+            try
+            {
+                AppReleasePackageSummary? published;
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var appReleaseService = scope.ServiceProvider.GetRequiredService<IAppReleaseService>();
+                    published = await appReleaseService.GetPublishedAsync().ConfigureAwait(true);
+                }
+
+                if (published == null || !AppReleaseClientUpgradeSupport.NeedsUpgrade(published.Version))
+                {
+                    return;
+                }
+
+                if (!AppReleaseClientUpgradeSupport.TryBeginUpgrade())
+                {
+                    return;
+                }
+
+                beganUpgrade = true;
+                StopUpgradeCheck();
+                StopSessionHeartbeat();
+                _toDoCenter?.StopAutoRefresh();
+                IsEnabled = false;
+
+                ShowMessageBox(
+                    AppReleaseClientUpgradeSupport.BuildUpgradePrompt(published.Version),
+                    "软件升级",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                AppReleaseUpgradeStartResult started;
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var appReleaseService = scope.ServiceProvider.GetRequiredService<IAppReleaseService>();
+                    started = await appReleaseService.DownloadAndStartInstallerAsync(published.Id).ConfigureAwait(true);
+                }
+
+                if (!started.Started)
+                {
+                    AppReleaseClientUpgradeSupport.ClearUpgradeMark();
+                    IsEnabled = true;
+                    StartSessionHeartbeat();
+                    StartUpgradeCheck();
+                    ShowMessageBox(started.Message, "软件升级", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                ReleaseCurrentSession();
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                AppRuntimeLog.Write("检查软件升级失败。", ex);
+                if (!beganUpgrade)
+                {
+                    return;
+                }
+
+                AppReleaseClientUpgradeSupport.ClearUpgradeMark();
+                IsEnabled = true;
+                if (_sessionHeartbeatTimer == null && !_isSessionInvalid)
+                {
+                    StartSessionHeartbeat();
+                }
+
+                if (_upgradeCheckTimer == null && !_isSessionInvalid)
+                {
+                    StartUpgradeCheck();
+                }
+            }
+            finally
+            {
+                _isCheckingUpgrade = false;
+            }
         }
 
         private void MainWindow_Activated(object? sender, EventArgs e)
@@ -236,6 +366,11 @@ namespace DocMgr.Views
             if (_isHandlingSessionInvalidation || _isSessionInvalid)
             {
                 return false;
+            }
+
+            if (AppReleaseClientUpgradeSupport.IsUpgradeInProgress)
+            {
+                return true;
             }
 
             string? sessionId = _userContextService.CurrentSessionId;
@@ -287,6 +422,7 @@ namespace DocMgr.Views
         private void HandleSessionInvalidation(UserSessionHeartbeatResult heartbeatResult)
         {
             StopSessionHeartbeat();
+            StopUpgradeCheck();
             IsEnabled = false;
             _toDoCenter?.StopAutoRefresh();
             _userContextService.Clear();
@@ -1151,6 +1287,7 @@ namespace DocMgr.Views
             if (ShowMessageBox("确定要注销当前用户并切换账号吗？", "提示", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
                 StopSessionHeartbeat();
+                StopUpgradeCheck();
                 _toDoCenter?.StopAutoRefresh();
                 ReleaseCurrentSession();
 
@@ -1167,6 +1304,7 @@ namespace DocMgr.Views
             if (ShowMessageBox("确定要退出系统吗？", "提示", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
             {
                 StopSessionHeartbeat();
+                StopUpgradeCheck();
                 _toDoCenter?.StopAutoRefresh();
                 ReleaseCurrentSession();
                 Application.Current.Shutdown();

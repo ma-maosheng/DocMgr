@@ -3,7 +3,7 @@ using DocMgr.Models.SystemSettings;
 namespace DocMgr.Services.Interfaces;
 
 /// <summary>
-/// 软件升级包：系统管理员上传安装包，登录时按版本号下载并静默安装。
+/// 软件升级包：系统管理员上传安装包。所有终端（含数据库服务器本机）发现更高版本时下载并静默安装。
 /// </summary>
 public interface IAppReleaseService
 {
@@ -14,7 +14,10 @@ public interface IAppReleaseService
     Task<AppReleaseUploadResult> UploadAsync(string filePath, User user, CancellationToken cancellationToken = default);
 
     /// <summary>把指定安装包写到临时目录并启动静默升级。调用方随后应退出本进程。</summary>
-    Task<AppReleaseUpgradeStartResult> DownloadAndStartInstallerAsync(int packageId, CancellationToken cancellationToken = default);
+    Task<AppReleaseUpgradeStartResult> DownloadAndStartInstallerAsync(
+        int packageId,
+        IProgress<AppReleaseDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>已发布安装包的版本信息，不含文件内容。</summary>
@@ -51,7 +54,7 @@ public sealed class AppReleaseUploadResult
         new() { Succeeded = false, Message = message };
 }
 
-/// <summary>登录时启动升级的结果。</summary>
+/// <summary>启动升级的结果。</summary>
 public sealed class AppReleaseUpgradeStartResult
 {
     public bool Started { get; init; }
@@ -63,4 +66,13 @@ public sealed class AppReleaseUpgradeStartResult
 
     public static AppReleaseUpgradeStartResult Fail(string message) =>
         new() { Started = false, Message = message };
+}
+
+/// <summary>安装包下载进度。</summary>
+public readonly record struct AppReleaseDownloadProgress(long BytesCopied, long TotalBytes)
+{
+    /// <summary>已完成百分比，范围 0 到 100。</summary>
+    public int Percent => TotalBytes <= 0
+        ? 0
+        : (int)Math.Min(100, BytesCopied * 100 / TotalBytes);
 }
