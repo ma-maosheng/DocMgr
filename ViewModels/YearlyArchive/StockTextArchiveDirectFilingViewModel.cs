@@ -423,7 +423,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                         ArchiveRegisterDomainValues.SourceTypeExternal
                     },
                 ArchiveRegisterDomainValues.SourceTypeInternal);
-            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, "秘密");
+            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, ArchiveRegisterDomainValues.ConfidentialLevelDefault);
             Replace(MediaTypeOptions, options.DataSimulatedMediaTypes, ArchiveRegisterDomainValues.SimulatedMediaTypePrintingPaper);
             Replace(MaterialCategoryOptions, options.SimulatedMaterialCategories, ArchiveRegisterDomainValues.SimulatedMaterialCategoryText);
             Replace(OrganizationFormOptions, options.SimulatedOrganizationForms, ArchiveRegisterDomainValues.SimulatedOrganizationFormBound);
@@ -1991,9 +1991,9 @@ namespace DocMgr.ViewModels.YearlyArchive
 
         public void AddItem()
         {
-            string level = Owner.ConfidentialLevelOptions.Contains("秘密")
-                ? "秘密"
-                : Owner.ConfidentialLevelOptions.FirstOrDefault() ?? "秘密";
+            string level = Owner.ConfidentialLevelOptions.Contains(ArchiveRegisterDomainValues.ConfidentialLevelDefault)
+                ? ArchiveRegisterDomainValues.ConfidentialLevelDefault
+                : Owner.ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault;
             var item = new StockTextArchiveMediaItemViewModel(Owner)
             {
                 Material = this,
@@ -2014,7 +2014,7 @@ namespace DocMgr.ViewModels.YearlyArchive
     {
         private string _contentDesc = string.Empty;
         private string _proposedFilingFactNo = string.Empty;
-        private string _confidentialLevel = "秘密";
+        private string _confidentialLevel = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
         private int _contentCount = 1;
         private string _note = string.Empty;
         private string _materialCategory = ArchiveRegisterDomainValues.SimulatedMaterialCategoryText;

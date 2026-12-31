@@ -132,8 +132,7 @@
 
     <Grid Margin="15">
         <ScrollViewer x:Name="DetailFormScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-            <StackPanel MinWidth="1000"
-                        Width="{Binding ViewportWidth, ElementName=DetailFormScrollViewer}">
+            <StackPanel MinWidth="{Binding ViewportWidth, ElementName=DetailFormScrollViewer}">
                 <Border Style="{StaticResource ToolbarCardBorderStyle}" Background="#F5F7FA" BorderBrush="#E0E0E0" BorderThickness="1" Margin="0,0,0,12">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

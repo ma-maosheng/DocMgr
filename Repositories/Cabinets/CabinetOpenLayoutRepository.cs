@@ -667,7 +667,7 @@ public class CabinetOpenLayoutRepository : ICabinetOpenLayoutRepository
                     ProvideUnit = mediaItem.ProvideUnit?.Trim() ?? string.Empty,
                     ApplicantName = record?.ApplicantName?.Trim() ?? string.Empty,
                     ItemName = mediaItem.ContentDesc?.Trim() ?? string.Empty,
-                    ConfidentialLevel = mediaItem.ConfidentialLevel?.Trim() ?? ArchiveRegisterDomainValues.ConfidentialLevelNone,
+                    ConfidentialLevel = mediaItem.ConfidentialLevel?.Trim() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                     ContentCount = mediaItem.ContentCount,
                     ContainerKind = ArchiveContainerKind.ArchiveBox,
                     ContainerId = box.Id,

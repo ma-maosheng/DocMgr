@@ -651,7 +651,7 @@ namespace DocMgr.Services.YearlyArchive
                     string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(item.ConfidentialLevel);
                     if (string.IsNullOrWhiteSpace(confidential))
                     {
-                        confidential = "秘密";
+                        confidential = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
                     }
 
                     var mediaItem = new YearlyArchiveRegisterMediaItem

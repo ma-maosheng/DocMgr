@@ -53,7 +53,7 @@ namespace DocMgr.Models.YearlyArchive
         /// </summary>
         public string ContainerStatusHint { get; set; } = ArchiveOutboundDomainValues.ContainerStatusHintNone;
 
-        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelNone;
+        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
 
         /// <summary>归档目的，取自登记申请快照。</summary>
         public string ArchivePurpose { get; set; } = string.Empty;

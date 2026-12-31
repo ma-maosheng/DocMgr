@@ -148,8 +148,7 @@
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalAlignment="Stretch">
                         <StackPanel VerticalAlignment="Top"
-                                    MinWidth="720"
-                                    Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                                    MinWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                             <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}">
                                 <StackPanel>
                                     <WrapPanel Margin="{StaticResource YaRegFormRowMargin}" Orientation="Horizontal">

@@ -16,8 +16,7 @@
                   HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Disabled">
     <Grid Margin="15"
-          MinWidth="1100"
-          Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
+          MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>

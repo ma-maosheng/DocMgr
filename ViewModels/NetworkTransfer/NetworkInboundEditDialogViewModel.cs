@@ -920,7 +920,7 @@ namespace DocMgr.ViewModels.NetworkTransfer
 
             if (ConfidentialLevelOptions.Count == 0)
             {
-                ConfidentialLevelOptions.Add(ArchiveRegisterDomainValues.ConfidentialLevelNone);
+                ConfidentialLevelOptions.Add(ArchiveRegisterDomainValues.ConfidentialLevelDefault);
             }
         }
 

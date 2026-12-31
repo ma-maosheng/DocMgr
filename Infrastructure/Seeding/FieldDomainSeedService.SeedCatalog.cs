@@ -174,10 +174,11 @@ public static partial class FieldDomainSeedService
                     55,
                     new List<FieldDomainOptionSeed>
                     {
-                        new(string.Empty, "否", "否", true, 10),
-                        new(string.Empty, "秘密", "秘密", true, 20),
-                        new(string.Empty, "机密", "机密", true, 30),
-                        new(string.Empty, "绝密", "绝密", true, 40),
+                        new(string.Empty, "待定", "待定", true, 10),
+                        new(string.Empty, "否", "否", true, 20),
+                        new(string.Empty, "秘密", "秘密", true, 30),
+                        new(string.Empty, "机密", "机密", true, 40),
+                        new(string.Empty, "绝密", "绝密", true, 50),
                     }),
                 new(
                     "YearlyArchiveRegisterRecord",

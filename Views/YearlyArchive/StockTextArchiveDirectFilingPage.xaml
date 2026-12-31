@@ -78,8 +78,7 @@
         <ScrollViewer x:Name="FormScrollViewer"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel MinWidth="1000"
-                        Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
+            <StackPanel MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}">
                 <!-- 1. 年度 / 项目 -->
                 <GroupBox Header="1. 年度 / 项目" Padding="8,5" Margin="0,0,0,4">
                     <StackPanel>

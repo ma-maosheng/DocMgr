@@ -356,7 +356,7 @@ namespace DocMgr.Services.YearlyArchive
                 boxRemarks: string.Empty,
                 itemName: "技术设计书",
                 copyCount: "1",
-                confidentialLevel: "秘密",
+                confidentialLevel: ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                 materialCategory: ArchiveRegisterDomainValues.SimulatedMaterialCategoryText,
                 subCategory: ArchiveRegisterDomainValues.SimulatedSubCategoryPlanningDesign,
                 organizationForm: ArchiveRegisterDomainValues.SimulatedOrganizationFormBound,
@@ -379,7 +379,7 @@ namespace DocMgr.Services.YearlyArchive
                 boxRemarks: string.Empty,
                 itemName: "检查记录",
                 copyCount: "1",
-                confidentialLevel: "秘密",
+                confidentialLevel: ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                 materialCategory: ArchiveRegisterDomainValues.SimulatedMaterialCategoryText,
                 subCategory: ArchiveRegisterDomainValues.SimulatedSubCategoryInspectionRecord,
                 organizationForm: ArchiveRegisterDomainValues.SimulatedOrganizationFormBound,
@@ -402,7 +402,7 @@ namespace DocMgr.Services.YearlyArchive
                 boxRemarks: string.Empty,
                 itemName: "成果表",
                 copyCount: "1",
-                confidentialLevel: "秘密",
+                confidentialLevel: ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                 materialCategory: ArchiveRegisterDomainValues.SimulatedMaterialCategoryText,
                 subCategory: ArchiveRegisterDomainValues.SimulatedSubCategorySummaryReport,
                 organizationForm: ArchiveRegisterDomainValues.SimulatedOrganizationFormBound,
@@ -503,7 +503,7 @@ namespace DocMgr.Services.YearlyArchive
                 (ColumnBoxRemarks, "可选；写入档案盒备注。"),
                 (ColumnItemName, "必填；资料子项名称。可勾选「以文本行为单位展开」将单元格内多行拆成多条子项。"),
                 (ColumnCopyCount, "必填；整数，不少于 1。"),
-                (ColumnConfidentialLevel, "必填；否 / 秘密 / 机密 / 绝密。空白时默认「秘密」。"),
+                (ColumnConfidentialLevel, "必填；待定 / 否 / 秘密 / 机密 / 绝密。空白时默认「待定」。"),
                 (ColumnMaterialCategory, $"必填；{ArchiveRegisterDomainValues.SimulatedMaterialCategoryText} / {ArchiveRegisterDomainValues.SimulatedMaterialCategoryMap}。空白时按子项名称自动推断。"),
                 (ColumnSubCategory, "必填；文本类：策划设计类、检查记录类、总结报告类、其他；图件类：原始图件类、过程图件类、成果图件类、其他。空白时按子项名称自动推断。"),
                 (ColumnOrganizationForm, $"必填；{ArchiveRegisterDomainValues.SimulatedOrganizationFormLoose} / {ArchiveRegisterDomainValues.SimulatedOrganizationFormBound}。空白时默认「{ArchiveRegisterDomainValues.SimulatedOrganizationFormBound}」。"),
@@ -753,7 +753,7 @@ namespace DocMgr.Services.YearlyArchive
                 string confidential = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(raw.ConfidentialLevel);
                 if (string.IsNullOrWhiteSpace(confidential))
                 {
-                    confidential = "秘密";
+                    confidential = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
                 }
 
                 string materialCategory = raw.MaterialCategory?.Trim() ?? string.Empty;

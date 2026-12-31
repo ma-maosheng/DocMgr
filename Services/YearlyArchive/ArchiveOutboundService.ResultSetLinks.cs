@@ -321,7 +321,7 @@ namespace DocMgr.Services.YearlyArchive
                 ContainerCode = poolItem.ContainerCode,
                 StorageLocation = poolItem.StorageLocation,
                 CurrentStorageLocation = currentLocation ?? poolItem.StorageLocation,
-                ConfidentialLevel = fact?.ConfidentialLevel ?? ArchiveRegisterDomainValues.ConfidentialLevelNone,
+                ConfidentialLevel = fact?.ConfidentialLevel ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                 MediaKind = fact?.MediaKind ?? string.Empty,
                 UsageMode = ArchiveOutboundDomainValues.UsageModeWithdrawal,
                 NeedReturn = true,

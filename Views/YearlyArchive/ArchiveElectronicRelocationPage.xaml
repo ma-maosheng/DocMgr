@@ -59,8 +59,7 @@
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel MinWidth="1100"
-                        Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
+            <StackPanel MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}">
 
                 <GroupBox Header="1. 迁档模式" Style="{StaticResource SectionGroupBoxStyle}">
                     <StackPanel Orientation="Horizontal">

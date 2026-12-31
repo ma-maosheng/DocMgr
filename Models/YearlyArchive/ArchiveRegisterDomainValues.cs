@@ -147,6 +147,10 @@ namespace DocMgr.Models.YearlyArchive
 
         public const string ConfidentialLevelNone = "否";
         public const string LegacyConfidentialLevelNone = "无";
+        /// <summary>密级尚未确定。</summary>
+        public const string ConfidentialLevelPending = "待定";
+        /// <summary>新建资料子项的默认密级。</summary>
+        public const string ConfidentialLevelDefault = ConfidentialLevelPending;
 
         public static string NormalizeConfidentialLevel(string? value)
         {

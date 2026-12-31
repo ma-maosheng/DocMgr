@@ -31,8 +31,7 @@
         <Border Grid.Row="1" BorderBrush="#D8E2EC" BorderThickness="1" CornerRadius="4" Background="White">
             <ScrollViewer x:Name="FormScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="10">
                 <StackPanel Margin="12"
-                            MinWidth="1000"
-                            Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
+                            MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}">
                     <GroupBox Header="1. 申请信息" Style="{StaticResource Level1GroupBoxStyle}" Padding="10">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">

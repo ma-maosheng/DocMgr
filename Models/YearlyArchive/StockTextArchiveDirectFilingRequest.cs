@@ -103,7 +103,7 @@ namespace DocMgr.Models.YearlyArchive
     {
         public string ContentDesc { get; init; } = string.Empty;
 
-        public string ConfidentialLevel { get; init; } = "秘密";
+        public string ConfidentialLevel { get; init; } = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
 
         public int ContentCount { get; init; } = 1;
 

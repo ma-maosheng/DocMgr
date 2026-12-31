@@ -36,8 +36,7 @@
                   HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Disabled">
     <DockPanel Margin="12"
-               MinWidth="1100"
-               Width="{Binding ViewportWidth, ElementName=FormScrollViewer}">
+               MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}">
         <Border DockPanel.Dock="Top"
                 Background="White"
                 BorderBrush="#E0E0E0"

@@ -462,7 +462,7 @@ namespace DocMgr.Services.Cabinets
 
                 ConfidentialLevel = string.IsNullOrWhiteSpace(fact.ConfidentialLevel)
 
-                    ? ArchiveRegisterDomainValues.ConfidentialLevelNone
+                    ? ArchiveRegisterDomainValues.ConfidentialLevelDefault
 
                     : fact.ConfidentialLevel.Trim(),
 

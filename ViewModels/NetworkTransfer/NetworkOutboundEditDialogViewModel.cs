@@ -763,7 +763,7 @@ public sealed partial class NetworkOutboundEditDialogViewModel : ViewModelBase
 
         if (ConfidentialLevelOptions.Count == 0)
         {
-            ConfidentialLevelOptions.Add(ArchiveRegisterDomainValues.ConfidentialLevelNone);
+            ConfidentialLevelOptions.Add(ArchiveRegisterDomainValues.ConfidentialLevelDefault);
         }
 
         foreach (var (item, level) in persistedLevels)

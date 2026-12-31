@@ -70,6 +70,7 @@ namespace DocMgr.Models.SystemSettings
         /// <summary>密级条件选项（与字段域种子一致）。</summary>
         public static IReadOnlyList<string> ConfidentialLevelOptions { get; } =
         [
+            ArchiveRegisterDomainValues.ConfidentialLevelPending,
             ArchiveRegisterDomainValues.ConfidentialLevelNone,
             "秘密",
             "机密",

@@ -1699,7 +1699,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             {
                 MaterialCategory = ElectronicMaterialCategoryOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ElectronicMaterialCategoryDocument,
                 DataOrganizationForm = ElectronicDataOrganizationFormOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ElectronicDataOrganizationFormDirectory,
-                ConfidentialLevel = ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelNone,
+                ConfidentialLevel = ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault,
                 SourceType = GetDefaultSourceType()
             };
             ApplyDefaultProvideUnitForInternalItem(item, onlyWhenEmpty: true);
@@ -2092,7 +2092,7 @@ namespace DocMgr.ViewModels.YearlyArchive
             string normalized = ArchiveRegisterDomainValues.NormalizeConfidentialLevel(storedLevel);
             if (string.IsNullOrWhiteSpace(normalized))
             {
-                return ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelNone;
+                return ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault;
             }
 
             return ConfidentialLevelOptions.FirstOrDefault(option =>

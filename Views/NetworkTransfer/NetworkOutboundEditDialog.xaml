@@ -251,8 +251,7 @@
             </Border.Style>
             <ScrollViewer x:Name="FormScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="10">
                 <ContentControl Margin="12"
-                                MinWidth="1100"
-                                Width="{Binding ViewportWidth, ElementName=FormScrollViewer}"
+                                MinWidth="{Binding ViewportWidth, ElementName=FormScrollViewer}"
                                 Content="{Binding}"
                                 ContentTemplate="{StaticResource ApplicantSectionsTemplate}"/>
             </ScrollViewer>

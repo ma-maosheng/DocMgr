@@ -107,7 +107,7 @@ namespace DocMgr.Models.YearlyArchive
         /// <summary>
         /// 资料子项密级（由申请人填写，审批时可由资料室同步修正）。
         /// </summary>
-        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelNone;
+        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
         public virtual YearlyArchiveRegisterMedia? MediaEntry { get; set; }
 
         public virtual YearlyArchiveRegisterMaterial? RegisterMaterial { get; set; }

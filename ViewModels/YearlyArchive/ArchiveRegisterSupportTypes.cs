@@ -796,7 +796,7 @@ namespace DocMgr.ViewModels.YearlyArchive
         private string _note = string.Empty;
         public string Note { get => _note; set => SetProperty(ref _note, value); }
 
-        private string _confidentialLevel = ArchiveRegisterDomainValues.ConfidentialLevelNone;
+        private string _confidentialLevel = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
         public string ConfidentialLevel
         {
             get => _confidentialLevel;

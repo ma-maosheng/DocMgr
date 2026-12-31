@@ -199,12 +199,18 @@ public static class DataGridEmptyHorizontalScrollSupport
         double width = 0;
         foreach (DataGridColumn column in grid.Columns)
         {
-            if (column.Visibility != Visibility.Visible || column.ActualWidth <= 0)
+            if (column.Visibility != Visibility.Visible)
             {
                 continue;
             }
 
-            width += column.ActualWidth;
+            double columnWidth = ResolveColumnScrollWidth(grid, column);
+            if (columnWidth <= 0)
+            {
+                continue;
+            }
+
+            width += columnWidth;
         }
 
         if (grid.RowHeaderActualWidth > 0)
@@ -213,6 +219,40 @@ public static class DataGridEmptyHorizontalScrollSupport
         }
 
         return width;
+    }
+
+    /// <summary>
+    /// 横向滚动范围按列的设计宽度计算。星号列在无限宽测量下会把 ActualWidth 撑到极大值，
+    /// 若再写回内容 MinWidth，页面水平滚动范围会远超真实控件宽度。
+    /// </summary>
+    private static double ResolveColumnScrollWidth(DataGrid grid, DataGridColumn column)
+    {
+        double minWidth = column.MinWidth > 0 ? column.MinWidth : 0;
+        DataGridLength length = column.Width;
+
+        if (length.IsStar)
+        {
+            return minWidth;
+        }
+
+        if (length.IsAbsolute && length.Value > 0)
+        {
+            return Math.Max(length.Value, minWidth);
+        }
+
+        double actualWidth = column.ActualWidth;
+        if (actualWidth <= 0)
+        {
+            return minWidth;
+        }
+
+        // Auto 列若被无限宽测量撑开，ActualWidth 会大于表格自身宽度。
+        if (grid.ActualWidth > 1 && actualWidth > grid.ActualWidth + 1)
+        {
+            return minWidth > 0 ? minWidth : 0;
+        }
+
+        return Math.Max(actualWidth, minWidth);
     }
 
     private static ScrollViewer? FindDataGridScrollViewer(DependencyObject root)

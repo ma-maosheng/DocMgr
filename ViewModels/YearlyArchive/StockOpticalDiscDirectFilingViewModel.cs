@@ -597,7 +597,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                         ArchiveRegisterDomainValues.SourceTypeExternal
                     },
                 ArchiveRegisterDomainValues.SourceTypeInternal);
-            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, "秘密");
+            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, ArchiveRegisterDomainValues.ConfidentialLevelDefault);
             Replace(MaterialCategoryOptions, options.ElectronicMaterialCategories, ArchiveRegisterDomainValues.ElectronicMaterialCategoryData);
             LoadDepartments();
             RefreshYearOptions();
@@ -849,9 +849,9 @@ namespace DocMgr.ViewModels.YearlyArchive
         /// <summary>扫描预览行的默认密级。</summary>
         internal string ResolveDefaultConfidentialLevel()
         {
-            return ConfidentialLevelOptions.Contains("秘密")
-                ? "秘密"
-                : ConfidentialLevelOptions.FirstOrDefault() ?? "秘密";
+            return ConfidentialLevelOptions.Contains(ArchiveRegisterDomainValues.ConfidentialLevelDefault)
+                ? ArchiveRegisterDomainValues.ConfidentialLevelDefault
+                : ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault;
         }
 
         /// <summary>内部来源默认提供单位：当前用户部门，缺省「资料室」。</summary>

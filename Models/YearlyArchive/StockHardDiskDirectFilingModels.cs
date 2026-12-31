@@ -433,7 +433,7 @@ namespace DocMgr.Models.YearlyArchive
         public string ProvideUnit { get; set; } = string.Empty;
 
         /// <summary>
-        /// 密级（扫描后默认「秘密」），按子项分别指定。
+        /// 密级（扫描后默认「待定」），按子项分别指定。
         /// </summary>
         public string ConfidentialLevel { get; set; } = string.Empty;
 

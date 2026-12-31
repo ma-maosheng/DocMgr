@@ -87,8 +87,7 @@
                                           VerticalScrollBarVisibility="Disabled"
                                           CanContentScroll="False">
                                 <ListView x:Name="LvSimulatedPendingRecords"
-                                          MinWidth="{StaticResource FilingPoolListWidth}"
-                                          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                          MinWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           BorderThickness="0"
                                           SelectionMode="Extended"
@@ -125,8 +124,7 @@
                     <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <ScrollViewer x:Name="SimulatedWorkbenchScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                             <Border Padding="24"
-                                    MinWidth="720"
-                                    Width="{Binding ViewportWidth, ElementName=SimulatedWorkbenchScrollViewer}">
+                                    MinWidth="{Binding ViewportWidth, ElementName=SimulatedWorkbenchScrollViewer}">
                                 <StackPanel>
                                     <TextBlock Text="模拟介质立档操作台"
                                                FontSize="20"
@@ -456,8 +454,7 @@
                                           VerticalScrollBarVisibility="Disabled"
                                           CanContentScroll="False">
                                 <ListView x:Name="LvElectronicPendingRecords"
-                                          MinWidth="{StaticResource FilingPoolListWidth}"
-                                          Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                          MinWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                           BorderThickness="0"
                                           PreviewMouseLeftButtonUp="LvPendingRecords_PreviewMouseLeftButtonUp"
@@ -494,8 +491,7 @@
                     <Border Grid.Column="2" Background="White" CornerRadius="4" Effect="{StaticResource DefaultShadow}">
                         <ScrollViewer x:Name="ElectronicWorkbenchScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                             <Border Padding="24"
-                                    MinWidth="720"
-                                    Width="{Binding ViewportWidth, ElementName=ElectronicWorkbenchScrollViewer}">
+                                    MinWidth="{Binding ViewportWidth, ElementName=ElectronicWorkbenchScrollViewer}">
                                 <StackPanel>
                                     <TextBlock Text="电子介质立档操作台"
                                                FontSize="20"

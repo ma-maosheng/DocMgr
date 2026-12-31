@@ -421,7 +421,7 @@ namespace DocMgr.ViewModels.YearlyArchive
                         ArchiveRegisterDomainValues.SourceTypeExternal
                     },
                 ArchiveRegisterDomainValues.SourceTypeInternal);
-            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, "秘密");
+            Replace(ConfidentialLevelOptions, options.ConfidentialLevels, ArchiveRegisterDomainValues.ConfidentialLevelDefault);
             Replace(MaterialCategoryOptions, options.ElectronicMaterialCategories, ArchiveRegisterDomainValues.ElectronicMaterialCategoryData);
             LoadDepartments();
             RefreshYearOptions();
@@ -1461,9 +1461,9 @@ namespace DocMgr.ViewModels.YearlyArchive
         /// </summary>
         internal string ResolveDefaultConfidentialLevel()
         {
-            return ConfidentialLevelOptions.Contains("秘密")
-                ? "秘密"
-                : ConfidentialLevelOptions.FirstOrDefault() ?? "秘密";
+            return ConfidentialLevelOptions.Contains(ArchiveRegisterDomainValues.ConfidentialLevelDefault)
+                ? ArchiveRegisterDomainValues.ConfidentialLevelDefault
+                : ConfidentialLevelOptions.FirstOrDefault() ?? ArchiveRegisterDomainValues.ConfidentialLevelDefault;
         }
 
         private static void EnsureOption(ObservableCollection<string> target, string? value)

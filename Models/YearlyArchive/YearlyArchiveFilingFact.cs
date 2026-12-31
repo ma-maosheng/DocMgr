@@ -40,7 +40,7 @@ namespace DocMgr.Models.YearlyArchive
 
         public string ItemName { get; set; } = string.Empty;
 
-        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelNone;
+        public string ConfidentialLevel { get; set; } = ArchiveRegisterDomainValues.ConfidentialLevelDefault;
 
         public int ContentCount { get; set; }
 
